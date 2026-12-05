@@ -6,6 +6,7 @@
     <ayva-mode :mode="mode" />
 
     <ayva-free-play
+      ref="freePlay"
       :mode="mode"
       :current-stroke-name="currentStrokeName"
       :style="hudStyle"
@@ -27,6 +28,7 @@
       @update-parameters="updateParameters"
       @request-connection="requestConnection"
       @disconnect="disconnect"
+      @voice-bpm="onVoiceBpm"
     />
 
     <div class="actions">
@@ -142,6 +144,9 @@ import RubjoyBLEDevice from './lib/rubjoy-ble-device.js';
 
 // These need to be "globals" so they aren't proxied by Vue... because issues with private members :(
 const ayva = createAyva();
+
+/** How many BPM one "faster" / "slower" voice command adds or removes. */
+const BPM_VOICE_STEP = 5;
 
 let controller;
 let emulator;
@@ -394,6 +399,12 @@ export default {
 
     updateLimits (axis) {
       ayva.updateLimits(axis.name, axis.limits.min, axis.limits.max);
+    },
+
+    onVoiceBpm (direction) {
+      if (this.$refs.freePlay) {
+        this.$refs.freePlay.adjustBpmWindow(direction * BPM_VOICE_STEP);
+      }
     },
 
     updateParameters (parameter) {

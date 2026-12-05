@@ -24,6 +24,7 @@
             BPM Range
           </div>
           <ayva-slider
+            ref="bpmSlider"
             :options="bpmOptions"
             storage-key="free-play-bpm"
             @update="onUpdate('bpm', $event)"
@@ -245,7 +246,7 @@ import AyvaScriptEditor from './AyvaScriptEditor.vue';
 import TempestStrokeEditor from './TempestStrokeEditor.vue';
 import AyvaModal from './AyvaModal.vue';
 import {
-  makeCollapsible, formatter, clampHeight
+  makeCollapsible, formatter, clampHeight, clamp
 } from '../lib/util.js';
 import CustomBehaviorStorage from '../lib/custom-behavior-storage.js';
 
@@ -510,6 +511,31 @@ export default {
 
     onUpdate (name, value) {
       this.fireUpdateParameter(name, value);
+    },
+
+    /**
+     * Shift the whole BPM range up or down without changing its width. Used by
+     * the voice commands "faster" and "slower".
+     */
+    adjustBpmWindow (delta) {
+      const slider = this.$refs.bpmSlider;
+
+      if (!slider) {
+        return null;
+      }
+
+      const { min, max } = this.bpmOptions.range;
+      const padding = (this.bpmOptions.padding || [0])[0];
+      const [currentMin, currentMax] = slider.get().map((value) => Number(value));
+
+      const shift = clamp(delta, min + padding - currentMin, max - padding - currentMax);
+      const next = [currentMin + shift, currentMax + shift];
+
+      // AyvaSlider exposes set(): the update event it fires saves the range and
+      // pushes it to the parameters, exactly like dragging the handles.
+      slider.set(next[0], next[1]);
+
+      return next;
     },
 
     onSettings (key) {

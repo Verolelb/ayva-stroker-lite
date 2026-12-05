@@ -15,6 +15,31 @@
       />
     </div>
     <div class="limits lil-gui children">
+      <!-- Voice commands: they move the stroke and twist limit sliders below. -->
+      <div class="voice-bar">
+        <button
+          class="voice-toggle"
+          :class="{ listening: voiceListening }"
+          :disabled="voiceSupported ? null : ''"
+          :title="voiceToggleTitle"
+          @click.stop="toggleVoice"
+        >
+          <microphone-icon class="voice-icon" />
+          <span>{{ voiceListening ? 'Listening' : 'Voice' }}</span>
+        </button>
+
+        <ayva-dropdown
+          v-model="voiceLanguage"
+          class="voice-language"
+          :options="voiceLanguageOptions"
+          @change="onVoiceLanguageChange"
+        />
+
+        <span class="voice-status" :title="voiceStatus">{{ voiceDisplay }}</span>
+
+        <a class="voice-help-link" @click.stop="showVoiceHelp = true">Voice commands</a>
+      </div>
+
       <template v-for="axis of axes" :key="axis">
         <div
           class="limit"
@@ -86,19 +111,29 @@
     <ayva-modal :show="showSettings" lil-gui>
       <ayva-settings ref="ayvaSettings" @close="showSettings = false" />
     </ayva-modal>
+
+    <ayva-modal :show="showVoiceHelp" lil-gui>
+      <ayva-voice-help @close="showVoiceHelp = false" />
+    </ayva-modal>
   </div>
 </template>
 
 <script>
+import { useNotification } from 'naive-ui';
 import AyvaSlider from './widgets/AyvaSlider.vue';
 import AyvaCheckbox from './widgets/AyvaCheckbox.vue';
+import AyvaDropdown from './widgets/AyvaDropdown.vue';
 import AyvaConnected from './AyvaConnected.vue';
 import AyvaSettings from './AyvaSettings.vue';
 import AyvaModal from './AyvaModal.vue';
-import { makeCollapsible } from '../lib/util.js';
+import AyvaVoiceHelp from './AyvaVoiceHelp.vue';
+import { makeCollapsible, clamp } from '../lib/util.js';
 import Storage from '../lib/ayva-storage.js';
+import VoiceControl from '../lib/voice-control.js';
+import { LANGUAGES } from '../lib/voice-commands.js';
 
 const sliderStorage = new Storage('slider-value');
+const voiceStorage = new Storage('voice-control');
 
 /**
  * Maps every Output axis to the free play parameter that limits its motion.
@@ -124,18 +159,83 @@ const everyAxisEnabled = (enabled) => AXES.reduce((map, axis) => {
   return map;
 }, {});
 
+/*
+ * Voice commands
+ *
+ * They drive the stroke and twist limit sliders. Both use a 0..1 travel and
+ * keep at least 0.1 between their handles, so the helpers stay inside that.
+ */
+
+/** Smallest distance between the two handles of a limit slider. */
+const MIN_SPAN = 0.1;
+
+/** How far one voice command moves the stroke window. */
+const SHIFT_STEP = 0.05;
+
+/** How much one voice command widens or narrows a range. */
+const RANGE_STEP = 0.1;
+
+const roundLimit = (value) => Math.round(value * 1000) / 1000;
+
+/** Move a [min, max] window up or down without changing its span. */
+function shiftLimits ([min, max], delta) {
+  const shift = clamp(delta, -min, 1 - max);
+
+  return [roundLimit(min + shift), roundLimit(max + shift)];
+}
+
+/** Widen (positive delta) or narrow (negative delta) a window, keeping its center. */
+function scaleLimits ([min, max], delta) {
+  const center = (min + max) / 2;
+  const span = clamp(max - min + delta, MIN_SPAN, 1);
+
+  let from = center - span / 2;
+  let to = center + span / 2;
+
+  // Keep the window inside 0..1 by sliding it back when one side hits an edge.
+  if (from < 0) {
+    to -= from;
+    from = 0;
+  }
+
+  if (to > 1) {
+    from -= to - 1;
+    to = 1;
+  }
+
+  return [roundLimit(Math.max(0, from)), roundLimit(to)];
+}
+
+const formatLimits = ([min, max]) => `${Math.round(min * 100)}% – ${Math.round(max * 100)}%`;
+
+const formatBpm = (range) => {
+  if (!Array.isArray(range) || range.length < 2) {
+    return '';
+  }
+
+  return `${Math.round(Number(range[0]))} – ${Math.round(Number(range[1]))} BPM`;
+};
+
+// Kept out of Vue's data so the native SpeechRecognition object is never proxied.
+let voiceControl = null;
+
 export default {
   components: {
     AyvaSlider,
     AyvaCheckbox,
+    AyvaDropdown,
     AyvaConnected,
     AyvaSettings,
     AyvaModal,
+    AyvaVoiceHelp,
   },
 
   inject: {
     device: {
       from: 'globalDevice',
+    },
+    parameters: {
+      from: 'globalParameters',
     },
   },
 
@@ -146,7 +246,15 @@ export default {
     },
   },
 
-  emits: ['update-limits', 'update-parameters', 'request-connection', 'disconnect'],
+  emits: ['update-limits', 'update-parameters', 'request-connection', 'disconnect', 'voice-bpm'],
+
+  setup () {
+    const notification = useNotification();
+
+    return {
+      notify: notification,
+    };
+  },
 
   data () {
     return {
@@ -183,6 +291,13 @@ export default {
        */
       restoring: true,
       showSettings: false,
+
+      // Voice commands.
+      showVoiceHelp: false,
+      voiceLanguage: 'en-US',
+      voiceListening: false,
+      voiceInterim: '',
+      voiceStatus: '',
     };
   },
 
@@ -212,6 +327,37 @@ export default {
         });
       },
     },
+
+    voiceSupported () {
+      return VoiceControl.supported;
+    },
+
+    voiceLanguageOptions () {
+      return LANGUAGES.map((language) => ({
+        key: language.code,
+        label: language.label,
+      }));
+    },
+
+    voiceDisplay () {
+      if (this.voiceInterim) {
+        return `“${this.voiceInterim}”`;
+      }
+
+      if (this.voiceStatus) {
+        return this.voiceStatus;
+      }
+
+      return this.voiceListening ? 'Say a command…' : 'Voice commands off';
+    },
+
+    voiceToggleTitle () {
+      if (!this.voiceSupported) {
+        return 'Voice commands are not available in this browser';
+      }
+
+      return this.voiceListening ? 'Stop listening' : 'Start listening';
+    },
   },
 
   mounted () {
@@ -227,6 +373,15 @@ export default {
     // Children are mounted before their parent, so every slider has replayed
     // its stored value by now: from here on an update comes from the user.
     this.restoring = false;
+
+    this.initVoice();
+  },
+
+  beforeUnmount () {
+    if (voiceControl) {
+      voiceControl.stop();
+      voiceControl = null;
+    }
   },
 
   methods: {
@@ -331,6 +486,126 @@ export default {
         this.$emit('disconnect');
       }
     },
+
+    /* ---------------------------------------------------------------------
+     * Voice commands
+     * ------------------------------------------------------------------- */
+
+    initVoice () {
+      const stored = voiceStorage.load('language');
+      const browserLanguage = LANGUAGES.find((language) => language.code.slice(0, 2) === (navigator.language || '').slice(0, 2));
+
+      this.voiceLanguage = stored || (browserLanguage ? browserLanguage.code : 'en-US');
+
+      voiceControl = new VoiceControl({ language: this.voiceLanguage });
+
+      voiceControl.on('listening', (listening) => {
+        this.voiceListening = listening;
+
+        if (!listening) {
+          this.voiceInterim = '';
+        }
+      });
+
+      voiceControl.on('interim', (text) => {
+        this.voiceInterim = text;
+      });
+
+      voiceControl.on('result', ({ command, transcript }) => {
+        this.voiceInterim = '';
+
+        if (!command) {
+          this.voiceStatus = `Heard "${transcript}" - no command`;
+          return;
+        }
+
+        this.voiceStatus = this.applyVoiceCommand(command);
+      });
+
+      voiceControl.on('error', (code) => {
+        this.voiceListening = false;
+        this.voiceStatus = '';
+
+        const messages = {
+          unsupported: 'Voice commands need a browser with the Web Speech API (Chrome or Edge).',
+          'not-allowed': 'Microphone access was denied.',
+          'service-not-allowed': 'Microphone access was denied.',
+          'audio-capture': 'No microphone was found.',
+          network: 'Speech recognition needs an internet connection.',
+        };
+
+        this.notify.error({
+          content: messages[code] || `Voice recognition error: ${code}`,
+        });
+      });
+    },
+
+    toggleVoice () {
+      if (voiceControl) {
+        voiceControl.toggle();
+      }
+    },
+
+    onVoiceLanguageChange (language) {
+      this.voiceLanguage = language;
+      voiceStorage.save('language', language);
+
+      if (voiceControl) {
+        voiceControl.setLanguage(language);
+      }
+    },
+
+    /** Current [min, max] of an axis limit slider. */
+    currentLimits (axis) {
+      const values = this.limitValues[axis] ?? sliderStorage.load(`${axis}-limit`) ?? this.sliderOptions.start;
+
+      return values.map((value) => Number(value));
+    },
+
+    /**
+     * Apply one recognized command. Writing into limitValues is enough: the
+     * slider applies and saves the value, and its update event pushes the new
+     * limits to the device.
+     */
+    applyVoiceCommand (command) {
+      if (command.id === 'bpm-faster' || command.id === 'bpm-slower') {
+        // The BPM range lives in the Parameters panel: the app moves its slider.
+        this.$emit('voice-bpm', command.id === 'bpm-faster' ? 1 : -1);
+
+        return `${command.label}: ${formatBpm(this.parameters.bpm)}`;
+      }
+
+      const axis = command.id.startsWith('twist') ? 'twist' : 'stroke';
+      const limits = this.currentLimits(axis);
+      let next;
+
+      switch (command.id) {
+        case 'stroke-up':
+          next = shiftLimits(limits, SHIFT_STEP);
+          break;
+
+        case 'stroke-down':
+          next = shiftLimits(limits, -SHIFT_STEP);
+          break;
+
+        case 'stroke-wider':
+        case 'twist-more':
+          next = scaleLimits(limits, RANGE_STEP);
+          break;
+
+        case 'stroke-narrower':
+        case 'twist-less':
+          next = scaleLimits(limits, -RANGE_STEP);
+          break;
+
+        default:
+          return this.voiceStatus;
+      }
+
+      this.limitValues[axis] = next;
+
+      return `${command.label} (${axis}): ${formatLimits(next)}`;
+    },
   },
 };
 </script>
@@ -376,5 +651,74 @@ export default {
 .title {
   display: flex;
   align-items: flex-start;
+}
+
+/* Voice command bar, above the axis rows. */
+.voice-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 21px 8px 4px;
+  border-bottom: 1px solid var(--widget-color);
+  margin-bottom: 4px;
+  font-size: 11px;
+  color: var(--ayva-text-color-light-gray);
+}
+
+.voice-bar .voice-toggle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  width: auto;
+  height: 22px;
+  padding: 0 8px;
+  line-height: 1;
+  color: var(--ayva-text-color-off-white);
+}
+
+.voice-bar .voice-toggle.listening {
+  background-color: var(--ayva-button-primary-color);
+  border-color: var(--ayva-button-primary-color);
+  color: var(--ayva-text-color-off-white);
+}
+
+.voice-bar .voice-toggle.listening:hover {
+  background-color: var(--ayva-button-primary-color-hover);
+}
+
+.voice-icon {
+  width: 13px;
+  height: 13px;
+}
+
+.voice-bar .voice-language {
+  flex: none;
+}
+
+.voice-bar .voice-language :deep(.ayva-dropdown-input) {
+  height: 22px;
+  gap: 6px;
+  padding: 0 6px;
+  font-size: 11px;
+}
+
+.voice-status {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.voice-help-link {
+  flex: none;
+  color: var(--ayva-blue);
+  cursor: pointer;
+  text-decoration: underline dotted;
+}
+
+.voice-help-link:hover {
+  opacity: var(--ayva-hover-opacity);
 }
 </style>

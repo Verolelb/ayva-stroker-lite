@@ -1,0 +1,202 @@
+import { parseCommand } from './voice-commands.js';
+import { eventMixin } from './util.js';
+
+/** Errors that just mean "nothing heard"; the session restarts on its own. */
+const IGNORED_ERRORS = ['no-speech', 'aborted'];
+
+/** Chrome ends a continuous session after a silence; restart it after this delay. */
+const RESTART_DELAY = 300;
+
+/**
+ * Thin wrapper around the Web Speech API.
+ *
+ * Emits:
+ * - listening (boolean): a session started or ended.
+ * - interim (string): text being transcribed, shown as live feedback.
+ * - result ({ command, transcript }): one final sentence, command is null
+ *   when no phrase was recognized.
+ * - error (code): unsupported, not-allowed, network, ...
+ */
+class VoiceControl {
+  #recognition = null;
+
+  #language;
+
+  #listening = false;
+
+  #shouldListen = false;
+
+  #restartTimer = null;
+
+  constructor ({ language = 'en-US' } = {}) {
+    this.#language = language;
+  }
+
+  static get supported () {
+    return Boolean(typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition));
+  }
+
+  get listening () {
+    return this.#listening;
+  }
+
+  get language () {
+    return this.#language;
+  }
+
+  setLanguage (language) {
+    if (!language || language === this.#language) {
+      return;
+    }
+
+    this.#language = language;
+
+    if (this.#shouldListen) {
+      this.#startRecognition();
+    }
+  }
+
+  toggle () {
+    if (this.#shouldListen) {
+      this.stop();
+    } else {
+      this.start();
+    }
+  }
+
+  start () {
+    if (!VoiceControl.supported) {
+      this.$emit('error', 'unsupported');
+      return;
+    }
+
+    this.#shouldListen = true;
+    this.#startRecognition();
+  }
+
+  stop () {
+    this.#shouldListen = false;
+    this.#listening = false;
+
+    clearTimeout(this.#restartTimer);
+    this.#restartTimer = null;
+
+    const recognition = this.#recognition;
+    this.#recognition = null;
+
+    if (recognition) {
+      recognition.onstart = null;
+      recognition.onresult = null;
+      recognition.onerror = null;
+      recognition.onend = null;
+
+      try {
+        recognition.abort();
+      } catch (error) {
+        // Already stopped: nothing to clean up.
+      }
+    }
+
+    this.$emit('listening', false);
+  }
+
+  #startRecognition () {
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (this.#recognition) {
+      try {
+        this.#recognition.abort();
+      } catch (error) {
+        // Already stopped.
+      }
+    }
+
+    const recognition = new Recognition();
+
+    recognition.lang = this.#language;
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 5;
+
+    // Every handler ignores events from a session that has been replaced.
+    recognition.onstart = () => {
+      if (this.#recognition !== recognition) {
+        return;
+      }
+
+      this.#listening = true;
+      this.$emit('listening', true);
+    };
+
+    recognition.onresult = (event) => {
+      if (this.#recognition !== recognition) {
+        return;
+      }
+
+      this.#handleResult(event);
+    };
+
+    recognition.onerror = (event) => {
+      if (this.#recognition !== recognition || IGNORED_ERRORS.includes(event.error)) {
+        return;
+      }
+
+      this.$emit('error', event.error);
+
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+        this.#shouldListen = false;
+      }
+    };
+
+    recognition.onend = () => {
+      if (this.#recognition !== recognition) {
+        return;
+      }
+
+      this.#listening = false;
+      this.$emit('listening', false);
+
+      if (this.#shouldListen) {
+        this.#restartTimer = setTimeout(() => this.#startRecognition(), RESTART_DELAY);
+      }
+    };
+
+    this.#recognition = recognition;
+
+    try {
+      recognition.start();
+    } catch (error) {
+      this.#recognition = null;
+      this.$emit('error', error.name === 'InvalidStateError' ? 'busy' : 'start-failed');
+    }
+  }
+
+  #handleResult (event) {
+    let interim = '';
+
+    for (let index = event.resultIndex; index < event.results.length; index++) {
+      const result = event.results[index];
+
+      if (result.isFinal) {
+        // Try every alternative the recognizer offers before giving up.
+        const alternatives = Array.from(result).map((alternative) => alternative.transcript);
+        const command = alternatives.reduce((found, transcript) => found || parseCommand(transcript, this.#language), null);
+
+        this.$emit('result', {
+          command,
+          transcript: (alternatives[0] || '').trim(),
+        });
+      } else {
+        interim += result[0].transcript;
+      }
+    }
+
+    if (interim.trim()) {
+      this.$emit('interim', interim.trim());
+    }
+  }
+}
+
+Object.assign(VoiceControl.prototype, eventMixin);
+
+export default VoiceControl;

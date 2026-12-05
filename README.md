@@ -49,9 +49,36 @@ scripts reading `parameters.maxAmplitude` keep working.
 - The built-in TempestStroke library, plus custom strokes and AyvaScript behaviors.
 - Manual mode: trigger any stroke directly from the Strokes panel.
 
+### Voice commands
+
+The Output panel has a **Voice** button that listens through the browser's Web Speech
+API (Chrome and Edge), a language picker (Français, English, Español, 日本語, 中文) and a
+**Voice commands** link that opens the full phrase list. Saying a phrase moves the two
+handles of the stroke or twist limit slider, stopped as well as during playback.
+
+| Goal | Français | English | Español | 日本語 | 中文 |
+| --- | --- | --- | --- | --- | --- |
+| Stroke higher | plus haut | higher | más alto | もっと上 | 高一点 |
+| Stroke lower | plus bas / moins haut | lower | más bajo | もっと下 | 低一点 |
+| Stroke range wider | plus large | wider | más ancho | もっと広く | 宽一点 |
+| Stroke range narrower | plus serré | narrower | más estrecho | もっと狭く | 窄一点 |
+| Twist more | tourne plus | twist more | gira más | もっとひねって | 转多一点 |
+| Twist less | tourne moins | twist less | gira menos | ひねりを弱く | 转少一点 |
+| BPM faster | plus vite / accélère | faster / speed up | más rápido / acelera | もっと速く / 加速 | 快一点 / 加速 |
+| BPM slower | moins vite / ralentis | slower / slow down | más lento / desacelera | もっと遅く / 減速 | 慢一点 / 减速 |
+
+`faster` and `slower` shift the whole BPM range (both handles) by 5 BPM, like dragging the
+range in the Parameters panel.
+
+Matching is deliberately forgiving so commands can be improvised: accents, capitals and
+punctuation are ignored, each language understands many variants of the same command, and
+filler words are allowed. As a last resort a sentence matches when it contains every key
+word of a phrase, in any order.
+
 ### Browser support
 
-Tested and working well with **Microsoft Edge**.
+Tested and working well with **Microsoft Edge**. Voice commands need the Web Speech
+API, which Chrome and Edge provide.
 
 ## Project Setup
 
