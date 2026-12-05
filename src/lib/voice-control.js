@@ -5,19 +5,24 @@ import { eventMixin } from './util.js';
 const IGNORED_ERRORS = ['no-speech', 'aborted'];
 
 /**
- * Errors that end the session for good. Restarting would fail the same way and
- * repeat the warning, so the user starts listening again by hand.
+ * Errors that end the session for good: retrying would fail the same way, so
+ * the user starts listening again by hand.
  */
 const FATAL_ERRORS = [
   'not-allowed',
   'service-not-allowed',
   'audio-capture',
-  'network',
   'language-not-supported',
 ];
 
 /** Chrome ends a continuous session after a silence; restart it after this delay. */
 const RESTART_DELAY = 300;
+
+/** First wait before reconnecting after a network error, doubled on every miss. */
+const NETWORK_RETRY_DELAY = 600;
+
+/** Longest wait between two reconnection attempts. */
+const MAX_RETRY_DELAY = 10000;
 
 /**
  * Thin wrapper around the Web Speech API.
@@ -40,6 +45,11 @@ class VoiceControl {
 
   #restartTimer = null;
 
+  #retryDelay = RESTART_DELAY;
+
+  // Errors already reported, so a flapping connection only warns once.
+  #reportedErrors = new Set();
+
   constructor ({ language = 'en-US' } = {}) {
     this.#language = language;
   }
@@ -54,6 +64,11 @@ class VoiceControl {
 
   get language () {
     return this.#language;
+  }
+
+  /** True while the user wants to listen, including during a reconnect. */
+  get active () {
+    return this.#shouldListen;
   }
 
   setLanguage (language) {
@@ -83,6 +98,8 @@ class VoiceControl {
     }
 
     this.#shouldListen = true;
+    this.#retryDelay = RESTART_DELAY;
+    this.#reportedErrors.clear();
     this.#startRecognition();
   }
 
@@ -153,7 +170,17 @@ class VoiceControl {
         return;
       }
 
-      this.$emit('error', event.error);
+      if (!this.#reportedErrors.has(event.error)) {
+        this.#reportedErrors.add(event.error);
+        this.$emit('error', event.error);
+      }
+
+      if (event.error === 'network') {
+        // Transient: keep the session open and reconnect later, a bit slower
+        // on every failed attempt. The microphone is not cut for this.
+        this.#retryDelay = Math.min(this.#retryDelay * 2, MAX_RETRY_DELAY);
+        return;
+      }
 
       if (FATAL_ERRORS.includes(event.error)) {
         this.#shouldListen = false;
@@ -172,10 +199,12 @@ class VoiceControl {
       }
 
       this.#listening = false;
-      this.$emit('listening', false);
 
       if (this.#shouldListen) {
-        this.#restartTimer = setTimeout(() => this.#startRecognition(), RESTART_DELAY);
+        // Stay "listening" for the user: the session is only being reconnected.
+        this.#restartTimer = setTimeout(() => this.#startRecognition(), this.#retryDelay);
+      } else {
+        this.$emit('listening', false);
       }
     };
 
@@ -190,6 +219,9 @@ class VoiceControl {
   }
 
   #handleResult (event) {
+    // Recognition works again: next reconnection can be immediate.
+    this.#retryDelay = NETWORK_RETRY_DELAY;
+
     let interim = '';
 
     for (let index = event.resultIndex; index < event.results.length; index++) {

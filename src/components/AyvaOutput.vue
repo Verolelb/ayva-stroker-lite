@@ -504,11 +504,7 @@ export default {
       voiceControl.on('listening', (listening) => {
         this.voiceListening = listening;
 
-        if (listening) {
-          // A session actually started: a later failure is worth reporting again.
-          this.voiceErrorCodes.clear();
-          this.voiceStatus = '';
-        } else {
+        if (!listening) {
           this.voiceInterim = '';
         }
       });
@@ -529,8 +525,6 @@ export default {
       });
 
       voiceControl.on('error', (code) => {
-        this.voiceListening = false;
-
         const messages = {
           unsupported: 'Voice commands need a browser with the Web Speech API (Chrome or Edge).',
           'not-allowed': 'Microphone access was denied.',
@@ -559,8 +553,17 @@ export default {
     },
 
     toggleVoice () {
-      if (voiceControl) {
-        voiceControl.toggle();
+      if (!voiceControl) {
+        return;
+      }
+
+      if (voiceControl.active) {
+        voiceControl.stop();
+      } else {
+        // New manual attempt: a failure is worth reporting again.
+        this.voiceErrorCodes.clear();
+        this.voiceStatus = '';
+        voiceControl.start();
       }
     },
 
