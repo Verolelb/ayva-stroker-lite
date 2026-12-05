@@ -298,6 +298,8 @@ export default {
       voiceListening: false,
       voiceInterim: '',
       voiceStatus: '',
+      // Warnings already reported, so a repeated error does not stack toasts.
+      voiceErrorCodes: new Set(),
     };
   },
 
@@ -502,7 +504,11 @@ export default {
       voiceControl.on('listening', (listening) => {
         this.voiceListening = listening;
 
-        if (!listening) {
+        if (listening) {
+          // A session actually started: a later failure is worth reporting again.
+          this.voiceErrorCodes.clear();
+          this.voiceStatus = '';
+        } else {
           this.voiceInterim = '';
         }
       });
@@ -524,7 +530,6 @@ export default {
 
       voiceControl.on('error', (code) => {
         this.voiceListening = false;
-        this.voiceStatus = '';
 
         const messages = {
           unsupported: 'Voice commands need a browser with the Web Speech API (Chrome or Edge).',
@@ -532,10 +537,23 @@ export default {
           'service-not-allowed': 'Microphone access was denied.',
           'audio-capture': 'No microphone was found.',
           network: 'Speech recognition needs an internet connection.',
+          'language-not-supported': 'This language is not supported by the speech service.',
         };
 
+        const content = messages[code] || `Voice recognition error: ${code}`;
+
+        // Keep the reason visible in the bar; only the first occurrence pops up.
+        this.voiceStatus = content;
+
+        if (this.voiceErrorCodes.has(code)) {
+          return;
+        }
+
+        this.voiceErrorCodes.add(code);
+
         this.notify.error({
-          content: messages[code] || `Voice recognition error: ${code}`,
+          key: `voice-${code}`,
+          content,
         });
       });
     },

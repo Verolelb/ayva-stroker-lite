@@ -4,6 +4,18 @@ import { eventMixin } from './util.js';
 /** Errors that just mean "nothing heard"; the session restarts on its own. */
 const IGNORED_ERRORS = ['no-speech', 'aborted'];
 
+/**
+ * Errors that end the session for good. Restarting would fail the same way and
+ * repeat the warning, so the user starts listening again by hand.
+ */
+const FATAL_ERRORS = [
+  'not-allowed',
+  'service-not-allowed',
+  'audio-capture',
+  'network',
+  'language-not-supported',
+];
+
 /** Chrome ends a continuous session after a silence; restart it after this delay. */
 const RESTART_DELAY = 300;
 
@@ -143,8 +155,14 @@ class VoiceControl {
 
       this.$emit('error', event.error);
 
-      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+      if (FATAL_ERRORS.includes(event.error)) {
         this.#shouldListen = false;
+        this.#listening = false;
+
+        clearTimeout(this.#restartTimer);
+        this.#restartTimer = null;
+
+        this.$emit('listening', false);
       }
     };
 
