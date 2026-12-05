@@ -56,6 +56,8 @@ API (Chrome and Edge), a language picker (Français, English, Español, 日本�
 **Voice commands** link that opens the full phrase list. Saying a phrase moves the two
 handles of the stroke or twist limit slider, stopped as well as during playback.
 
+![Voice bar (microphone, language picker, status) and the command list in five languages](docs/voice-commands.png)
+
 | Goal | Français | English | Español | 日本語 | 中文 |
 | --- | --- | --- | --- | --- | --- |
 | Stroke higher | plus haut | higher | más alto | もっと上 | 高一点 |
