@@ -1,4 +1,4 @@
-import { parseCommand } from './voice-commands.js';
+import { parseCommands } from './voice-commands.js';
 import { eventMixin } from './util.js';
 
 /** Errors that just mean "nothing heard"; the session restarts on its own. */
@@ -30,8 +30,8 @@ const MAX_RETRY_DELAY = 10000;
  * Emits:
  * - listening (boolean): a session started or ended.
  * - interim (string): text being transcribed, shown as live feedback.
- * - result ({ command, transcript }): one final sentence, command is null
- *   when no phrase was recognized.
+ * - result ({ command, count, transcript }): one final sentence, command is
+ *   null when no phrase was recognized, count is how many times it was said.
  * - error (code): unsupported, not-allowed, network, ...
  */
 class VoiceControl {
@@ -228,12 +228,17 @@ class VoiceControl {
       const result = event.results[index];
 
       if (result.isFinal) {
-        // Try every alternative the recognizer offers before giving up.
+        // Try every alternative the recognizer offers before giving up. The
+        // selected language comes first, the other four as a fallback.
         const alternatives = Array.from(result).map((alternative) => alternative.transcript);
-        const command = alternatives.reduce((found, transcript) => found || parseCommand(transcript, this.#language), null);
+        const { command, count } = alternatives.reduce(
+          (found, transcript) => (found.command ? found : parseCommands(transcript, this.#language)),
+          { command: null, count: 0 },
+        );
 
         this.$emit('result', {
           command,
+          count,
           transcript: (alternatives[0] || '').trim(),
         });
       } else {

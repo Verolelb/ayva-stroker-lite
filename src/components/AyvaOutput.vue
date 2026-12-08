@@ -113,13 +113,12 @@
     </ayva-modal>
 
     <ayva-modal :show="showVoiceHelp" lil-gui>
-      <ayva-voice-help @close="showVoiceHelp = false" />
+      <ayva-voice-help :error="voiceError" @close="showVoiceHelp = false" @change="onVoiceStepsChange" />
     </ayva-modal>
   </div>
 </template>
 
 <script>
-import { useNotification } from 'naive-ui';
 import AyvaSlider from './widgets/AyvaSlider.vue';
 import AyvaCheckbox from './widgets/AyvaCheckbox.vue';
 import AyvaDropdown from './widgets/AyvaDropdown.vue';
@@ -131,6 +130,7 @@ import { makeCollapsible, clamp } from '../lib/util.js';
 import Storage from '../lib/ayva-storage.js';
 import VoiceControl from '../lib/voice-control.js';
 import { LANGUAGES } from '../lib/voice-commands.js';
+import { loadSteps } from '../lib/voice-settings.js';
 
 const sliderStorage = new Storage('slider-value');
 const voiceStorage = new Storage('voice-control');
@@ -168,12 +168,6 @@ const everyAxisEnabled = (enabled) => AXES.reduce((map, axis) => {
 
 /** Smallest distance between the two handles of a limit slider. */
 const MIN_SPAN = 0.1;
-
-/** How far one voice command moves the stroke window. */
-const SHIFT_STEP = 0.05;
-
-/** How much one voice command widens or narrows a range. */
-const RANGE_STEP = 0.1;
 
 const roundLimit = (value) => Math.round(value * 1000) / 1000;
 
@@ -246,15 +240,7 @@ export default {
     },
   },
 
-  emits: ['update-limits', 'update-parameters', 'request-connection', 'disconnect', 'voice-bpm'],
-
-  setup () {
-    const notification = useNotification();
-
-    return {
-      notify: notification,
-    };
-  },
+  emits: ['update-limits', 'update-parameters', 'request-connection', 'disconnect', 'voice-bpm', 'voice-action'],
 
   data () {
     return {
@@ -298,8 +284,10 @@ export default {
       voiceListening: false,
       voiceInterim: '',
       voiceStatus: '',
-      // Warnings already reported, so a repeated error does not stack toasts.
-      voiceErrorCodes: new Set(),
+      // Size of one command step, editable from the Voice Commands window.
+      voiceSteps: loadSteps(),
+      // Last recognition problem, shown in the Voice commands window only.
+      voiceError: '',
     };
   },
 
@@ -513,15 +501,22 @@ export default {
         this.voiceInterim = text;
       });
 
-      voiceControl.on('result', ({ command, transcript }) => {
+      voiceControl.on('result', ({ command, count, transcript }) => {
         this.voiceInterim = '';
+        this.voiceError = '';
 
         if (!command) {
           this.voiceStatus = `Heard "${transcript}" - no command`;
           return;
         }
 
-        this.voiceStatus = this.applyVoiceCommand(command);
+        // One final result can hold the phrase several times ("plus haut plus
+        // haut"): apply it once per repetition. Playback commands fire once.
+        const repeats = command.group === 'transport' ? 1 : Math.min(count || 1, 5);
+
+        for (let step = 0; step < repeats; step += 1) {
+          this.voiceStatus = this.applyVoiceCommand(command);
+        }
       });
 
       voiceControl.on('error', (code) => {
@@ -536,19 +531,9 @@ export default {
 
         const content = messages[code] || `Voice recognition error: ${code}`;
 
-        // Keep the reason visible in the bar; only the first occurrence pops up.
-        this.voiceStatus = content;
-
-        if (this.voiceErrorCodes.has(code)) {
-          return;
-        }
-
-        this.voiceErrorCodes.add(code);
-
-        this.notify.error({
-          key: `voice-${code}`,
-          content,
-        });
+        // Nothing shows up while listening: no pop-up and no message in the
+        // panel. The reason is kept for the Voice commands window.
+        this.voiceError = content;
       });
     },
 
@@ -560,8 +545,8 @@ export default {
       if (voiceControl.active) {
         voiceControl.stop();
       } else {
-        // New manual attempt: a failure is worth reporting again.
-        this.voiceErrorCodes.clear();
+        // New manual attempt: start from a clean bar.
+        this.voiceError = '';
         this.voiceStatus = '';
         voiceControl.start();
       }
@@ -574,6 +559,11 @@ export default {
       if (voiceControl) {
         voiceControl.setLanguage(language);
       }
+    },
+
+    /** The Voice Commands window reports new step sizes: keep them for the next command. */
+    onVoiceStepsChange (steps) {
+      this.voiceSteps = steps;
     },
 
     /** Current [min, max] of an axis limit slider. */
@@ -589,9 +579,18 @@ export default {
      * limits to the device.
      */
     applyVoiceCommand (command) {
+      if (command.id === 'start' || command.id === 'stop' || command.id === 'home') {
+        // Playback commands: the app owns the controller and the device.
+        this.$emit('voice-action', command.id);
+
+        return command.label;
+      }
+
       if (command.id === 'bpm-faster' || command.id === 'bpm-slower') {
         // The BPM range lives in the Parameters panel: the app moves its slider.
-        this.$emit('voice-bpm', command.id === 'bpm-faster' ? 1 : -1);
+        const direction = command.id === 'bpm-faster' ? 1 : -1;
+
+        this.$emit('voice-bpm', direction * this.voiceSteps.bpm);
 
         return `${command.label}: ${formatBpm(this.parameters.bpm)}`;
       }
@@ -602,21 +601,27 @@ export default {
 
       switch (command.id) {
         case 'stroke-up':
-          next = shiftLimits(limits, SHIFT_STEP);
+          next = shiftLimits(limits, this.voiceSteps.strokeShift);
           break;
 
         case 'stroke-down':
-          next = shiftLimits(limits, -SHIFT_STEP);
+          next = shiftLimits(limits, -this.voiceSteps.strokeShift);
           break;
 
         case 'stroke-wider':
-        case 'twist-more':
-          next = scaleLimits(limits, RANGE_STEP);
+          next = scaleLimits(limits, this.voiceSteps.strokeRange);
           break;
 
         case 'stroke-narrower':
+          next = scaleLimits(limits, -this.voiceSteps.strokeRange);
+          break;
+
+        case 'twist-more':
+          next = scaleLimits(limits, this.voiceSteps.twistRange);
+          break;
+
         case 'twist-less':
-          next = scaleLimits(limits, -RANGE_STEP);
+          next = scaleLimits(limits, -this.voiceSteps.twistRange);
           break;
 
         default:

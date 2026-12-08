@@ -68,14 +68,29 @@ handles of the stroke or twist limit slider, stopped as well as during playback.
 | Twist less | tourne moins | twist less | gira menos | ひねりを弱く | 转少一点 |
 | BPM faster | plus vite / accélère | faster / speed up | más rápido / acelera | もっと速く / 加速 | 快一点 / 加速 |
 | BPM slower | moins vite / ralentis | slower / slow down | más lento / desacelera | もっと遅く / 減速 | 慢一点 / 减速 |
+| Free play | lance / démarre | start / play | empieza / inicia | スタート | 开始 |
+| Stop | arrête / stop | stop / pause | detente / alto | ストップ | 停止 |
+| Home device | home / position initiale | home / go home | home / posición inicial | ホーム | 回家 |
 
-`faster` and `slower` shift the whole BPM range (both handles) by 5 BPM, like dragging the
-range in the Parameters panel.
+`faster` and `slower` shift the whole BPM range (both handles), like dragging the range in
+the Parameters panel. `start`, `stop` and `home` are the three playback buttons: they launch
+free play, stop the motion, and send the device home.
+
+How far one command moves things is adjustable at the bottom of the Voice commands window:
+stroke height (0.05 of the 0–1 travel by default), stroke range and twist range (0.10 of
+width each) and BPM (5). The new value applies to the next command, is clamped to sensible
+bounds and is saved in the browser; **Reset to defaults** brings the shipped values back.
 
 Matching is deliberately forgiving so commands can be improvised: accents, capitals and
 punctuation are ignored, each language understands many variants of the same command, and
-filler words are allowed. As a last resort a sentence matches when it contains every key
-word of a phrase, in any order.
+filler words are allowed. A sentence also matches when it contains every key word of a
+phrase, in any order. Short commands can be said as a single word (`maison`, `haut`,
+`large`, `stop`, `para`…), the recognizer's near misses are accepted (`moins larq` →
+*moins large*, `tourne-moi` → *tourne moins*, `mason` → *maison*), and the two Japanese
+kana spellings are treated alike. A transcript the selected language does not know is
+tried against the other four vocabularies, so an English word (`play`, `start`, `home`)
+works whatever the language picked, as long as only one command matches. `npm run
+test:voice` replays a list of real transcripts in the five languages against the matcher.
 
 ### Browser support
 
@@ -93,6 +108,9 @@ npm install
 ```sh
 npm run dev
 ```
+
+The dev server listens on <http://localhost:8081>. On Windows, `lanceur.bat` installs the
+dependencies on first run, starts that server and opens it directly in Microsoft Edge.
 
 ### Compile and Minify for Production
 

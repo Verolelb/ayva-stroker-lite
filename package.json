@@ -4,10 +4,11 @@
   "description": "A stroker app powered by Ayva.",
   "main": "/src/main.js",
   "scripts": {
-    "dev": "vite --port 8080",
+    "dev": "vite --port 8081",
     "build": "vite build",
     "preview": "vite preview --port 5050",
     "lint": "eslint . --format html -o test-output/eslint.html --ext .vue,.js,.jsx,.cjs,.mjs --fix",
+    "test:voice": "node scripts/voice-matcher-test.mjs",
     "deploy": "git subtree push --prefix dist origin gh-pages"
   },
   "repository": {

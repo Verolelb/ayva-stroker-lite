@@ -31,6 +31,9 @@ export const LANGUAGES = [{
  * label is the English action name shown in the first column.
  */
 export const GROUPS = [{
+  id: 'transport',
+  title: 'Playback',
+}, {
   id: 'stroke',
   title: 'Stroke height',
 }, {
@@ -45,6 +48,48 @@ export const GROUPS = [{
 }];
 
 export const COMMANDS = [{
+  id: 'start',
+  group: 'transport',
+  label: 'Free play',
+  phrases: {
+    'fr-FR': ['lance le free play', 'démarre le free play', 'free play', 'lance', 'démarre', 'démarrage', 'joue', 'go', "c'est parti", 'envoie'],
+    'en-US': ['start free play', 'free play', 'start', 'play', 'begin', 'go', 'run it', "let's go", 'resume'],
+    'es-ES': ['empieza el free play', 'free play', 'empieza', 'comienza', 'inicia', 'arranca', 'dale', 'play', 'vamos'],
+    'ja-JP': ['フリープレイ', 'スタート', 'スタートして', '始めて', '開始', '動いて', 'はじめて', '始め'],
+    'zh-CN': ['开始', '启动', '开始吧', '开始自由发挥', '动起来', '跑起来'],
+  },
+}, {
+  id: 'stop',
+  group: 'transport',
+  label: 'Stop',
+  phrases: {
+    'fr-FR': ['arrête tout', 'arrête le mouvement', 'arrête', 'arrêtes', 'arrêtez', 'stoppe', 'stop', 'halte', 'pause'],
+    'en-US': ['stop it', 'stop', 'halt', 'pause', 'freeze'],
+    'es-ES': ['para el movimiento', 'para todo', 'para ya', 'detente', 'detén', 'alto', 'parar', 'stop', 'pausa'],
+    'ja-JP': ['ストップ', '停止', '止めて', 'とめて', 'やめて', '止まれ'],
+    'zh-CN': ['停止', '停下', '停一下', '暂停', '别动'],
+  },
+}, {
+  id: 'home',
+  group: 'transport',
+  label: 'Home device',
+  phrases: {
+    'fr-FR': [
+      'rentre à la maison', 'reviens à la maison', 'retourne à la maison', 'rentre chez toi',
+      'position initiale', 'position de départ', 'reviens à zéro', 'remets à zéro', 'home',
+    ],
+    'en-US': [
+      'go home', 'come home', 'return home', 'home position', 'initial position',
+      'zero position', 'reset position', 'home',
+    ],
+    'es-ES': [
+      'vuelve a casa', 'vuelve al origen', 'vuelve a cero', 'posición inicial',
+      'posición de inicio', 'home', 'origen',
+    ],
+    'ja-JP': ['ホームに戻って', 'ホームポジション', 'ゼロに戻って', '初期位置', '定位置', 'ホーム', '戻って'],
+    'zh-CN': ['回到原位', '回原点', '初始位置', '归位', '复位', '回家', '原点'],
+  },
+}, {
   id: 'stroke-up',
   group: 'stroke',
   label: 'Higher',
@@ -143,9 +188,157 @@ export const COMMANDS = [{
 
 const isCjk = (language) => language === 'ja-JP' || language === 'zh-CN';
 
+/**
+ * Words accepted on their own, as the whole sentence. The recognizer often
+ * returns a single word for a short command ("maison", "haut", "para"), so
+ * saying just that word has to be enough.
+ */
+const KEYWORDS = {
+  start: {
+    'fr-FR': ['lance', 'demarre', 'freeplay', 'go', 'joue', 'play', 'start'],
+    'en-US': ['start', 'play', 'go', 'begin', 'freeplay'],
+    'es-ES': ['empieza', 'comienza', 'inicia', 'arranca', 'dale', 'play', 'vamos'],
+    'ja-JP': ['スタート', '始めて', '開始', 'フリープレイ'],
+    'zh-CN': ['开始', '启动', '开'],
+  },
+  stop: {
+    'fr-FR': ['arrete', 'stoppe', 'stop', 'halte', 'pause'],
+    'en-US': ['stop', 'halt', 'pause', 'freeze'],
+    'es-ES': ['para', 'detente', 'deten', 'alto', 'parar', 'stop', 'pausa'],
+    'ja-JP': ['ストップ', '止めて', '停止', 'やめて'],
+    'zh-CN': ['停', '停止', '停下', '暂停'],
+  },
+  home: {
+    'fr-FR': ['maison', 'home', 'zero'],
+    'en-US': ['home', 'reset'],
+    'es-ES': ['casa', 'home', 'origen', 'cero'],
+    'ja-JP': ['ホーム', '定位置', '初期位置'],
+    'zh-CN': ['回家', '原点', '复位', '归位'],
+  },
+  'stroke-up': {
+    'fr-FR': ['haut'],
+    'en-US': ['up', 'high', 'higher'],
+    'es-ES': ['arriba'],
+    'ja-JP': ['上'],
+    'zh-CN': ['高'],
+  },
+  'stroke-down': {
+    'fr-FR': ['bas'],
+    'en-US': ['down', 'low', 'lower'],
+    'es-ES': ['abajo'],
+    'ja-JP': ['下'],
+    'zh-CN': ['低'],
+  },
+  'stroke-wider': {
+    'fr-FR': ['large', 'elargis'],
+    'en-US': ['wide', 'wider', 'range'],
+    'es-ES': ['ancho', 'amplio'],
+    'ja-JP': ['広く'],
+    'zh-CN': ['宽'],
+  },
+  'stroke-narrower': {
+    'fr-FR': ['serre', 'etroit'],
+    'en-US': ['narrow', 'narrower', 'tight', 'tighter'],
+    'es-ES': ['estrecho', 'ajustado'],
+    'ja-JP': ['狭く'],
+    'zh-CN': ['窄'],
+  },
+  'bpm-faster': {
+    'fr-FR': ['vite', 'accelere', 'rapide'],
+    'en-US': ['faster', 'fast', 'quicker', 'speed'],
+    'es-ES': ['rapido', 'acelera', 'velocidad'],
+    'ja-JP': ['速く', '加速'],
+    'zh-CN': ['快', '加速'],
+  },
+  'bpm-slower': {
+    'fr-FR': ['lent', 'lente', 'lentement', 'ralentis'],
+    'en-US': ['slower', 'slow'],
+    'es-ES': ['lento', 'despacio', 'desacelera'],
+    'ja-JP': ['遅く', '減速'],
+    'zh-CN': ['慢', '减速'],
+  },
+};
+
+/**
+ * Words the recognizers regularly hear instead of the real one, e.g.
+ * "tourne-moi" for "tourne moins", "larq" for "large" or "hire" for "higher".
+ * They are replaced in the spoken text only, before any matching.
+ */
+const ALIASES = {
+  'fr-FR': {
+    moi: 'moins',
+    moin: 'moins',
+    moing: 'moins',
+    mains: 'moins',
+    larq: 'large',
+    larg: 'large',
+    largue: 'large',
+    larges: 'large',
+    mason: 'maison',
+    maisons: 'maison',
+    arret: 'arrete',
+    arrette: 'arrete',
+    arretes: 'arrete',
+    arretez: 'arrete',
+    vitte: 'vite',
+    serrez: 'serre',
+    // English "play" said with the French model.
+    plaie: 'play',
+    plait: 'play',
+    plai: 'play',
+    ple: 'play',
+    playe: 'play',
+  },
+  'en-US': {
+    hire: 'higher',
+    hyer: 'higher',
+    widder: 'wider',
+    norrow: 'narrow',
+    naro: 'narrow',
+    tider: 'tighter',
+    stopp: 'stop',
+    startt: 'start',
+    strart: 'start',
+    hoem: 'home',
+    sloer: 'slower',
+    slowr: 'slower',
+  },
+  'es-ES': {
+    mass: 'mas',
+    masse: 'mas',
+    ariba: 'arriba',
+    arriva: 'arriba',
+    abaho: 'abajo',
+    detenga: 'detente',
+    deten: 'detente',
+    pare: 'detente',
+    orijen: 'origen',
+  },
+  'ja-JP': {
+    とめて: '止めて',
+    とまれ: '止まれ',
+    すたーと: 'スタート',
+    すとっぷ: 'ストップ',
+    ほーむ: 'ホーム',
+  },
+  'zh-CN': {
+    挺: '停',
+    庭: '停',
+    開始: '开始',
+    歸位: '归位',
+    復位: '复位',
+    回原點: '回原点',
+  },
+};
+
+/** Katakana to hiragana, so "スタート" and "すたーと" compare equal. */
+function foldKana (text) {
+  return String(text).replace(/[\u30a1-\u30f6]/g, (character) => String.fromCharCode(character.charCodeAt(0) - 0x60));
+}
+
 /** Lowercase, strip accents, punctuation and (for CJK) every space. */
 function normalize (text, language) {
-  const lower = String(text ?? '')
+  const lower = foldKana(String(text ?? ''))
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
@@ -157,11 +350,48 @@ function normalize (text, language) {
   return lower.replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+const aliasIndexes = new Map();
+
+function aliasIndex (language) {
+  if (!aliasIndexes.has(language)) {
+    const entries = Object.entries(ALIASES[language] || {})
+      .map(([from, to]) => [normalize(from, language), normalize(to, language)])
+      .filter(([from, to]) => from && to && from !== to)
+      .sort((a, b) => b[0].length - a[0].length);
+
+    aliasIndexes.set(language, entries);
+  }
+
+  return aliasIndexes.get(language);
+}
+
+function applyAliases (text, language) {
+  const entries = aliasIndex(language);
+
+  if (!entries.length) {
+    return text;
+  }
+
+  if (isCjk(language)) {
+    return entries.reduce((result, [from, to]) => result.split(from).join(to), text);
+  }
+
+  const replacements = new Map(entries);
+
+  return text.split(' ').map((word) => replacements.get(word) || word).join(' ');
+}
+
 /** Per-language phrase index, longest phrase first so "plus haut" wins over "haut". */
 const phraseIndexes = new Map();
 
 /** Per-language key word index, most key words first. */
 const keywordIndexes = new Map();
+
+/** Per-language index of every phrase split into words, for the fuzzy pass. */
+const fuzzyIndexes = new Map();
+
+/** Per-language index of the single-word commands. */
+const keywordWordIndexes = new Map();
 
 function phraseIndex (language) {
   if (!phraseIndexes.has(language)) {
@@ -204,12 +434,242 @@ function keywordIndex (language) {
   return keywordIndexes.get(language);
 }
 
+function fuzzyIndex (language) {
+  if (!fuzzyIndexes.has(language)) {
+    const entries = [];
+
+    COMMANDS.forEach((command) => {
+      (command.phrases[language] || []).forEach((phrase) => {
+        const words = normalize(phrase, language).split(' ').filter(Boolean);
+
+        if (words.length) {
+          entries.push({ words, command });
+        }
+      });
+    });
+
+    entries.sort((a, b) => b.words.length - a.words.length);
+
+    fuzzyIndexes.set(language, entries);
+  }
+
+  return fuzzyIndexes.get(language);
+}
+
+function keywordWordIndex (language) {
+  if (!keywordWordIndexes.has(language)) {
+    const entries = [];
+
+    COMMANDS.forEach((command) => {
+      ((KEYWORDS[command.id] || {})[language] || []).forEach((word) => {
+        const normalized = normalize(word, language);
+
+        if (normalized) {
+          entries.push({ word: normalized, command });
+        }
+      });
+    });
+
+    entries.sort((a, b) => b.word.length - a.word.length);
+
+    keywordWordIndexes.set(language, entries);
+  }
+
+  return keywordWordIndexes.get(language);
+}
+
+/** Number of single-character insertions, deletions and swaps between two words. */
+function editDistance (a, b) {
+  let previous = Array.from({ length: b.length + 1 }, (unused, index) => index);
+
+  for (let i = 1; i <= a.length; i += 1) {
+    const current = [i];
+
+    for (let j = 1; j <= b.length; j += 1) {
+      const substitution = previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1);
+
+      current[j] = Math.min(previous[j] + 1, current[j - 1] + 1, substitution);
+    }
+
+    previous = current;
+  }
+
+  return previous[b.length];
+}
+
+function similarity (a, b) {
+  if (a === b) {
+    return 1;
+  }
+
+  const longest = Math.max(a.length, b.length);
+
+  return longest ? 1 - (editDistance(a, b) / longest) : 0;
+}
+
+/**
+ * How close two words are. The last one or two letters are compared on their
+ * own as well, because the recognizer often truncates or garbles the end of a
+ * word ("larq" and "Moins larg." both stand for "large").
+ */
+function wordSimilarity (a, b) {
+  let best = similarity(a, b);
+
+  for (let cut = 1; cut <= 2; cut += 1) {
+    if (a.length - cut < 3 || b.length - cut < 3) {
+      break;
+    }
+
+    best = Math.max(best, similarity(a.slice(0, -cut), b.slice(0, -cut)));
+  }
+
+  return best;
+}
+
+/**
+ * Two words are close enough when they start with the same letter and are at
+ * least 75 % alike. Words shorter than four letters must match exactly, so
+ * "plus" can never pass for "moins".
+ */
+function wordsMatch (a, b) {
+  if (a === b) {
+    return true;
+  }
+
+  if (a.length < 4 || b.length < 4 || a[0] !== b[0]) {
+    return false;
+  }
+
+  return wordSimilarity(a, b) >= 0.75;
+}
+
+/**
+ * Share of the phrase's words that were heard, as an average similarity.
+ * Returns 0 as soon as one word is missing, so a phrase only ever matches as a
+ * whole.
+ */
+function phraseScore (spokenWords, phraseWords) {
+  const used = new Set();
+  let total = 0;
+
+  for (const word of phraseWords) {
+    let bestScore = 0;
+    let bestIndex = -1;
+
+    spokenWords.forEach((candidate, index) => {
+      if (used.has(index) || !wordsMatch(candidate, word)) {
+        return;
+      }
+
+      const score = candidate === word ? 1 : wordSimilarity(candidate, word);
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestIndex = index;
+      }
+    });
+
+    if (bestIndex === -1) {
+      return 0;
+    }
+
+    used.add(bestIndex);
+    total += bestScore;
+  }
+
+  return total / phraseWords.length;
+}
+
+/**
+ * Best phrase match among near misses. The winner has to be convincing on its
+ * own and clearly ahead of the next command, otherwise nothing is returned.
+ */
+function fuzzyCommand (spokenWords, language, threshold) {
+  const scored = [];
+
+  fuzzyIndex(language).forEach((entry) => {
+    const score = phraseScore(spokenWords, entry.words);
+
+    if (score > 0) {
+      scored.push({ score, command: entry.command });
+    }
+  });
+
+  if (!scored.length) {
+    return null;
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+
+  const best = scored[0];
+  const runnerUp = scored.find((candidate) => candidate.command !== best.command);
+
+  if (best.score < threshold) {
+    return null;
+  }
+
+  if (runnerUp && best.score - runnerUp.score < 0.06) {
+    return null;
+  }
+
+  return best.command;
+}
+
+/** CJK has no spaces: compare the sentences character by character instead. */
+function fuzzyCjkCommand (normalized, language) {
+  const scored = phraseIndex(language)
+    .map((entry) => ({ score: similarity(normalized, entry.phrase), command: entry.command }))
+    .filter((candidate) => candidate.score >= 0.75);
+
+  if (!scored.length) {
+    return null;
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+
+  const best = scored[0];
+  const runnerUp = scored.find((candidate) => candidate.command !== best.command);
+
+  if (runnerUp && best.score - runnerUp.score < 0.06) {
+    return null;
+  }
+
+  return best.command;
+}
+
+function improvisedCommand (words, language) {
+  const entry = keywordIndex(language).find((candidate) => candidate.words.every((word) => words.includes(word)));
+
+  return entry ? entry.command : null;
+}
+
+function keywordCommand (words, language) {
+  if (words.length !== 1) {
+    return null;
+  }
+
+  const entry = keywordWordIndex(language).find((candidate) => candidate.word === words[0]);
+
+  return entry ? entry.command : null;
+}
+
+function fuzzyKeywordCommand (words, language) {
+  if (words.length !== 1) {
+    return null;
+  }
+
+  const entry = keywordWordIndex(language).find((candidate) => wordsMatch(words[0], candidate.word));
+
+  return entry ? entry.command : null;
+}
+
 /**
  * Find the command contained in a spoken sentence.
  *
- * An exact phrase is looked for first. When none is heard, the sentence is
- * accepted if it contains every key word of a phrase, in any order: filler
- * words and a different word order are therefore allowed.
+ * In order: an exact phrase, a sentence that holds every key word of a phrase,
+ * a single-word command, then a forgiving pass that accepts what the recognizer
+ * misheard ("moins larq", "tourne-moi", "mason"). That last pass needs a clear
+ * winner, so a vague sentence is still reported as no command.
  *
  * @param {string} text transcript returned by the speech recognizer.
  * @param {string} language BCP 47 code, one of LANGUAGES.
@@ -220,12 +680,22 @@ export function parseCommand (text, language) {
     return null;
   }
 
-  const normalized = normalize(text, language);
+  const normalized = applyAliases(normalize(text, language), language);
+
+  if (!normalized) {
+    return null;
+  }
 
   if (isCjk(language)) {
-    const match = phraseIndex(language).find((entry) => normalized.includes(entry.phrase));
+    const exact = phraseIndex(language).find((entry) => normalized.includes(entry.phrase));
 
-    return match ? match.command : null;
+    if (exact) {
+      return exact.command;
+    }
+
+    const keyword = keywordWordIndex(language).find((entry) => entry.word === normalized);
+
+    return keyword ? keyword.command : fuzzyCjkCommand(normalized, language);
   }
 
   const haystack = ` ${normalized} `;
@@ -235,10 +705,117 @@ export function parseCommand (text, language) {
     return exact.command;
   }
 
-  const spokenWords = new Set(normalized.split(' ').filter(Boolean));
-  const improvised = keywordIndex(language).find((entry) => entry.words.every((word) => spokenWords.has(word)));
+  const spokenWords = normalized.split(' ').filter(Boolean);
 
-  return improvised ? improvised.command : null;
+  return improvisedCommand(spokenWords, language)
+    || keywordCommand(spokenWords, language)
+    || fuzzyKeywordCommand(spokenWords, language)
+    || fuzzyCommand(spokenWords, language, 0.82);
+}
+
+/**
+ * Same as parseCommand, with a second chance: a transcript the selected language
+ * does not know is tried against the four other vocabularies, so an English
+ * word ("play", "start", "home") works whatever the language picked. Only an
+ * unambiguous answer is accepted: two languages suggesting different commands
+ * means the sentence is too vague to act on.
+ *
+ * @param {string} text transcript returned by the speech recognizer.
+ * @param {string} language BCP 47 code, the one selected in the app.
+ * @returns the matching command, or null.
+ */
+export function parseCommandAny (text, language) {
+  const direct = parseCommand(text, language);
+
+  if (direct) {
+    return direct;
+  }
+
+  const found = new Map();
+
+  LANGUAGES.forEach((candidate) => {
+    if (candidate.code === language) {
+      return;
+    }
+
+    const command = parseCommand(text, candidate.code);
+
+    if (command) {
+      found.set(command.id, command);
+    }
+  });
+
+  return found.size === 1 ? [...found.values()][0] : null;
+}
+
+/** A single transcript never fires more steps than this, whatever was heard. */
+const MAX_REPEATS = 5;
+
+/** How many times a run of words appears in a sentence, without overlapping. */
+function countWordRun (words, run) {
+  let count = 0;
+
+  for (let index = 0; index + run.length <= words.length;) {
+    if (run.every((word, offset) => words[index + offset] === word)) {
+      count += 1;
+      index += run.length;
+    } else {
+      index += 1;
+    }
+  }
+
+  return count;
+}
+
+/** Repetitions of the matched command inside one transcript. */
+function repeatCount (text, command) {
+  let best = 1;
+
+  LANGUAGES.forEach(({ code }) => {
+    const phrases = command.phrases[code] || [];
+
+    if (!phrases.length) {
+      return;
+    }
+
+    const normalized = applyAliases(normalize(text, code), code);
+    const words = isCjk(code) ? [] : normalized.split(' ').filter(Boolean);
+
+    phrases.forEach((phrase) => {
+      const cleaned = normalize(phrase, code);
+
+      if (!cleaned) {
+        return;
+      }
+
+      if (isCjk(code)) {
+        best = Math.max(best, normalized.split(cleaned).length - 1);
+      } else {
+        best = Math.max(best, countWordRun(words, cleaned.split(' ').filter(Boolean)));
+      }
+    });
+  });
+
+  return Math.min(best, MAX_REPEATS);
+}
+
+/**
+ * Like parseCommandAny, plus how many times the command was said. The
+ * recognizer often returns "plus haut plus haut" as a single final result, so
+ * the repetitions have to be counted to move the slider twice.
+ *
+ * @param {string} text transcript returned by the speech recognizer.
+ * @param {string} language BCP 47 code, the one selected in the app.
+ * @returns {{ command: object|null, count: number }}
+ */
+export function parseCommands (text, language) {
+  const command = parseCommandAny(text, language);
+
+  if (!command) {
+    return { command: null, count: 0 };
+  }
+
+  return { command, count: repeatCount(text, command) };
 }
 
 /** Phrases shown in the help modal for one command in one language. */

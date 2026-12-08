@@ -14,8 +14,9 @@
     <div class="voice-help-content">
       <p class="intro">
         Press the microphone button in the Output panel, then pick the language you speak.
-        The command moves the two handles of the matching limit slider right away, while
-        stopped as well as during playback.
+        The slider commands move the two handles of the matching limit slider right away,
+        while stopped as well as during playback. <b>Free play</b>, <b>Stop</b> and
+        <b>Home device</b> do exactly what the buttons under the panels do.
       </p>
 
       <table>
@@ -54,8 +55,50 @@
           Accents, capitals and punctuation are ignored. You can improvise: filler words are
           allowed, and the key words of a phrase can be said in any order.
         </li>
-        <li>Recognition is provided by the browser (Chrome or Edge). If no microphone is available, the voice button stays disabled.</li>
+        <li>
+          Short words work on their own (<i>maison</i>, <i>haut</i>, <i>large</i>, <i>stop</i>…)
+          and near misses are accepted: “moins larq” is understood as “moins large”. An
+          English word such as <i>play</i>, <i>start</i> or <i>home</i> also works whichever
+          language is selected.
+        </li>
+        <li>
+          Recognition is provided by the browser (Chrome or Edge) and needs an internet
+          connection. If no microphone is available, the voice button stays disabled, and
+          any problem is reported here instead of in a pop-up.
+        </li>
       </ul>
+
+      <p v-if="error" class="voice-error">
+        Last problem: {{ error }}
+      </p>
+
+      <div class="steps">
+        <div class="steps-header">
+          <span class="steps-title">Step size</span>
+          <a class="steps-reset" :class="{ disabled: stepsAreDefault }" @click="resetSteps">Reset to defaults</a>
+        </div>
+
+        <div class="steps-fields">
+          <label v-for="field of stepFields" :key="field.key" class="step-field">
+            <span class="step-name">{{ field.label }}</span>
+            <input
+              class="step-input"
+              type="number"
+              :min="field.min"
+              :max="field.max"
+              :step="field.input"
+              :value="steps[field.key]"
+              @change="onStepChange(field, $event)"
+            >
+            <span class="step-hint">{{ field.hint }}</span>
+          </label>
+        </div>
+
+        <p class="steps-note">
+          Applies to the next command and is remembered in this browser. Stroke and twist
+          values are a share of the 0–1 slider travel.
+        </p>
+      </div>
     </div>
   </div>
 </template>
@@ -67,9 +110,23 @@ import {
   LANGUAGES,
   helpPhrases,
 } from '../lib/voice-commands.js';
+import {
+  STEP_FIELDS,
+  clampStep,
+  defaultSteps,
+  loadSteps,
+  saveSteps,
+} from '../lib/voice-settings.js';
 
 export default {
-  emits: ['close'],
+  props: {
+    error: {
+      type: String,
+      default: '',
+    },
+  },
+
+  emits: ['close', 'change'],
 
   data () {
     return {
@@ -78,12 +135,40 @@ export default {
         ...group,
         commands: COMMANDS.filter((command) => command.group === group.id),
       })),
+      stepFields: STEP_FIELDS,
+      steps: loadSteps(),
     };
+  },
+
+  computed: {
+    stepsAreDefault () {
+      return STEP_FIELDS.every((field) => this.steps[field.key] === field.fallback);
+    },
   },
 
   methods: {
     phrases (command, language) {
       return helpPhrases(command, language, 2);
+    },
+
+    /** Keep what was typed (within bounds), then save it for the next command. */
+    onStepChange (field, event) {
+      const value = clampStep(field.key, event.target.value);
+
+      this.steps = { ...this.steps, [field.key]: value };
+      event.target.value = value;
+
+      this.persistSteps();
+    },
+
+    resetSteps () {
+      this.steps = defaultSteps();
+      this.persistSteps();
+    },
+
+    persistSteps () {
+      saveSteps(this.steps);
+      this.$emit('change', { ...this.steps });
     },
   },
 };
@@ -166,5 +251,86 @@ td.action {
 
 .notes li {
   margin-bottom: 4px;
+}
+
+.voice-error {
+  margin: 10px 0 0;
+  color: #e06a5a;
+  font-size: 12px;
+}
+
+.steps {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgb(44, 44, 44);
+}
+
+.steps-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.steps-title {
+  color: var(--ayva-text-color-light-gray);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.steps-reset {
+  color: var(--ayva-blue);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.steps-reset.disabled {
+  color: var(--ayva-text-color-light-gray);
+  cursor: default;
+}
+
+.steps-fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+.step-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.step-name {
+  color: var(--ayva-text-color-off-white);
+  font-size: 12px;
+}
+
+.step-input {
+  width: 100%;
+  padding: 4px 6px;
+  background: var(--ayva-background-dark);
+  border: 1px solid transparent;
+  border-radius: 3px;
+  color: var(--ayva-text-color-off-white);
+  font-size: 13px;
+}
+
+.step-input:focus {
+  border-color: var(--ayva-blue);
+  outline: none;
+}
+
+.step-hint {
+  color: var(--ayva-text-color-light-gray);
+  font-size: 11px;
+}
+
+.steps-note {
+  margin: 8px 0 0;
+  color: var(--ayva-text-color-light-gray);
+  font-size: 11px;
+  line-height: 1.45;
 }
 </style>

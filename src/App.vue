@@ -29,6 +29,7 @@
       @request-connection="requestConnection"
       @disconnect="disconnect"
       @voice-bpm="onVoiceBpm"
+      @voice-action="onVoiceAction"
     />
 
     <div class="actions">
@@ -144,9 +145,6 @@ import RubjoyBLEDevice from './lib/rubjoy-ble-device.js';
 
 // These need to be "globals" so they aren't proxied by Vue... because issues with private members :(
 const ayva = createAyva();
-
-/** How many BPM one "faster" / "slower" voice command adds or removes. */
-const BPM_VOICE_STEP = 5;
 
 let controller;
 let emulator;
@@ -401,9 +399,21 @@ export default {
       ayva.updateLimits(axis.name, axis.limits.min, axis.limits.max);
     },
 
-    onVoiceBpm (direction) {
+    /** `step` is the BPM amount chosen in the Voice Commands window. */
+    onVoiceBpm (step) {
       if (this.$refs.freePlay) {
-        this.$refs.freePlay.adjustBpmWindow(direction * BPM_VOICE_STEP);
+        this.$refs.freePlay.adjustBpmWindow(step);
+      }
+    },
+
+    /** `action` is the playback command that was spoken: start, stop or home. */
+    onVoiceAction (action) {
+      if (action === 'home') {
+        this.home();
+      } else if (action === 'stop') {
+        this.stop();
+      } else if (action === 'start' && this.mode !== 'Free Play' && this.strokes.length) {
+        this.freePlay();
       }
     },
 

@@ -1,18 +1,21 @@
 @echo off
-:: Se place dans le dossier où se trouve ce fichier .bat
+:: Se place dans le dossier ou se trouve ce fichier .bat
 cd /d "%~dp0"
 
 echo Lancement de Ayva Stroker Lite...
 echo.
 
-:: Vérifie si les dépendances sont installées (si le dossier node_modules n'existe pas)
+:: Verifie si les dependances sont installees (si le dossier node_modules n'existe pas)
 if not exist "node_modules" (
     echo Premiere execution detectee. Installation des dependances en cours...
     call npm install
 )
 
-:: Lance l'application
+:: Ouvre Microsoft Edge sur l'application des que le serveur est pret (3 secondes de delai)
+start "Ayva - Edge" /min cmd /c "timeout /t 3 /nobreak & start msedge http://localhost:8081"
+
+:: Lance l'application sur le port 8081
 call npm run dev
 
-:: Garde la fenêtre ouverte en cas d'erreur
+:: Garde la fenetre ouverte en cas d'erreur
 pause
