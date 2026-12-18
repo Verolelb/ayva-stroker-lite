@@ -1,6 +1,8 @@
-# Builds release\AyvaStrokerLite.exe: a single exe that embeds the dist folder,
-# serves it on 127.0.0.1 and opens Microsoft Edge in app mode.
+# Builds release\AyvaStrokerLite-v<version>.exe: a single exe that embeds the dist
+# folder, serves it on 127.0.0.1 and opens Microsoft Edge in app mode.
 # Run "npm run build" first so dist\ is up to date.
+# The version comes from package.json. After a new version, update the download
+# link in README.md and README.fr.md and attach the exe to the GitHub release.
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $PSScriptRoot
@@ -25,7 +27,9 @@ if (-not (Test-Path $csc)) { throw "csc.exe (.NET Framework) not found." }
 
 $outDir = Join-Path $root 'release'
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
-$out = Join-Path $outDir 'AyvaStrokerLite.exe'
+$pkg = Get-Content (Join-Path $root 'package.json') -Raw | ConvertFrom-Json
+$version = $pkg.version
+$out = Join-Path $outDir "AyvaStrokerLite-v$version.exe"
 
 & $csc /nologo /target:winexe /optimize+ /win32icon:$icon /out:$out `
     /r:System.Windows.Forms.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll `

@@ -2,7 +2,7 @@
 
 **English** | [Français](README.fr.md)
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.47.2.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 ![On-screen gamepad view: controller drawing with the left stick, LB, A and X highlighted, next to the 3D model](docs/en/gamepad-view.png)
 
@@ -180,7 +180,7 @@ npm run lint
 
 ### Windows app (exe)
 
-`release/AyvaStrokerLite.exe` is a single-file Windows launcher. It serves the bundled app
+`release/AyvaStrokerLite-v1.47.2.exe` is a single-file Windows launcher. It serves the bundled app
 on `127.0.0.1` and opens it in a Microsoft Edge app window. Double-click it: no terminal and
 no Node.js needed. It needs Microsoft Edge and .NET Framework 4.x (both included in
 Windows 10 and 11). Because it runs in Edge, device connection, gamepad and voice commands

@@ -21,7 +21,7 @@ namespace AyvaStrokerLite
         const string ResourceName = "Ayva.dist.zip";
         // Change this string every time the bundled app changes, so the old
         // extracted copy is replaced on the next launch.
-        const string BuildStamp = "1.47.3-native-gamepad";
+        const string BuildStamp = "1.47.2-native-gamepad-xinput";
 
         [STAThread]
         static int Main(string[] args)
