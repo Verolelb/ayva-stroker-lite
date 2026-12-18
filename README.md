@@ -4,7 +4,23 @@
 
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-donate-orange?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
+![On-screen gamepad view: controller drawing with the left stick, LB, A and X highlighted, next to the 3D model](docs/en/gamepad-view.png)
+
 A small web based stroker app powered by [Ayva.js](https://github.com/ayvasoftware/ayvajs) and Vue 3.
+
+## What's new
+
+- 🌐 The whole interface is translated into English, Français, Español and 中文.
+- 🎚️ Two new Master sliders (Master and max master) drive all six axes at once.
+- ↔️ You can grab the coloured bar of a slider and move both points together, without moving them one by one.
+- 🎮 Any gamepad works: left stick drives the stroke, right stick drives the BPM range, A/Cross is play/stop, X/Square goes home.
+- 🕹️ A live gamepad drawing on screen shows your sticks and buttons in real time.
+- 🎤 Voice commands move the sliders and control playback in five languages.
+- 🌀 Strokes are grouped by category with one checkbox per family, plus an "Extra strokes" section with seven themed move sets.
+- ⏱️ Pauses can last up to 160 s and the shortest pattern is now 0.5 s.
+- 🪟 `launcher.bat` installs dependencies, starts the server and opens the app in Edge on Windows.
+
+🐛 Found a bug? Open an issue on GitHub.
 
 This repository is a personal fork of
 [Ayva Stroker Lite](https://github.com/ayvasoftware/ayva-stroker-lite). The original
@@ -129,8 +145,6 @@ The movement is smoothed and stays steady when the stick is held at full deflect
 
 When a controller is connected, a live drawing of it appears on the left of the screen, next
 to the 3D model. The sticks and buttons light up as you move them.
-
-![On-screen gamepad view: controller drawing with the left stick, LB, A and X highlighted, and the stick assignments](docs/en/gamepad-view.png)
 
 ### Browser support
 

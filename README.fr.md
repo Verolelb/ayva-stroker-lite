@@ -4,7 +4,23 @@
 
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-donate-orange?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
+![Vue manette à l'écran : dessin de la manette avec le stick gauche, LB, A et X en surbrillance, à côté du modèle 3D](docs/fr/gamepad-view.png)
+
 Une petite application de stroker web propulsée par [Ayva.js](https://github.com/ayvasoftware/ayvajs) et Vue 3.
+
+## Quoi de neuf
+
+- 🌐 Toute l'interface est traduite en anglais, français, espagnol et chinois.
+- 🎚️ Deux nouveaux sliders Master (Master et max master) pilotent les six axes d'un coup.
+- ↔️ On peut saisir la barre colorée d'un slider pour déplacer les deux points ensemble, sans les bouger un par un.
+- 🎮 Toute manette fonctionne : le stick gauche pilote la course, le stick droit la plage de BPM, A/Croix lance ou arrête, X/Carré revient à la position initiale.
+- 🕹️ Un dessin animé de la manette à l'écran montre les sticks et les boutons en temps réel.
+- 🎤 Les commandes vocales déplacent les sliders et contrôlent la lecture en cinq langues.
+- 🌀 Les mouvements sont groupés par catégorie avec une case par famille, plus une section « Mouvements extra » avec sept thèmes de mouvements.
+- ⏱️ Les pauses peuvent durer jusqu'à 160 s et le motif le plus court est maintenant de 0,5 s.
+- 🪟 `launcher.bat` installe les dépendances, démarre le serveur et ouvre l'app dans Edge sous Windows.
+
+🐛 Un bug ? Ouvre une issue sur GitHub.
 
 Ce dépôt est un fork personnel de
 [Ayva Stroker Lite](https://github.com/ayvasoftware/ayva-stroker-lite). Le guide pas à pas
@@ -136,8 +152,6 @@ Le mouvement est lissé et reste régulier quand le stick est maintenu à fond.
 
 Quand une manette est connectée, un dessin animé de la manette apparaît à gauche de
 l'écran, à côté du modèle 3D. Les sticks et les boutons s'allument quand vous les bougez.
-
-![Vue manette à l'écran : dessin de la manette avec le stick gauche, LB, A et X en surbrillance, et l'assignation des sticks](docs/fr/gamepad-view.png)
 
 ### Navigateurs
 
