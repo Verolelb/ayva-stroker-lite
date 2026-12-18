@@ -11,7 +11,7 @@ step-by-step guide can be found
 
 ### Interface and languages
 
-![French interface with the language menu open: Master sliders, translated panels and the Gamepad button](docs/language.png)
+![English interface with the language menu open: Master sliders, translated panels and the Gamepad button](docs/language.png)
 
 The whole interface is translated into English, Français, Español and 中文, picked with the
 🌐 language button at the bottom left. The two master sliders are called **Master** and
