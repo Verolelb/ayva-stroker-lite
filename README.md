@@ -2,6 +2,8 @@
 
 **English** | [Français](README.fr.md)
 
+[![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-donate-orange?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+
 A small web based stroker app powered by [Ayva.js](https://github.com/ayvasoftware/ayvajs) and Vue 3.
 
 This repository is a personal fork of
