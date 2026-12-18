@@ -2,7 +2,7 @@
 
 **English** | [Français](README.fr.md)
 
-[![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-donate-orange?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 ![On-screen gamepad view: controller drawing with the left stick, LB, A and X highlighted, next to the 3D model](docs/en/gamepad-view.png)
 
