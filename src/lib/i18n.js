@@ -26,6 +26,8 @@ const MESSAGES = {
     'gamepad.rightStick': 'Right stick',
     'gamepad.hint': 'Up/down: widen or narrow the range. Left/right: move both points of the slider together.',
     'gamepad.buttonsHint': 'Bottom button (A / Cross): play / stop. Left button (X / Square): home.',
+    'gamepadView.playStop': 'Bottom button: play / stop',
+    'gamepadView.home': 'Left button: home',
 
     'app.home': 'Home Device',
     'app.freePlay': 'Free Play',
@@ -236,6 +238,8 @@ const MESSAGES = {
     'gamepad.rightStick': 'Stick droit',
     'gamepad.hint': 'Haut/bas : élargir ou rétrécir la plage. Gauche/droite : déplacer les deux points du curseur ensemble.',
     'gamepad.buttonsHint': 'Bouton du bas (A / Croix) : play / stop. Bouton de gauche (X / Carré) : home.',
+    'gamepadView.playStop': 'Bouton du bas : lecture / arrêt',
+    'gamepadView.home': 'Bouton de gauche : position initiale',
 
     'app.home': 'Position initiale',
     'app.freePlay': 'Jeu libre',
@@ -446,6 +450,8 @@ const MESSAGES = {
     'gamepad.rightStick': 'Stick derecho',
     'gamepad.hint': 'Arriba/abajo: amplía o reduce el intervalo. Izquierda/derecha: mueve los dos puntos del deslizador a la vez.',
     'gamepad.buttonsHint': 'Botón inferior (A / Cruz): play / stop. Botón izquierdo (X / Cuadrado): home.',
+    'gamepadView.playStop': 'Botón inferior: play / stop',
+    'gamepadView.home': 'Botón izquierdo: posición inicial',
 
     'app.home': 'Posición inicial',
     'app.freePlay': 'Juego libre',
@@ -656,6 +662,8 @@ const MESSAGES = {
     'gamepad.rightStick': '右摇杆',
     'gamepad.hint': '上/下：扩大或缩小范围。左/右：同时移动滑块的两个点。',
     'gamepad.buttonsHint': '下方按钮（A / 叉）：播放 / 停止。左侧按钮（X / 方框）：归位。',
+    'gamepadView.playStop': '下方按钮：播放 / 停止',
+    'gamepadView.home': '左侧按钮：归位',
 
     'app.home': '设备归位',
     'app.freePlay': '自由模式',

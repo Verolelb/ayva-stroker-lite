@@ -21,6 +21,8 @@
       @click="onClickEmulator"
     />
 
+    <ayva-gamepad-view :style="hudStyle" />
+
     <ayva-output
       :style="hudStyle"
       :mode="mode"
@@ -161,6 +163,7 @@ import AyvaController from './lib/controller.js';
 import AyvaReleaseNotes from './components/AyvaReleaseNotes.vue';
 import AyvaLicense from './components/AyvaLicense.vue';
 import AyvaGamepad from './components/AyvaGamepad.vue';
+import AyvaGamepadView from './components/AyvaGamepadView.vue';
 import Storage from './lib/ayva-storage';
 import { setLocale, t, SITE_LANGUAGES } from './lib/i18n.js';
 import { startGamepadControl, stopGamepadControl } from './lib/gamepad-control.js';
@@ -186,6 +189,7 @@ export default {
     AyvaReleaseNotes,
     AyvaLicense,
     AyvaGamepad,
+    AyvaGamepadView,
     AyvaModal,
   },
 

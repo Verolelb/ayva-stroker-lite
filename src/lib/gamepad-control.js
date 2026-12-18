@@ -45,6 +45,13 @@ export const gamepadState = reactive({
   name: '',
 });
 
+/** Live sticks and buttons, used by the on-screen controller view. */
+export const gamepadLive = reactive({
+  left: { x: 0, y: 0 },
+  right: { x: 0, y: 0 },
+  buttons: [],
+});
+
 export function setStickTarget (stick, target) {
   if (!TARGET_IDS.has(target)) {
     return;
@@ -147,6 +154,52 @@ function readSticks (pad) {
   return { left, right };
 }
 
+function isButtonPressed (button) {
+  if (!button) {
+    return false;
+  }
+
+  if (typeof button === 'object') {
+    return Boolean(button.pressed) || Number(button.value) > 0.5;
+  }
+
+  return Boolean(button);
+}
+
+function updateLive (pad) {
+  if (!pad) {
+    gamepadLive.left.x = 0;
+    gamepadLive.left.y = 0;
+    gamepadLive.right.x = 0;
+    gamepadLive.right.y = 0;
+
+    if (gamepadLive.buttons.length) {
+      gamepadLive.buttons = [];
+    }
+
+    return;
+  }
+
+  const axes = Array.from(pad.axes || []);
+  const x0 = clamp(Number(axes[0]) || 0, -1, 1);
+  const y0 = clamp(Number(axes[1]) || 0, -1, 1);
+  const x1 = clamp(Number(axes[2]) || 0, -1, 1);
+  const y1 = clamp(Number(axes[3]) || 0, -1, 1);
+
+  if (Math.abs(gamepadLive.left.x - x0) > 0.004) gamepadLive.left.x = x0;
+  if (Math.abs(gamepadLive.left.y - y0) > 0.004) gamepadLive.left.y = y0;
+  if (Math.abs(gamepadLive.right.x - x1) > 0.004) gamepadLive.right.x = x1;
+  if (Math.abs(gamepadLive.right.y - y1) > 0.004) gamepadLive.right.y = y1;
+
+  const buttons = Array.from(pad.buttons || []).map(isButtonPressed);
+  const changed = buttons.length !== gamepadLive.buttons.length
+    || buttons.some((pressed, index) => pressed !== gamepadLive.buttons[index]);
+
+  if (changed) {
+    gamepadLive.buttons = buttons;
+  }
+}
+
 function refreshConnection (pad) {
   if (pad) {
     const shortName = (pad.id || 'Gamepad').replace(/\s*\(.*$/, '').trim() || 'Gamepad';
@@ -162,18 +215,6 @@ function refreshConnection (pad) {
     gamepadState.connected = false;
     gamepadState.name = '';
   }
-}
-
-function isButtonPressed (button) {
-  if (!button) {
-    return false;
-  }
-
-  if (typeof button === 'object') {
-    return Boolean(button.pressed) || Number(button.value) > 0.5;
-  }
-
-  return Boolean(button);
 }
 
 function handleButtons (pad) {
@@ -325,6 +366,7 @@ function tick (time) {
   const pad = getActiveGamepad();
 
   refreshConnection(pad);
+  updateLive(pad);
 
   if (!pad) {
     releaseStick(sticks.left);
@@ -389,6 +431,7 @@ export function stopGamepadControl () {
   window.removeEventListener('gamepaddisconnected', onGamepadChange);
   releaseStick(sticks.left);
   releaseStick(sticks.right);
+  updateLive(null);
   previousButtons = [];
   activePadKey = '';
   gamepadActions = {};
