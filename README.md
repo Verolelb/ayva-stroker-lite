@@ -1,5 +1,7 @@
 # ayva-stroker-lite
 
+**English** | [Français](README.fr.md)
+
 A small web based stroker app powered by [Ayva.js](https://github.com/ayvasoftware/ayvajs) and Vue 3.
 
 This repository is a personal fork of
@@ -11,7 +13,7 @@ step-by-step guide can be found
 
 ### Interface and languages
 
-![English interface with the language menu open: Master sliders, translated panels and the Gamepad button](docs/language.png)
+![English interface with the language menu open: Master sliders, translated panels and the Gamepad button](docs/en/language.png)
 
 The whole interface is translated into English, Français, Español and 中文, picked with the
 🌐 language button at the bottom left. The two master sliders are called **Master** and
@@ -20,7 +22,7 @@ between the two handles to move both points at once.
 
 ### Output panel
 
-![Output panel: one limit slider and one max slider per axis, plus the Master and max master sliders](docs/output-panel.png)
+![Output panel: one limit slider and one max slider per axis, plus the Master and max master sliders](docs/en/output-panel.png)
 
 Every axis (stroke, surge, sway, twist, roll, pitch) is controlled by two sliders:
 
@@ -62,7 +64,7 @@ scripts reading `parameters.maxAmplitude` keep working.
   corkscrews, waves, floats, pendulums, curves, random and bounces.
 - Manual mode: trigger any stroke directly from the Strokes panel.
 
-![Strokes panel: one checkbox per family (Full stroke, Teases, Grinds, Short strokes, Medium long stroke) and the Extra strokes fold-out](docs/strokes.png)
+![Strokes panel: one checkbox per family (Full stroke, Teases, Grinds, Short strokes, Medium long stroke) and the Extra strokes fold-out](docs/en/strokes.png)
 
 ### Voice commands
 
@@ -71,7 +73,7 @@ API (Chrome and Edge), a language picker (Français, English, Español, 日本�
 **Voice commands** link that opens the full phrase list. Saying a phrase moves the two
 handles of the stroke or twist limit slider, stopped as well as during playback.
 
-![Voice bar (microphone, language picker, status) and the command list in five languages](docs/voice-commands.png)
+![Voice bar (microphone, language picker, status) and the command list in five languages](docs/en/voice-commands.png)
 
 | Goal | Français | English | Español | 日本語 | 中文 |
 | --- | --- | --- | --- | --- | --- |
@@ -109,7 +111,7 @@ test:voice` replays a list of real transcripts in the five languages against the
 
 ### Gamepad
 
-![Gamepad window: connected controller, stick assignment dropdowns and button hints](docs/gamepad.png)
+![Gamepad window: connected controller, stick assignment dropdowns and button hints](docs/en/gamepad.png)
 
 Any controller exposed by the browser works (Xbox, PlayStation, Switch, generic USB or
 Bluetooth pads). The left stick drives the stroke slider and the right stick the BPM range

@@ -1,0 +1,172 @@
+# ayva-stroker-lite
+
+[English](README.md) | **Français**
+
+Une petite application de stroker web propulsée par [Ayva.js](https://github.com/ayvasoftware/ayvajs) et Vue 3.
+
+Ce dépôt est un fork personnel de
+[Ayva Stroker Lite](https://github.com/ayvasoftware/ayva-stroker-lite). Le guide pas à pas
+d'origine se trouve
+[ici](https://ayvajs.github.io/ayvajs-docs/tutorial-ayva-stroker-lite.html).
+
+## Fonctionnalités
+
+### Interface et langues
+
+![Interface française avec le menu de langue ouvert : sliders Master, panneaux traduits et bouton Manette](docs/fr/language.png)
+
+Toute l'interface est traduite en anglais, français, espagnol et chinois, avec le bouton de
+langue 🌐 en bas à gauche. Les deux sliders principaux s'appellent **Master** et
+**max master** (主控 en chinois). On peut aussi faire glisser ces sliders par leur barre
+colorée entre les deux poignées pour déplacer les deux points à la fois.
+
+### Panneau Sortie
+
+![Panneau Sortie : un slider de limite et un slider max par axe, plus les sliders Master et max master](docs/fr/output-panel.png)
+
+Chaque axe (course, avance, latéral, torsion, roulis, tangage) est contrôlé par deux sliders :
+
+- un slider de **limite d'axe** (deux poignées) qui borne la plage de l'axe. Les limites
+  sont envoyées directement à l'appareil via `ayva.updateLimits()`.
+- un slider **max `<axe>`** (0-100 %) qui plafonne la part de sa plage totale que cet axe
+  peut utiliser en jeu libre. Exactement comme l'amplitude max d'origine, le centre du
+  mouvement dérive aussi aléatoirement d'un mouvement à l'autre, pour que le jeu libre
+  continue de bouger autour au lieu de répéter la même fenêtre sans fin.
+
+Chaque axe porte aussi deux cases à cocher, une devant chacun de ses sliders :
+
+- celle de gauche décide si le slider **Master** pilote cet axe ;
+- celle de droite décide si **max master** le pilote.
+
+Un axe décoché garde ses propres valeurs quand un slider master bouge. Les deux cases de
+la ligne `Master` cochent ou décochent toute leur colonne d'un coup. Tout est coché au
+départ et mémorisé entre les sessions.
+
+Deux sliders master envoient une même valeur à tous les axes à la fois :
+
+- **Master** applique le même min/max aux six sliders de limite d'axe.
+- **max master** applique la même valeur aux six sliders max.
+
+L'axe course garde le nom historique `max-amplitude`, pour que les valeurs enregistrées et
+les scripts lisant `parameters.maxAmplitude` continuent de marcher.
+
+### Jeu libre
+
+- Plage de BPM aléatoire, avec changement instantané ou accélération continue.
+- Intervalles de pause (jusqu'à 160 s) et durées aléatoires, avec une rampe de
+  décélération/accélération fluide de chaque côté de chaque pause.
+- Durées de motif (minimum 0,5 s) et de transition aléatoires.
+- Torsion par défaut optionnelle, avec sa plage, sa phase et son excentricité.
+- La bibliothèque TempestStroke intégrée, plus les mouvements personnalisés et les
+  comportements AyvaScript.
+- Catégories de mouvements (mouvements complets, taquineries, frottements, mouvements
+  courts, mouvements mi-longs) : une case à cocher par famille active ou désactive tous ses
+  mouvements d'un coup.
+- Une section **Mouvements extra** dépliable dans le panneau Mouvements, avec des
+  mouvements regroupés par thème : vrilles, vagues, flottements, pendules, courbes,
+  aléatoires et rebonds.
+- Mode manuel : lancer n'importe quel mouvement directement depuis le panneau Mouvements.
+
+![Panneau Mouvements : une case par famille (Mouvements complets, Taquineries, Frottements, Mouvements courts, Mouvements mi-longs) et la section Mouvements extra dépliée](docs/fr/strokes.png)
+
+### Commandes vocales
+
+Le panneau Sortie a un bouton **Voix** qui écoute via l'API Web Speech du navigateur (Chrome
+et Edge), un choix de langue (Français, English, Español, 日本語, 中文) et un lien
+**Commandes vocales** qui ouvre la liste complète des phrases. Dire une phrase déplace les
+deux poignées du slider de limite de course ou de torsion, à l'arrêt comme pendant la
+lecture.
+
+![Barre vocale (micro, choix de langue, état) et liste des commandes en cinq langues](docs/fr/voice-commands.png)
+
+| But | Français | English | Español | 日本語 | 中文 |
+| --- | --- | --- | --- | --- | --- |
+| Course plus haute | plus haut | higher | más alto | もっと上 | 高一点 |
+| Course plus basse | plus bas / moins haut | lower | más bajo | もっと下 | 低一点 |
+| Plage de course plus large | plus large | wider | más ancho | もっと広く | 宽一点 |
+| Plage de course plus serrée | plus serré | narrower | más estrecho | もっと狭く | 窄一点 |
+| Plus de torsion | tourne plus | twist more | gira más | もっとひねって | 转多一点 |
+| Moins de torsion | tourne moins | twist less | gira menos | ひねりを弱く | 转少一点 |
+| BPM plus rapide | plus vite / accélère | faster / speed up | más rápido / acelera | もっと速く / 加速 | 快一点 / 加速 |
+| BPM plus lent | moins vite / ralentis | slower / slow down | más lento / desacelera | もっと遅く / 減速 | 慢一点 / 减速 |
+| Jeu libre | lance / démarre | start / play | empieza / inicia | スタート | 开始 |
+| Arrêter | arrête / stop | stop / pause | detente / alto | ストップ | 停止 |
+| Position initiale | home / position initiale | home / go home | home / posición inicial | ホーム | 回家 |
+
+`faster` et `slower` décalent toute la plage de BPM (les deux poignées), comme quand on tire
+la plage dans le panneau Paramètres. `start`, `stop` et `home` sont les trois boutons de
+lecture : ils lancent le jeu libre, arrêtent le mouvement et renvoient l'appareil à sa
+position initiale.
+
+L'ampleur d'une commande se règle en bas de la fenêtre Commandes vocales : hauteur de
+course (0,05 de la plage 0–1 par défaut), largeur de course et de torsion (0,10 de largeur
+chacune) et BPM (5). La nouvelle valeur s'applique à la commande suivante, est bornée à des
+limites raisonnables et est mémorisée dans le navigateur ; **Réinitialiser** remet les
+valeurs d'origine.
+
+La reconnaissance est volontairement tolérante pour improviser : accents, majuscules et
+ponctuation sont ignorés, chaque langue comprend de nombreuses variantes de la même
+commande, et les mots de remplissage sont acceptés. Une phrase correspond aussi quand elle
+contient tous les mots clés d'une expression, dans n'importe quel ordre. Les commandes
+courtes peuvent se dire en un seul mot (`maison`, `haut`, `large`, `stop`, `para`…), les
+quasi-erreurs du recognizer sont acceptées (`moins larq` → *moins large*, `tourne-moi` →
+*tourne moins*, `mason` → *maison*), et les deux orthographes japonaises en kana sont
+traitées pareil. Une transcription inconnue de la langue choisie est essayée contre les
+quatre autres vocabulaires, donc un mot anglais (`play`, `start`, `home`) marche quelle que
+soit la langue choisie, tant qu'une seule commande correspond. `npm run test:voice` rejoue
+une liste de transcriptions réelles dans les cinq langues contre le matcher.
+
+### Manette
+
+![Fenêtre Manette : manette connectée, menus d'assignation des sticks et aides sur les boutons](docs/fr/gamepad.png)
+
+Toute manette exposée par le navigateur fonctionne (Xbox, PlayStation, Switch, manettes USB
+ou Bluetooth génériques). Le stick gauche pilote le slider de course et le stick droit la
+plage de BPM par défaut ; chaque stick peut être assigné à un autre slider dans la fenêtre
+Manette, ouverte avec le bouton 🎮.
+
+- Haut/bas : élargir ou rétrécir la plage.
+- Gauche/droite : déplacer les deux points du slider ensemble.
+- Bouton du bas (A / Croix / B) : lecture / arrêt.
+- Bouton de gauche (X / Carré / Y) : position initiale.
+
+Le mouvement est lissé et reste régulier quand le stick est maintenu à fond.
+
+### Navigateurs
+
+Testé et fonctionne bien avec **Microsoft Edge**. Les commandes vocales ont besoin de
+l'API Web Speech, fournie par Chrome et Edge.
+
+## Installation du projet
+
+```sh
+npm install
+```
+
+### Compilation et rechargement à chaud pour le développement
+
+```sh
+npm run dev
+```
+
+Le serveur de développement écoute sur <http://localhost:8081>. Sous Windows, `launcher.bat`
+installe les dépendances au premier lancement, démarre ce serveur et ouvre directement
+Microsoft Edge.
+
+### Compilation et minification pour la production
+
+```sh
+npm run build
+```
+
+### Lint avec [ESLint](https://eslint.org/)
+
+```sh
+npm run lint
+```
+
+## Crédits
+
+Ayva Stroker Lite est créé et maintenu par
+[ayvasoftware](https://github.com/ayvasoftware). Tout le crédit pour l'application d'origine,
+la bibliothèque Ayva.js et les motifs TempestStroke revient à ses auteurs.
