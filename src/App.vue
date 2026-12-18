@@ -96,6 +96,16 @@
       <ayva-gamepad @close="showGamepad = false" />
     </ayva-modal>
 
+    <ayva-modal :show="showUpdate" lil-gui>
+      <ayva-update
+        v-if="updateInfo"
+        :info="updateInfo"
+        :busy="updating"
+        @install="installUpdate"
+        @close="showUpdate = false"
+      />
+    </ayva-modal>
+
     <div class="logo" :style="hudStyle">
       <span>
         <n-dropdown
@@ -141,6 +151,19 @@
           <discord-icon style="width: 1.25rem" />
         </a>
       </span>
+      <span class="site-update">
+        <button
+          type="button"
+          class="site-update-button"
+          :class="{ available: updateAvailable, busy: checkingUpdate || updating }"
+          :title="updateTitle"
+          :aria-label="updateTitle"
+          @click="onUpdateClick"
+        >
+          <span class="site-update-icon">⟳</span>
+          <span v-if="updateAvailable">v{{ updateInfo.latest }}</span>
+        </button>
+      </span>
     </div>
 
     <a
@@ -176,9 +199,11 @@ import AyvaReleaseNotes from './components/AyvaReleaseNotes.vue';
 import AyvaLicense from './components/AyvaLicense.vue';
 import AyvaGamepad from './components/AyvaGamepad.vue';
 import AyvaGamepadView from './components/AyvaGamepadView.vue';
+import AyvaUpdate from './components/AyvaUpdate.vue';
 import Storage from './lib/ayva-storage';
 import { setLocale, t, SITE_LANGUAGES } from './lib/i18n.js';
 import { startGamepadControl, stopGamepadControl } from './lib/gamepad-control.js';
+import { checkForUpdates, installNativeUpdate } from './lib/updater.js';
 import PatreonIcon from './assets/icons/patreon.svg';
 import { formatter, eventMixin, triggerMouseEvent } from './lib/util.js';
 import CustomBehaviorStorage from './lib/custom-behavior-storage';
@@ -202,6 +227,7 @@ export default {
     AyvaLicense,
     AyvaGamepad,
     AyvaGamepadView,
+    AyvaUpdate,
     AyvaModal,
   },
 
@@ -277,6 +303,14 @@ export default {
 
       coffeeUrl: 'https://paypal.me/NicolasDEROUSSEAUX',
 
+      updateInfo: null,
+
+      showUpdate: false,
+
+      checkingUpdate: false,
+
+      updating: false,
+
       events: { ...eventMixin },
 
       globalSettings: new Storage('global-settings'),
@@ -319,6 +353,16 @@ export default {
       const current = SITE_LANGUAGES.find(({ code }) => code === this.$i18n.locale);
 
       return current ? current.label : 'English';
+    },
+
+    updateAvailable () {
+      return Boolean(this.updateInfo && this.updateInfo.available);
+    },
+
+    updateTitle () {
+      return this.updateAvailable
+        ? this.$t('update.available', { version: this.updateInfo.latest })
+        : this.$t('update.check');
     },
   },
 
@@ -414,6 +458,8 @@ export default {
 
     this.patreonPromo();
 
+    setTimeout(() => this.checkUpdates(false), 1200);
+
     startGamepadControl({
       togglePlay: () => this.onGamepadPlay(),
       home: () => this.onGamepadHome(),
@@ -454,6 +500,79 @@ export default {
       } else if (key === 'patreon') {
         window.open(this.patreonUrl, '_blank').focus();
       }
+    },
+
+    async checkUpdates (manual) {
+      if (this.checkingUpdate || this.updating) {
+        return;
+      }
+
+      this.checkingUpdate = true;
+
+      let result = null;
+
+      try {
+        result = await checkForUpdates();
+      } catch (error) {
+        result = null;
+      }
+
+      this.checkingUpdate = false;
+
+      if (!result || !result.ok) {
+        if (manual) {
+          this.notify.error({ content: this.$t('update.checkFailed'), duration: 3000 });
+        }
+
+        return;
+      }
+
+      this.updateInfo = result;
+
+      if (result.available) {
+        this.showUpdate = true;
+      } else if (manual) {
+        this.notify.success({ content: this.$t('update.upToDate', { version: result.current }), duration: 3000 });
+      }
+    },
+
+    onUpdateClick () {
+      if (this.updateAvailable) {
+        this.showUpdate = true;
+        return;
+      }
+
+      this.checkUpdates(true);
+    },
+
+    async installUpdate () {
+      if (!this.updateInfo || this.updating) {
+        return;
+      }
+
+      if (this.updateInfo.launcher) {
+        this.updating = true;
+
+        const result = await installNativeUpdate();
+
+        if (!result || !result.ok) {
+          this.updating = false;
+          this.notify.error({ content: this.$t('update.installFailed'), duration: 4000 });
+          return;
+        }
+
+        this.showUpdate = false;
+        this.notify.info({ content: this.$t('update.restarting'), duration: 10000 });
+        return;
+      }
+
+      const target = this.updateInfo.url || this.updateInfo.page;
+
+      if (target) {
+        window.open(target, '_blank', 'noopener');
+      }
+
+      this.showUpdate = false;
     },
 
     onCloseReleaseNotes () {

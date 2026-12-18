@@ -31,11 +31,16 @@ $pkg = Get-Content (Join-Path $root 'package.json') -Raw | ConvertFrom-Json
 $version = $pkg.version
 $out = Join-Path $outDir "AyvaStrokerLite-v$version.exe"
 
+$versionSource = Join-Path $env:TEMP 'ayva-version.cs'
+Set-Content -Path $versionSource -Value ('[assembly: System.Reflection.AssemblyInformationalVersion("' + $version + '")]') -Encoding ASCII
+
 & $csc /nologo /target:winexe /optimize+ /win32icon:$icon /out:$out `
     /r:System.Windows.Forms.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll `
-    "/resource:$zip,Ayva.dist.zip" $source
+    /r:System.Web.Extensions.dll `
+    "/resource:$zip,Ayva.dist.zip" $source $versionSource
 if ($LASTEXITCODE -ne 0) { throw "csc failed with exit code $LASTEXITCODE" }
 
 Remove-Item $zip
+Remove-Item $versionSource -ErrorAction SilentlyContinue
 $size = [math]::Round((Get-Item $out).Length / 1MB, 1)
 Write-Host "Built $out ($size MB)"

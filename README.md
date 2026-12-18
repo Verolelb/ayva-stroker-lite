@@ -2,7 +2,7 @@
 
 **English** | [Français](README.fr.md)
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.47.2.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.48.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 ![On-screen gamepad view: controller drawing with the left stick, LB, A and X highlighted, next to the 3D model](docs/en/gamepad-view.png)
 
@@ -19,6 +19,7 @@ A small web based stroker app powered by [Ayva.js](https://github.com/ayvasoftwa
 - 🌀 Strokes are grouped by category with one checkbox per family, plus an "Extra strokes" section with seven themed move sets.
 - ⏱️ Pauses can last up to 160 s and the shortest pattern is now 0.5 s.
 - 🪟 `launcher.bat` installs dependencies, starts the server and opens the app in Edge on Windows.
+- ⬆️ The app checks for updates at startup. A button next to the Discord icon checks again, and the exe downloads and restarts on the new version by itself.
 
 🐛 Found a bug? Open an issue on GitHub.
 
@@ -180,7 +181,7 @@ npm run lint
 
 ### Windows app (exe)
 
-`release/AyvaStrokerLite-v1.47.2.exe` is a single-file Windows launcher. It serves the bundled app
+`release/AyvaStrokerLite-v1.48.0.exe` is a single-file Windows launcher. It serves the bundled app
 on `127.0.0.1` and opens it in a Microsoft Edge app window. Double-click it: no terminal and
 no Node.js needed. It needs Microsoft Edge and .NET Framework 4.x (both included in
 Windows 10 and 11). Because it runs in Edge, device connection, gamepad and voice commands

@@ -10,6 +10,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
+using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
@@ -21,13 +22,17 @@ namespace AyvaStrokerLite
         const string ResourceName = "Ayva.dist.zip";
         // Change this string every time the bundled app changes, so the old
         // extracted copy is replaced on the next launch.
-        const string BuildStamp = "1.47.2-native-gamepad-xinput";
+        const string BuildStamp = "1.48.0-updater";
+
+        // Set in Main: closes Edge, stops the server and starts the downloaded exe.
+        public static Action<string> RestartForUpdate;
 
         [STAThread]
         static int Main(string[] args)
         {
             try
             {
+                ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
                 bool serveOnly = false;
                 foreach (string arg in args)
                 {
@@ -79,6 +84,36 @@ namespace AyvaStrokerLite
                     File.WriteAllText(urlFile, url);
 
                     Process edge = LaunchEdge(url, profileDir);
+                    RestartForUpdate = delegate(string newExePath)
+                    {
+                        try
+                        {
+                            if (edge != null && !edge.HasExited)
+                            {
+                                edge.CloseMainWindow();
+                                if (!edge.WaitForExit(2000))
+                                {
+                                    edge.Kill();
+                                }
+                            }
+                        }
+                        catch
+                        {
+                        }
+                        server.Stop();
+                        try { mutex.ReleaseMutex(); } catch { }
+                        try
+                        {
+                            ProcessStartInfo startInfo = new ProcessStartInfo(newExePath);
+                            startInfo.UseShellExecute = false;
+                            startInfo.WorkingDirectory = Path.GetDirectoryName(newExePath);
+                            Process.Start(startInfo);
+                        }
+                        catch
+                        {
+                        }
+                        Environment.Exit(0);
+                    };
                     if (edge != null)
                     {
                         edge.WaitForExit();
@@ -228,6 +263,190 @@ namespace AyvaStrokerLite
             }
 
             return null;
+        }
+    }
+
+    // Checks GitHub Releases for a newer exe and, on request, downloads it next
+    // to the current exe then restarts the app on it.
+    static class UpdateService
+    {
+        const string Repository = "Verolelb/ayva-stroker-lite";
+        static readonly object installLock = new object();
+        static string currentVersion;
+        static string latestVersion;
+        static string latestUrl;
+        static string latestName;
+        static string latestPage;
+
+        public static string CurrentVersion
+        {
+            get
+            {
+                if (currentVersion == null)
+                {
+                    object[] attributes = typeof(UpdateService).Assembly.GetCustomAttributes(typeof(AssemblyInformationalVersionAttribute), false);
+                    if (attributes.Length > 0)
+                    {
+                        string value = ((AssemblyInformationalVersionAttribute)attributes[0]).InformationalVersion;
+                        int plus = value.IndexOf('+');
+                        currentVersion = plus >= 0 ? value.Substring(0, plus) : value;
+                    }
+                    else
+                    {
+                        currentVersion = "0.0.0";
+                    }
+                }
+                return currentVersion;
+            }
+        }
+
+        static int CompareVersions(string a, string b)
+        {
+            string[] left = a.Split('.');
+            string[] right = b.Split('.');
+            int length = Math.Max(left.Length, right.Length);
+            for (int i = 0; i < length; i++)
+            {
+                int leftValue = 0;
+                int rightValue = 0;
+                if (i < left.Length) int.TryParse(left[i], out leftValue);
+                if (i < right.Length) int.TryParse(right[i], out rightValue);
+                if (leftValue != rightValue) return leftValue > rightValue ? 1 : -1;
+            }
+            return 0;
+        }
+
+        static void FetchLatest()
+        {
+            HttpWebRequest request = (HttpWebRequest)WebRequest.Create("https://api.github.com/repos/" + Repository + "/releases/latest");
+            request.UserAgent = "AyvaStrokerLite";
+            request.Accept = "application/vnd.github+json";
+            request.Timeout = 4500;
+            request.ReadWriteTimeout = 4500;
+            string json;
+            using (WebResponse response = request.GetResponse())
+            using (StreamReader reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8))
+            {
+                json = reader.ReadToEnd();
+            }
+
+            JavaScriptSerializer serializer = new JavaScriptSerializer();
+            Dictionary<string, object> release = serializer.DeserializeObject(json) as Dictionary<string, object>;
+            if (release == null) throw new Exception("Bad release data");
+            object tagObject;
+            if (!release.TryGetValue("tag_name", out tagObject) || tagObject == null) throw new Exception("No release tag");
+            string tag = Convert.ToString(tagObject).TrimStart('v', 'V');
+            string page = release.ContainsKey("html_url") ? Convert.ToString(release["html_url"]) : "";
+            object assetsObject;
+            object[] assets = (release.TryGetValue("assets", out assetsObject) ? assetsObject : null) as object[];
+            string name = null;
+            string url = null;
+            if (assets != null)
+            {
+                foreach (object item in assets)
+                {
+                    Dictionary<string, object> asset = item as Dictionary<string, object>;
+                    if (asset == null) continue;
+                    string assetName = asset.ContainsKey("name") ? Convert.ToString(asset["name"]) : "";
+                    if (assetName.Length > 0 &&
+                        assetName.StartsWith("AyvaStrokerLite", StringComparison.OrdinalIgnoreCase) &&
+                        assetName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                    {
+                        name = assetName;
+                        url = asset.ContainsKey("browser_download_url") ? Convert.ToString(asset["browser_download_url"]) : null;
+                        break;
+                    }
+                }
+            }
+
+            latestVersion = tag;
+            latestName = name;
+            latestUrl = url;
+            latestPage = page;
+        }
+
+        public static string CheckJson()
+        {
+            JavaScriptSerializer serializer = new JavaScriptSerializer();
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            result["launcher"] = true;
+            try
+            {
+                FetchLatest();
+                string current = CurrentVersion;
+                result["ok"] = true;
+                result["current"] = current;
+                result["latest"] = latestVersion;
+                result["available"] = latestUrl != null && CompareVersions(latestVersion, current) > 0;
+                result["url"] = latestUrl != null ? latestUrl : "";
+                result["name"] = latestName != null ? latestName : "";
+                result["page"] = latestPage != null ? latestPage : "";
+            }
+            catch (Exception)
+            {
+                result["ok"] = false;
+            }
+            return serializer.Serialize(result);
+        }
+
+        public static string InstallAndRestartJson()
+        {
+            JavaScriptSerializer serializer = new JavaScriptSerializer();
+            Dictionary<string, object> result = new Dictionary<string, object>();
+            lock (installLock)
+            {
+                try
+                {
+                    if (Program.RestartForUpdate == null) throw new Exception("No restart handler");
+                    FetchLatest();
+                    if (latestUrl == null || latestName == null) throw new Exception("No exe in release");
+
+                    string folder = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
+                    string target = Path.Combine(folder, latestName);
+                    string part = target + ".part";
+                    if (File.Exists(part)) File.Delete(part);
+
+                    HttpWebRequest request = (HttpWebRequest)WebRequest.Create(latestUrl);
+                    request.UserAgent = "AyvaStrokerLite";
+                    request.Timeout = 30000;
+                    request.ReadWriteTimeout = 30000;
+                    long contentLength;
+                    using (WebResponse response = request.GetResponse())
+                    using (Stream input = response.GetResponseStream())
+                    using (FileStream output = File.Create(part))
+                    {
+                        contentLength = response.ContentLength;
+                        byte[] buffer = new byte[65536];
+                        int read;
+                        while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+                        {
+                            output.Write(buffer, 0, read);
+                        }
+                    }
+
+                    FileInfo info = new FileInfo(part);
+                    if (info.Length < 1024 * 1024 || (contentLength > 0 && info.Length != contentLength))
+                    {
+                        throw new Exception("Bad download");
+                    }
+                    if (File.Exists(target)) File.Delete(target);
+                    File.Move(part, target);
+
+                    Thread thread = new Thread(delegate()
+                    {
+                        Thread.Sleep(700);
+                        Program.RestartForUpdate(target);
+                    });
+                    thread.IsBackground = true;
+                    thread.Start();
+                    result["ok"] = true;
+                }
+                catch (Exception)
+                {
+                    result["ok"] = false;
+                }
+            }
+            return serializer.Serialize(result);
         }
     }
 
@@ -420,11 +639,6 @@ namespace AyvaStrokerLite
 
                     string method = parts[0];
                     string target = parts[1];
-                    if (method != "GET" && method != "HEAD")
-                    {
-                        WriteText(stream, 405, "Method Not Allowed", "text/plain", "Method not allowed");
-                        return;
-                    }
 
                     string path = target;
                     int query = path.IndexOf('?');
@@ -432,9 +646,30 @@ namespace AyvaStrokerLite
                     int hash = path.IndexOf('#');
                     if (hash >= 0) path = path.Substring(0, hash);
                     path = Uri.UnescapeDataString(path);
+
+                    if (path == "/api/update/install")
+                    {
+                        if (method != "POST")
+                        {
+                            WriteText(stream, 405, "Method Not Allowed", "text/plain", "Method not allowed");
+                            return;
+                        }
+                        WriteText(stream, 200, "OK", "application/json", UpdateService.InstallAndRestartJson());
+                        return;
+                    }
+                    if (method != "GET" && method != "HEAD")
+                    {
+                        WriteText(stream, 405, "Method Not Allowed", "text/plain", "Method not allowed");
+                        return;
+                    }
                     if (path == "/api/gamepad")
                     {
                         WriteText(stream, 200, "OK", "application/json", NativeGamepad.ReadJson());
+                        return;
+                    }
+                    if (path == "/api/update/check")
+                    {
+                        WriteText(stream, 200, "OK", "application/json", UpdateService.CheckJson());
                         return;
                     }
                     if (path == "/" || path.Length == 0) path = "/index.html";
