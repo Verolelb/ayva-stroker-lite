@@ -186,6 +186,21 @@ npm run build
 npm run lint
 ```
 
+### Application Windows (exe)
+
+`release/AyvaStrokerLite.exe` est un lanceur Windows en un seul fichier. Il sert l'application
+intégrée sur `127.0.0.1` et l'ouvre dans une fenêtre d'application Microsoft Edge.
+Double-clique dessus : pas de terminal ni de Node.js. Il faut Microsoft Edge et .NET
+Framework 4.x (tous deux inclus dans Windows 10 et 11). Comme il tourne dans Edge, la
+connexion à l'appareil, la manette et les commandes vocales marchent comme dans le
+navigateur.
+
+Le fichier n'est pas signé, donc Windows SmartScreen peut afficher un avertissement au
+premier lancement : clique sur **Informations complémentaires**, puis sur **Exécuter quand
+même**. Pour le reconstruire, lance `npm run build`, puis
+`powershell -ExecutionPolicy Bypass -File launcher/build.ps1` (source :
+`launcher/AyvaLauncher.cs`).
+
 ## Crédits
 
 Ayva Stroker Lite est créé et maintenu par

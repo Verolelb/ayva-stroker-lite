@@ -142,6 +142,18 @@
         </a>
       </span>
     </div>
+
+    <a
+      class="buy-coffee"
+      :style="hudStyle"
+      :href="coffeeUrl"
+      target="_blank"
+      rel="noopener noreferrer"
+      :title="$t('app.buyCoffee')"
+    >
+      <span class="buy-coffee-icon">☕</span>
+      <span>{{ $t('app.buyCoffee') }}</span>
+    </a>
   </div>
 </template>
 
@@ -262,6 +274,8 @@ export default {
       patreonUrl: 'https://patreon.com/soritesparadox',
 
       eggplantUrl: 'https://www.buymeacoffee.com/soritesparadox',
+
+      coffeeUrl: 'https://paypal.me/NicolasDEROUSSEAUX',
 
       events: { ...eventMixin },
 
