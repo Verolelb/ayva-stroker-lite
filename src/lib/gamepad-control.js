@@ -106,9 +106,23 @@ const HIDDEN_POLL_MS = 100;
 const MAX_VISIBLE_STEP = 0.025;
 const MAX_HIDDEN_STEP = 1.1;
 
+/*
+ * Native gamepad bridge
+ *
+ * The Windows launcher (exe) reads an XInput controller itself and serves its
+ * state at /api/gamepad. Edge stops delivering gamepad input when another app
+ * has focus, so the app uses that source when it exists and keeps the browser
+ * Gamepad API as a fallback.
+ */
+const NATIVE_POLL_MS = 33;
+
 let running = false;
 let frame = null;
 let pollTimer = null;
+let nativeTimer = null;
+let nativeBridge = false;
+let nativePad = null;
+let nativeBusy = false;
 let lastTime = 0;
 let gamepadActions = {};
 let previousButtons = [];
@@ -124,7 +138,77 @@ function deadzone (value) {
   return Math.sign(value) * ((amount - DEADZONE) / (1 - DEADZONE));
 }
 
+function updateNativePad (data) {
+  if (!data || !data.connected) {
+    nativePad = null;
+    return;
+  }
+
+  nativePad = {
+    index: 0,
+    id: data.id || 'Gamepad',
+    connected: true,
+    mapping: data.mapping || 'standard',
+    axes: data.axes || [],
+    buttons: data.buttons || [],
+  };
+}
+
+function pollNativePad () {
+  if (!running || !nativeBridge || nativeBusy) {
+    return;
+  }
+
+  nativeBusy = true;
+
+  fetch('/api/gamepad', { cache: 'no-store' })
+    .then((response) => (response.ok ? response.json() : null))
+    .then((data) => {
+      if (running && nativeBridge) {
+        updateNativePad(data);
+      }
+    })
+    .catch(() => {})
+    .then(() => {
+      nativeBusy = false;
+    });
+}
+
+function startNativePad () {
+  fetch('/api/gamepad', { cache: 'no-store' })
+    .then((response) => {
+      const type = response.headers.get('content-type') || '';
+
+      if (!running || !response.ok || type.indexOf('application/json') !== 0) {
+        return;
+      }
+
+      nativeBridge = true;
+      pollNativePad();
+
+      if (nativeTimer === null) {
+        nativeTimer = setInterval(pollNativePad, NATIVE_POLL_MS);
+      }
+    })
+    .catch(() => {});
+}
+
+function stopNativePad () {
+  nativeBridge = false;
+  nativePad = null;
+  nativeBusy = false;
+
+  if (nativeTimer !== null) {
+    clearInterval(nativeTimer);
+    nativeTimer = null;
+  }
+}
+
 function getActiveGamepad () {
+  if (nativePad) {
+    return nativePad;
+  }
+
   if (typeof navigator === 'undefined' || !navigator.getGamepads) {
     return null;
   }
@@ -464,6 +548,8 @@ export function startGamepadControl (actions = {}) {
     startPolling();
   }
 
+  startNativePad();
+
   if (frame === null) {
     frame = requestAnimationFrame(tick);
   }
@@ -481,6 +567,7 @@ export function stopGamepadControl () {
   window.removeEventListener('gamepaddisconnected', onGamepadChange);
   document.removeEventListener('visibilitychange', onVisibilityChange);
   stopPolling();
+  stopNativePad();
   releaseStick(sticks.left);
   releaseStick(sticks.right);
   updateLive(null);

@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Windows.Forms;
@@ -19,7 +21,7 @@ namespace AyvaStrokerLite
         const string ResourceName = "Ayva.dist.zip";
         // Change this string every time the bundled app changes, so the old
         // extracted copy is replaced on the next launch.
-        const string BuildStamp = "1.47.2-gamepad-background";
+        const string BuildStamp = "1.47.3-native-gamepad";
 
         [STAThread]
         static int Main(string[] args)
@@ -229,6 +231,104 @@ namespace AyvaStrokerLite
         }
     }
 
+    // Reads the gamepad directly through XInput so it keeps working when Edge
+    // is not the focused window (Edge's Gamepad API stops when another window
+    // has focus). Served at /api/gamepad for the web app.
+    static class NativeGamepad
+    {
+        [StructLayout(LayoutKind.Sequential)]
+        struct XInputState
+        {
+            public uint PacketNumber;
+            public ushort Buttons;
+            public byte LeftTrigger;
+            public byte RightTrigger;
+            public short ThumbLX;
+            public short ThumbLY;
+            public short ThumbRX;
+            public short ThumbRY;
+        }
+
+        [DllImport("xinput1_4.dll")]
+        static extern int XInputGetState(int userIndex, out XInputState state);
+
+        static bool xinputUnavailable;
+
+        static string Num(double value)
+        {
+            double clamped = Math.Max(-1.0, Math.Min(1.0, value));
+            return clamped.ToString("0.####", CultureInfo.InvariantCulture);
+        }
+
+        public static string ReadJson()
+        {
+            if (!xinputUnavailable)
+            {
+                try
+                {
+                    for (int i = 0; i < 4; i++)
+                    {
+                        XInputState state;
+                        if (XInputGetState(i, out state) == 0)
+                        {
+                            return BuildJson(state);
+                        }
+                    }
+                    return "{\"connected\":false}";
+                }
+                catch (DllNotFoundException)
+                {
+                    xinputUnavailable = true;
+                }
+                catch (EntryPointNotFoundException)
+                {
+                    xinputUnavailable = true;
+                }
+            }
+            return "{\"connected\":false}";
+        }
+
+        static string BuildJson(XInputState state)
+        {
+            ushort b = state.Buttons;
+            // Same order as the browser "standard" gamepad mapping.
+            bool[] buttons = new bool[] {
+                (b & 0x1000) != 0,          // 0: A
+                (b & 0x2000) != 0,          // 1: B
+                (b & 0x4000) != 0,          // 2: X
+                (b & 0x8000) != 0,          // 3: Y
+                (b & 0x0100) != 0,          // 4: LB
+                (b & 0x0200) != 0,          // 5: RB
+                state.LeftTrigger > 30,     // 6: LT
+                state.RightTrigger > 30,    // 7: RT
+                (b & 0x0020) != 0,          // 8: Back
+                (b & 0x0010) != 0,          // 9: Start
+                (b & 0x0040) != 0,          // 10: left stick click
+                (b & 0x0080) != 0,          // 11: right stick click
+                (b & 0x0001) != 0,          // 12: D-pad up
+                (b & 0x0002) != 0,          // 13: D-pad down
+                (b & 0x0004) != 0,          // 14: D-pad left
+                (b & 0x0008) != 0,          // 15: D-pad right
+                false                       // 16: guide (not exposed by XInput)
+            };
+
+            StringBuilder json = new StringBuilder();
+            json.Append("{\"connected\":true,\"id\":\"Xbox Controller (XInput)\",\"mapping\":\"standard\",\"axes\":[");
+            json.Append(Num(state.ThumbLX / 32767.0)).Append(',');
+            json.Append(Num(-state.ThumbLY / 32767.0)).Append(',');
+            json.Append(Num(state.ThumbRX / 32767.0)).Append(',');
+            json.Append(Num(-state.ThumbRY / 32767.0));
+            json.Append("],\"buttons\":[");
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                if (i > 0) json.Append(',');
+                json.Append(buttons[i] ? "true" : "false");
+            }
+            json.Append("]}");
+            return json.ToString();
+        }
+    }
+
     sealed class StaticServer
     {
         readonly string root;
@@ -332,6 +432,11 @@ namespace AyvaStrokerLite
                     int hash = path.IndexOf('#');
                     if (hash >= 0) path = path.Substring(0, hash);
                     path = Uri.UnescapeDataString(path);
+                    if (path == "/api/gamepad")
+                    {
+                        WriteText(stream, 200, "OK", "application/json", NativeGamepad.ReadJson());
+                        return;
+                    }
                     if (path == "/" || path.Length == 0) path = "/index.html";
                     path = path.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
 
