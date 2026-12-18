@@ -1,10 +1,10 @@
 <template>
   <div class="mode-container lil-gui">
-    <span>Mode:</span>
+    <span>{{ $t('app.mode') }}</span>
     <span
       class="mode"
       :class="modeClass"
-    >{{ mode }}</span>
+    >{{ modeLabel }}</span>
   </div>
 </template>
 
@@ -18,6 +18,10 @@ export default {
   },
 
   computed: {
+    modeLabel () {
+      return this.mode ? this.$t(`mode.${this.mode}`) : '';
+    },
+
     modeClass () {
       return `${this.mode.toLowerCase().replaceAll(/\s+/g, '-')}-mode`;
     },

@@ -1,7 +1,7 @@
 <template>
   <div class="limits-container lil-gui root">
     <div class="title" style="padding-right: 0">
-      <span>Output</span>
+      <span>{{ $t('output.title') }}</span>
 
       <ayva-connected
         :connected="device.connected"
@@ -25,7 +25,7 @@
           @click.stop="toggleVoice"
         >
           <microphone-icon class="voice-icon" />
-          <span>{{ voiceListening ? 'Listening' : 'Voice' }}</span>
+          <span>{{ voiceListening ? $t('voice.listening') : $t('voice.voice') }}</span>
         </button>
 
         <ayva-dropdown
@@ -37,7 +37,7 @@
 
         <span class="voice-status" :title="voiceStatus">{{ voiceDisplay }}</span>
 
-        <a class="voice-help-link" @click.stop="showVoiceHelp = true">Voice commands</a>
+        <a class="voice-help-link" @click.stop="showVoiceHelp = true">{{ $t('voice.helpLink') }}</a>
       </div>
 
       <template v-for="axis of axes" :key="axis">
@@ -46,7 +46,7 @@
           :class="axis"
         >
           <div class="axis">
-            {{ axis }}
+            {{ axisLabel(axis) }}
           </div>
           <!-- Gates whether the master "ALL" slider also drives this axis. -->
           <div class="checkbox">
@@ -56,6 +56,7 @@
             />
           </div>
           <ayva-slider
+            :ref="(el) => registerGamepadSlider(axis, el)"
             :options="sliderOptions"
             :model-value="limitValues[axis]"
             :storage-key="`${axis}-limit`"
@@ -83,19 +84,20 @@
       <!-- Master sliders: one value applied to every axis at once. -->
       <div class="limit all-limits">
         <div class="axis">
-          ALL
+          {{ $t('output.all') }}
         </div>
         <!-- Checked when every axis is enabled: toggles the whole column. -->
         <div class="checkbox">
           <ayva-checkbox v-model="allLimitsChecked" />
         </div>
         <ayva-slider
+          :ref="(el) => registerGamepadSlider('master', el)"
           :options="sliderOptions"
           storage-key="all-limits"
           @update="onAllLimitsUpdate"
         />
         <div class="axis max-axis">
-          max all
+          {{ $t('output.maxAll') }}
         </div>
         <div class="checkbox">
           <ayva-checkbox v-model="allMaxChecked" />
@@ -131,6 +133,8 @@ import Storage from '../lib/ayva-storage.js';
 import VoiceControl from '../lib/voice-control.js';
 import { LANGUAGES } from '../lib/voice-commands.js';
 import { loadSteps } from '../lib/voice-settings.js';
+import { commandLabel } from '../lib/i18n.js';
+import { registerGamepadTarget, unregisterGamepadTarget } from '../lib/gamepad-control.js';
 
 const sliderStorage = new Storage('slider-value');
 const voiceStorage = new Storage('voice-control');
@@ -338,15 +342,15 @@ export default {
         return this.voiceStatus;
       }
 
-      return this.voiceListening ? 'Say a command…' : 'Voice commands off';
+      return this.voiceListening ? this.$t('voice.say') : this.$t('voice.off');
     },
 
     voiceToggleTitle () {
       if (!this.voiceSupported) {
-        return 'Voice commands are not available in this browser';
+        return this.$t('voice.unavailable');
       }
 
-      return this.voiceListening ? 'Stop listening' : 'Start listening';
+      return this.voiceListening ? this.$t('voice.stop') : this.$t('voice.start');
     },
   },
 
@@ -372,15 +376,31 @@ export default {
       voiceControl.stop();
       voiceControl = null;
     }
+
+    AXES.forEach((axis) => unregisterGamepadTarget(axis));
+
+    unregisterGamepadTarget('master');
   },
 
   methods: {
+    registerGamepadSlider (target, slider) {
+      if (slider) {
+        registerGamepadTarget(target, slider);
+      } else {
+        unregisterGamepadTarget(target);
+      }
+    },
+
     maxParameterName (axis) {
       return MAX_PARAMETERS[axis];
     },
 
     maxLabel (axis) {
-      return axis === 'stroke' ? 'max amplitude' : `max ${axis}`;
+      return this.$t(`axis.max.${axis}`);
+    },
+
+    axisLabel (axis) {
+      return this.$t(`axis.${axis}`);
     },
 
     maxStorageKey (axis) {
@@ -506,7 +526,7 @@ export default {
         this.voiceError = '';
 
         if (!command) {
-          this.voiceStatus = `Heard "${transcript}" - no command`;
+          this.voiceStatus = this.$t('voice.heardNoCommand', { text: transcript });
           return;
         }
 
@@ -521,15 +541,15 @@ export default {
 
       voiceControl.on('error', (code) => {
         const messages = {
-          unsupported: 'Voice commands need a browser with the Web Speech API (Chrome or Edge).',
-          'not-allowed': 'Microphone access was denied.',
-          'service-not-allowed': 'Microphone access was denied.',
-          'audio-capture': 'No microphone was found.',
-          network: 'Speech recognition needs an internet connection.',
-          'language-not-supported': 'This language is not supported by the speech service.',
+          unsupported: this.$t('voice.error.unsupported'),
+          'not-allowed': this.$t('voice.error.notAllowed'),
+          'service-not-allowed': this.$t('voice.error.notAllowed'),
+          'audio-capture': this.$t('voice.error.noMic'),
+          network: this.$t('voice.error.network'),
+          'language-not-supported': this.$t('voice.error.languageNotSupported'),
         };
 
-        const content = messages[code] || `Voice recognition error: ${code}`;
+        const content = messages[code] || this.$t('voice.error.generic', { code });
 
         // Nothing shows up while listening: no pop-up and no message in the
         // panel. The reason is kept for the Voice commands window.
@@ -583,7 +603,7 @@ export default {
         // Playback commands: the app owns the controller and the device.
         this.$emit('voice-action', command.id);
 
-        return command.label;
+        return commandLabel(command);
       }
 
       if (command.id === 'bpm-faster' || command.id === 'bpm-slower') {
@@ -592,7 +612,7 @@ export default {
 
         this.$emit('voice-bpm', direction * this.voiceSteps.bpm);
 
-        return `${command.label}: ${formatBpm(this.parameters.bpm)}`;
+        return `${commandLabel(command)}: ${formatBpm(this.parameters.bpm)}`;
       }
 
       const axis = command.id.startsWith('twist') ? 'twist' : 'stroke';
@@ -630,7 +650,7 @@ export default {
 
       this.limitValues[axis] = next;
 
-      return `${command.label} (${axis}): ${formatLimits(next)}`;
+      return `${commandLabel(command)} (${this.axisLabel(axis)}): ${formatLimits(next)}`;
     },
   },
 };

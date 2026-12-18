@@ -2,7 +2,7 @@
   <div class="modal-body-voice">
     <div class="toolbar">
       <span class="toolbar-left">
-        <span>Voice Commands</span>
+        <span>{{ $t('vh.title') }}</span>
       </span>
       <span class="toolbar-right">
         <span>
@@ -12,18 +12,13 @@
     </div>
 
     <div class="voice-help-content">
-      <p class="intro">
-        Press the microphone button in the Output panel, then pick the language you speak.
-        The slider commands move the two handles of the matching limit slider right away,
-        while stopped as well as during playback. <b>Free play</b>, <b>Stop</b> and
-        <b>Home device</b> do exactly what the buttons under the panels do.
-      </p>
+      <p class="intro" v-html="$t('vh.intro')" />
 
       <table>
         <thead>
           <tr>
             <th class="action">
-              Action
+              {{ $t('vh.action') }}
             </th>
             <th v-for="language of languages" :key="language.code">
               {{ language.label }}
@@ -34,12 +29,12 @@
           <template v-for="group of groups" :key="group.id">
             <tr class="group-row">
               <th :colspan="languages.length + 1">
-                {{ group.title }}
+                {{ groupTitle(group) }}
               </th>
             </tr>
             <tr v-for="command of group.commands" :key="command.id">
               <td class="action">
-                {{ command.label }}
+                {{ commandName(command) }}
               </td>
               <td v-for="language of languages" :key="language.code" :lang="language.code">
                 {{ phrases(command, language.code) }}
@@ -50,37 +45,25 @@
       </table>
 
       <ul class="notes">
-        <li>Each command moves one step; repeat it to keep going.</li>
-        <li>
-          Accents, capitals and punctuation are ignored. You can improvise: filler words are
-          allowed, and the key words of a phrase can be said in any order.
-        </li>
-        <li>
-          Short words work on their own (<i>maison</i>, <i>haut</i>, <i>large</i>, <i>stop</i>…)
-          and near misses are accepted: “moins larq” is understood as “moins large”. An
-          English word such as <i>play</i>, <i>start</i> or <i>home</i> also works whichever
-          language is selected.
-        </li>
-        <li>
-          Recognition is provided by the browser (Chrome or Edge) and needs an internet
-          connection. If no microphone is available, the voice button stays disabled, and
-          any problem is reported here instead of in a pop-up.
-        </li>
+        <li v-html="$t('vh.note1')" />
+        <li v-html="$t('vh.note2')" />
+        <li v-html="$t('vh.note3')" />
+        <li v-html="$t('vh.note4')" />
       </ul>
 
       <p v-if="error" class="voice-error">
-        Last problem: {{ error }}
+        {{ $t('vh.lastProblem', { error }) }}
       </p>
 
       <div class="steps">
         <div class="steps-header">
-          <span class="steps-title">Step size</span>
-          <a class="steps-reset" :class="{ disabled: stepsAreDefault }" @click="resetSteps">Reset to defaults</a>
+          <span class="steps-title">{{ $t('vh.stepSize') }}</span>
+          <a class="steps-reset" :class="{ disabled: stepsAreDefault }" @click="resetSteps">{{ $t('vh.resetDefaults') }}</a>
         </div>
 
         <div class="steps-fields">
           <label v-for="field of stepFields" :key="field.key" class="step-field">
-            <span class="step-name">{{ field.label }}</span>
+            <span class="step-name">{{ stepLabel(field) }}</span>
             <input
               class="step-input"
               type="number"
@@ -90,13 +73,12 @@
               :value="steps[field.key]"
               @change="onStepChange(field, $event)"
             >
-            <span class="step-hint">{{ field.hint }}</span>
+            <span class="step-hint">{{ stepHint(field) }}</span>
           </label>
         </div>
 
         <p class="steps-note">
-          Applies to the next command and is remembered in this browser. Stroke and twist
-          values are a share of the 0–1 slider travel.
+          {{ $t('vh.stepsNote') }}
         </p>
       </div>
     </div>
@@ -110,6 +92,7 @@ import {
   LANGUAGES,
   helpPhrases,
 } from '../lib/voice-commands.js';
+import { commandLabel } from '../lib/i18n.js';
 import {
   STEP_FIELDS,
   clampStep,
@@ -147,6 +130,28 @@ export default {
   },
 
   methods: {
+    commandName (command) {
+      return commandLabel(command);
+    },
+
+    groupTitle (group) {
+      const key = `vh.group.${group.id}`;
+
+      return this.$t(key) === key ? group.title : this.$t(key);
+    },
+
+    stepLabel (field) {
+      const key = `step.${field.key}`;
+
+      return this.$t(key) === key ? field.label : this.$t(key);
+    },
+
+    stepHint (field) {
+      const key = `step.${field.key}.hint`;
+
+      return this.$t(key) === key ? field.hint : this.$t(key);
+    },
+
     phrases (command, language) {
       return helpPhrases(command, language, 2);
     },

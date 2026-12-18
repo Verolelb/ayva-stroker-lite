@@ -14,7 +14,7 @@
       <div class="release-notes">
         <h2 style="text-align: center">
           <a href="https://osrmarket.io?utm_source=ayva_stroker_lite&utm_content=announcement" target="_blank" style="text-decoration: none; color: white">
-            <span style="font-family: locust">OSR Market</span> launched!</a>
+            {{ $t('rn.title') }}</a>
         </h2>
         <a href="https://osrmarket.io?utm_source=ayva_stroker_lite&utm_content=announcement" target="_blank" style="display: flex;">
           <video
@@ -38,14 +38,9 @@
           </video>
         </a>
         <div class="light-gray" style="padding-top: 5px">
-          The <a href="https://osrmarket.io?utm_source=ayva_stroker_lite&utm_content=announcement" target="_blank" style="color: var(--ayva-blue);">
-            OSR Market</a> is a premier online marketplace dedicated to
-          connecting users with a carefully curated selection of trusted
-          and verified suppliers specializing in Open-source Stroker
-          Robot devices and accessories. <br><br>Qualifying purchases unlock premium features in
+          {{ $t('rn.before') }} <a href="https://osrmarket.io?utm_source=ayva_stroker_lite&utm_content=announcement" target="_blank" style="color: var(--ayva-blue);">OSR Market</a> {{ $t('rn.after') }} <br><br>{{ $t('rn.unlock') }}
           <span style="font-family: locust; font-size: 0.75rem; color: var(--ayva-blue)">Ayva</span>&nbsp;
-          <span style="color: indigo; font-size: 0.75rem; font-family: locust">Software</span> —
-          giving you more ways to connect, create, and explore!
+          <span style="color: indigo; font-size: 0.75rem; font-family: locust">Software</span> {{ $t('rn.explore') }}
         </div>
       </div>
     </div>

@@ -3,7 +3,7 @@
     <div class="header" hover-info="">
       <div class="toolbar">
         <span class="toolbar-left">
-          <span>{{ edit ? 'Edit' : 'Create' }} TempestStroke</span>
+          <span>{{ edit ? $t('se.edit') : $t('se.create') }} TempestStroke</span>
         </span>
         <span class="toolbar-right">
           <span class="presets" :disabled="disabled">
@@ -13,7 +13,7 @@
               size="small"
               :options="strokeLibraryDropdownOptions"
               @select="selectPreset"
-            ><span class="presets-button">{{ presetLabel }}</span>
+            ><span class="presets-button">{{ presetLabel || $t('se.presets') }}</span>
             </n-dropdown>
             <span>
               <chevron-left-icon class="icon" @click="previousPreset()" />
@@ -31,18 +31,18 @@
 
           <n-popselect v-model:value="selectedAxes" trigger="click" multiple :options="availableAxes">
             <span class="select-axes">
-              <axis-icon class="icon" />Axes
+              <axis-icon class="icon" />{{ $t('se.axes') }}
             </span>
           </n-popselect>
         </div>
         <div v-if="device && device.connected" class="device">
           <span>
             <ayva-checkbox id="preview-on-device" v-model="previewOnDevice" />
-            <label for="preview-on-device">Send preview to actual device.</label>
+            <label for="preview-on-device">{{ $t('se.sendPreview') }}</label>
           </span>
         </div>
         <div v-else class="device">
-          <label disabled>No device connected. Preview only available on emulator.</label>
+          <label disabled>{{ $t('se.noDevice') }}</label>
         </div>
       </div>
     </div>
@@ -70,18 +70,18 @@
           :disabled="disabled"
         />
         <div class="label" :disabled="disabled">
-          Preview BPM
+          {{ $t('se.previewBpm') }}
         </div>
       </div>
     </div>
     <div class="save-container" hover-info="">
       <div>
-        <label>Name:</label>
+        <label>{{ $t('se.name') }}</label>
         <n-tooltip :show="strokeNameDuplicate" class="error-tooltip">
           <template #trigger>
             <input v-model="strokeName" class="name" :class="strokeNameDuplicate ? 'error' : ''">
           </template>
-          A behavior with that name already exists.
+          {{ $t('se.duplicate') }}
         </n-tooltip>
         <button class="ayva-button primary" :disabled="!strokeNameValid" @click="save">
           {{ saveText }}
@@ -186,7 +186,7 @@ export default {
 
       presetIndex: 0,
 
-      presetLabel: 'Presets',
+      presetLabel: '',
 
       previewOnDevice: false,
 
@@ -208,7 +208,7 @@ export default {
     },
 
     saveText () {
-      return this.edit ? 'Save' : 'Add to Library';
+      return this.edit ? this.$t('se.save') : this.$t('se.addToLibrary');
     },
 
     axesByAlias () {
@@ -283,7 +283,7 @@ export default {
     strokeLibraryDropdownOptions () {
       return [{
         key: 'default',
-        label: 'Default',
+        label: this.$t('se.default'),
         props: {
           class: 'default-option',
         },
@@ -292,11 +292,11 @@ export default {
         type: 'render',
         render: () => h('div', { class: 'stroke-library-heading' }, h('div', {
           disabled: this.customStrokeOptions.length ? undefined : '',
-        }, 'Custom')),
+        }, this.$t('se.custom'))),
       }, ...this.customStrokeOptions, {
         key: 'header',
         type: 'render',
-        render: () => h('div', { class: 'stroke-library-heading' }, 'Library'),
+        render: () => h('div', { class: 'stroke-library-heading' }, this.$t('se.library')),
       }, ...this.tempestStrokeOptions];
     },
 

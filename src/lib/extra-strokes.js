@@ -17,6 +17,20 @@ const TWIST_PARAMETERS = {
   ecc: 0,
 };
 
+/** True when the stroke already moves the twist axis itself. */
+export function movesTwist (stroke) {
+  const twist = stroke && stroke.R0;
+
+  if (!twist) {
+    return false;
+  }
+
+  const from = twist.from ?? 0.5;
+  const to = twist.to ?? 0.5;
+
+  return from !== 0.5 || to !== 0.5;
+}
+
 export function createTwistVariant (stroke) {
   return {
     ...stroke,
@@ -33,6 +47,13 @@ export function registerTwistVariants () {
       return;
     }
 
+    const stroke = TempestStroke.library[name];
+
+    // A stroke that already twists gets no duplicate: its own R0 is the point.
+    if (movesTwist(stroke)) {
+      return;
+    }
+
     const variantName = `${name}${TWIST_SUFFIX}`;
 
     // Never overwrite an existing stroke (built-in or user created).
@@ -40,7 +61,7 @@ export function registerTwistVariants () {
       return;
     }
 
-    TempestStroke.update(variantName, createTwistVariant(TempestStroke.library[name]));
+    TempestStroke.update(variantName, createTwistVariant(stroke));
   });
 }
 

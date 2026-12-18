@@ -3,7 +3,7 @@
     <div class="header">
       <div class="toolbar">
         <span class="toolbar-left">
-          <span>License</span>
+          <span>{{ $t('license.title') }}</span>
         </span>
         <span class="toolbar-right">
           <span>

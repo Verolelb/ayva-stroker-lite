@@ -11,7 +11,7 @@ import { mergeTooltips } from '../../lib/util.js';
 const storage = new Storage('slider-value');
 
 export default {
-  expose: ['set', 'get'],
+  expose: ['set', 'get', 'getWindowBounds', 'setWindow', 'isDisabled'],
 
   props: {
     options: {
@@ -52,6 +52,13 @@ export default {
         tooltips: true,
         connect: true,
         orientation: 'horizontal',
+        // noUiSlider defaults to animate: true, which adds a 0.3s CSS
+        // transition on every programmatic set. Gamepad updates every frame
+        // would then lag and catch up with a visible speed surge.
+        animate: false,
+        // Drag the bar between two handles to move both handles together,
+        // while keeping click-on-track and handle dragging as before.
+        behaviour: 'drag-all tap',
       },
       slider: null,
     };
@@ -170,6 +177,63 @@ export default {
       }
 
       return value;
+    },
+
+    /** True when the parent disabled this slider (attribute on the root). */
+    isDisabled () {
+      return this.$el instanceof Element && this.$el.hasAttribute('disabled');
+    },
+
+    /**
+     * Limits of a two-handle range slider, for the gamepad controls.
+     * Returns null for single-handle sliders.
+     */
+    getWindowBounds () {
+      if (!this.slider) {
+        return null;
+      }
+
+      // Unformatted values: get() rounds to the tooltip format (for example
+      // 2 decimals), which would make the handles jump when the gamepad
+      // takes over an existing position.
+      const current = this.slider.get(true);
+
+      if (!Array.isArray(current) || current.length !== 2) {
+        return null;
+      }
+
+      const options = this.mergedOptions || {};
+      const range = options.range || {};
+      const toNumber = (value) => Number(Array.isArray(value) ? value[0] : value);
+      const rangeMin = toNumber(range.min);
+      const rangeMax = toNumber(range.max);
+      let padding = 0;
+
+      if (options.padding !== undefined) {
+        const pad = Array.isArray(options.padding) ? Number(options.padding[0]) : Number(options.padding);
+
+        if (Number.isFinite(pad) && pad > 0) {
+          padding = pad;
+        }
+      }
+
+      const margin = Number(options.margin) || 0;
+      const step = Number(options.step) || 0;
+
+      return {
+        values: current.map(Number),
+        min: rangeMin + padding,
+        max: rangeMax - padding,
+        minSpan: Math.max(margin, step, (rangeMax - rangeMin) / 100),
+      };
+    },
+
+    setWindow (values) {
+      if (!this.slider || !Array.isArray(values) || values.length !== 2) {
+        return;
+      }
+
+      this.slider.set([Number(values[0]), Number(values[1])]);
     },
   },
 };

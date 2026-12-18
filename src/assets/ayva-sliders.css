@@ -14,8 +14,37 @@
   height: 100%;
 }
 
+.slider .noUi-connects {
+  overflow: visible;
+}
+
 .slider .noUi-connect {
   background: var(--ayva-text-color-blue)
+}
+
+.slider .noUi-connect.noUi-draggable {
+  cursor: grab;
+}
+
+/* Taller invisible hit area so the thin bar is easy to grab. */
+.slider .noUi-connect.noUi-draggable::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  right: 0;
+  bottom: -8px;
+  left: 0;
+}
+
+.slider.vertical .noUi-connect.noUi-draggable::before {
+  top: 0;
+  right: -8px;
+  bottom: 0;
+  left: -8px;
+}
+
+.slider[disabled] .noUi-draggable {
+  cursor: not-allowed;
 }
 
 .slider .noUi-handle {

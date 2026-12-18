@@ -42,7 +42,7 @@
         id="home"
         @click="home()"
       >
-        Home Device
+        {{ $t('app.home') }}
       </button>
 
       <button
@@ -50,7 +50,7 @@
         :disabled="mode === 'Free Play' || !strokes.length"
         @click="freePlay()"
       >
-        <span>Free Play</span> <span style="font-size: 12px">(Space)</span>
+        <span>{{ $t('app.freePlay') }}</span> <span style="font-size: 12px">(Space)</span>
       </button>
 
       <button
@@ -58,7 +58,7 @@
         :disabled="mode === 'Stopped'"
         @click="stop"
       >
-        <span>Stop</span> <span style="font-size: 12px">(Esc)</span>
+        <span>{{ $t('app.stop') }}</span> <span style="font-size: 12px">(Esc)</span>
       </button>
     </div>
 
@@ -78,7 +78,7 @@
         class="label"
         :disabled="bpmDisabled ? '' : null"
       >
-        <span>Current BPM</span>
+        <span>{{ $t('app.currentBpm') }}</span>
       </div>
     </div>
 
@@ -88,6 +88,10 @@
 
     <ayva-modal :show="showLicense" lil-gui>
       <ayva-license ref="licenseModal" @close="showLicense = false" />
+    </ayva-modal>
+
+    <ayva-modal :show="showGamepad" lil-gui>
+      <ayva-gamepad @close="showGamepad = false" />
     </ayva-modal>
 
     <div class="logo" :style="hudStyle">
@@ -102,6 +106,26 @@
           @select="onSelectSettings"
         >
           <settings-icon class="app-settings" :disabled="mode !== 'Stopped' ? '' : null" />
+        </n-dropdown>
+      </span>
+      <span class="site-gamepad">
+        <span class="site-gamepad-label">{{ $t('gamepad.title') }}</span>
+        <button type="button" class="site-gamepad-button" :title="$t('gamepad.title')" :aria-label="$t('gamepad.title')" @click="showGamepad = true">
+          <span class="site-gamepad-icon">🎮</span>
+        </button>
+      </span>
+      <span class="site-language">
+        <n-dropdown
+          placement="top-start"
+          trigger="click"
+          size="small"
+          :options="siteLanguageOptions"
+          @select="onSelectSiteLanguage"
+        >
+          <button type="button" class="site-language-button" :title="$t('language.label')">
+            <span class="site-language-icon">🌐</span>
+            <span>{{ siteLanguageLabel }}</span>
+          </button>
         </n-dropdown>
       </span>
       <span ref="logo">Ayva Stroker <span class="ayva">Lite</span>
@@ -136,7 +160,10 @@ import AyvaMode from './components/AyvaMode.vue';
 import AyvaController from './lib/controller.js';
 import AyvaReleaseNotes from './components/AyvaReleaseNotes.vue';
 import AyvaLicense from './components/AyvaLicense.vue';
+import AyvaGamepad from './components/AyvaGamepad.vue';
 import Storage from './lib/ayva-storage';
+import { setLocale, t, SITE_LANGUAGES } from './lib/i18n.js';
+import { startGamepadControl, stopGamepadControl } from './lib/gamepad-control.js';
 import PatreonIcon from './assets/icons/patreon.svg';
 import { formatter, eventMixin, triggerMouseEvent } from './lib/util.js';
 import CustomBehaviorStorage from './lib/custom-behavior-storage';
@@ -158,6 +185,7 @@ export default {
     AyvaSlider,
     AyvaReleaseNotes,
     AyvaLicense,
+    AyvaGamepad,
     AyvaModal,
   },
 
@@ -225,28 +253,13 @@ export default {
 
       showLicense: false,
 
+      showGamepad: false,
+
       patreonUrl: 'https://patreon.com/soritesparadox',
 
       eggplantUrl: 'https://www.buymeacoffee.com/soritesparadox',
 
       events: { ...eventMixin },
-
-      settingsDropdownOptions: [{
-        key: 'import',
-        label: 'Import Settings',
-      }, {
-        key: 'export',
-        label: 'Export Settings',
-      }, {
-        key: 'release',
-        label: 'Release Notes',
-      }, {
-        key: 'license',
-        label: 'License',
-      }, {
-        key: 'patreon',
-        label: 'Patreon',
-      }],
 
       globalSettings: new Storage('global-settings'),
 
@@ -259,6 +272,35 @@ export default {
   computed: {
     hudStyle () {
       return this.showHud ? '' : 'visibility: hidden !important';
+    },
+
+    settingsDropdownOptions () {
+      return [{
+        key: 'import',
+        label: this.$t('app.importSettings'),
+      }, {
+        key: 'export',
+        label: this.$t('app.exportSettings'),
+      }, {
+        key: 'release',
+        label: this.$t('app.releaseNotes'),
+      }, {
+        key: 'license',
+        label: this.$t('app.license'),
+      }, {
+        key: 'patreon',
+        label: this.$t('app.patreon'),
+      }];
+    },
+
+    siteLanguageOptions () {
+      return SITE_LANGUAGES.map(({ code, label }) => ({ key: code, label }));
+    },
+
+    siteLanguageLabel () {
+      const current = SITE_LANGUAGES.find(({ code }) => code === this.$i18n.locale);
+
+      return current ? current.label : 'English';
     },
   },
 
@@ -353,6 +395,15 @@ export default {
     this.showReleaseNotes = this.globalSettings.load('show-release-notes-1.47.0') ?? true;
 
     this.patreonPromo();
+
+    startGamepadControl({
+      togglePlay: () => this.onGamepadPlay(),
+      home: () => this.onGamepadHome(),
+    });
+  },
+
+  beforeUnmount () {
+    stopGamepadControl();
   },
 
   methods: {
@@ -361,6 +412,10 @@ export default {
       if (controller) {
         controller.bpmSliderState.updated = true;
       }
+    },
+
+    onSelectSiteLanguage (code) {
+      setLocale(code);
     },
 
     onSelectSettings (key) {
@@ -407,6 +462,30 @@ export default {
     },
 
     /** `action` is the playback command that was spoken: start, stop or home. */
+    /** Bottom face button of the gamepad: play when stopped, stop when playing. */
+    onGamepadPlay () {
+      if (this.modals.count > 0) {
+        return;
+      }
+
+      if (this.mode === 'Stopped') {
+        if (this.strokes.length) {
+          this.freePlay();
+        }
+      } else {
+        this.stop();
+      }
+    },
+
+    /** Left face button of the gamepad: home the device. */
+    onGamepadHome () {
+      if (this.modals.count > 0) {
+        return;
+      }
+
+      this.home();
+    },
+
     onVoiceAction (action) {
       if (action === 'home') {
         this.home();
@@ -507,7 +586,7 @@ export default {
         controller.on('script-error', (scriptName, error) => {
           ayva.stop();
           this.notify.error({
-            content: `Exception occurred while running script ${scriptName}:`,
+            content: t('app.scriptError', { name: scriptName }),
             meta: error.message,
           });
         });
@@ -604,21 +683,21 @@ export default {
 
       setTimeout(() => {
         this.notify.info({
-          content: 'Enjoy Ayva Stroker Lite?',
+          content: t('app.promo.title'),
           meta: () => h(
             'div',
             [
-              'Support this software by becoming a ',
+              t('app.promo.text'),
               h('a', {
                 href: this.patreonUrl,
                 target: '_blank',
                 ...patreonStyle,
-              }, 'patron.'),
+              }, t('app.promo.link')),
               h(
                 'div',
                 { class: 'lil-gui patreon-promo-disable' },
                 [
-                  h('span', 'Don\'t show this message again.'),
+                  h('span', t('app.promo.hide')),
                   h(AyvaCheckbox, {
                     storageKey: 'patreon-promo-disabled',
                   })]

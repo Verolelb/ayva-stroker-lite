@@ -3,7 +3,7 @@
     <div>
       <div class="toolbar">
         <span class="toolbar-left">
-          <span>Output Settings</span>
+          <span>{{ $t('settings.title') }}</span>
         </span>
         <span class="toolbar-right">
           <span>
@@ -18,17 +18,17 @@
       <div class="limits lil-gui children">
         <div class="settings">
           <div class="settings-label">
-            Device:
+            {{ $t('settings.device') }}
           </div>
           <ayva-dropdown v-model="deviceType" class="device-type" :options="deviceTypeOptions" storage-key="device-type" />
         </div>
         <div class="settings">
           <div class="settings-label">
-            Connection:
+            {{ $t('settings.connection') }}
           </div>
           <template v-if="['HANDY', 'KEON', 'RUBJOY'].includes(deviceType)">
             <div class="connection-type">
-              Bluetooth LE
+              {{ $t('settings.bluetooth') }}
             </div>
           </template>
           <template v-else>
@@ -37,34 +37,33 @@
         </div>
         <div v-show="connectionType === 'websocket'" class="settings">
           <div class="settings-label">
-            Host:
+            {{ $t('settings.host') }}
           </div>
           <div>
             <n-tooltip :show="hostInvalid" class="error-tooltip">
               <template #trigger>
                 <input v-model="host" class="host" :class="hostInvalid ? 'error' : ''">
               </template>
-              Host cannot be blank.
+              {{ $t('settings.hostError') }}
             </n-tooltip>
           </div>
         </div>
         <div v-show="connectionType === 'websocket'" class="settings">
           <div class="settings-label">
-            Port:
+            {{ $t('settings.port') }}
           </div>
           <div>
             <n-tooltip :show="portInvalid" class="error-tooltip">
               <template #trigger>
                 <input v-model="port" class="port" :class="portInvalid ? 'error' : ''" maxlength="5" @keydown="restrictNumbers">
               </template>
-              Port must be a number between 1 and 65535.
+              {{ $t('settings.portError') }}
             </n-tooltip>
           </div>
         </div>
         <div v-show="connectionType === 'websocket'" class="settings">
           <div style="grid-column: span 2; font-size: 14px; text-align: center; color: var(--ayva-color-error);">
-            Note: There currently is no firmware available that supports a secure WebSocket.
-            You must connect to another application running on localhost, such as<br>
+            {{ $t('settings.websocketNote') }}<br>
             <a
               href="https://osr.wiki/books/ayva-websocket-hub/page/overview"
               target="_blank"
@@ -112,20 +111,6 @@ export default {
 
       deviceType: 'OSR2',
 
-      connectionTypeOptions: [{
-        key: 'serial',
-        label: 'Serial',
-      }, {
-        key: 'ble',
-        label: 'Bluetooth LE',
-      }, {
-        key: 'websocket',
-        label: 'WebSocket',
-      }, {
-        key: 'console',
-        label: 'Console',
-      }],
-
       connectionType: 'serial',
 
       host: storage.load('host') || 'localhost',
@@ -137,6 +122,22 @@ export default {
   },
 
   computed: {
+    connectionTypeOptions () {
+      return [{
+        key: 'serial',
+        label: this.$t('settings.serial'),
+      }, {
+        key: 'ble',
+        label: this.$t('settings.bluetooth'),
+      }, {
+        key: 'websocket',
+        label: this.$t('settings.websocket'),
+      }, {
+        key: 'console',
+        label: this.$t('settings.console'),
+      }];
+    },
+
     portInvalid () {
       const port = Number(this.port);
       return !(Number.isFinite(port) && port >= 1 && port <= 65535);

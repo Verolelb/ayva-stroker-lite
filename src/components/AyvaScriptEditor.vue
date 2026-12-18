@@ -3,7 +3,7 @@
     <div class="header" hover-info="">
       <div class="toolbar">
         <span class="toolbar-left">
-          <span>{{ edit ? 'Edit' : 'Create' }} AyvaScript</span>
+          <span>{{ edit ? $t('se.edit') : $t('se.create') }} AyvaScript</span>
         </span>
         <span class="toolbar-right">
           <span>
@@ -18,17 +18,17 @@
               <play-icon v-show="!playing" class="play-icon" />
               <stop-icon v-show="playing" class="stop-icon" />
             </span>
-            <span>{{ playing ? 'Stop' : 'Play' }}</span>
+            <span>{{ playing ? $t('script.stop') : $t('script.play') }}</span>
           </button>
         </div>
         <div v-if="device && device.connected" class="device">
           <span>
             <ayva-checkbox id="preview-on-device" v-model="previewOnDevice" />
-            <label for="preview-on-device">Send preview to actual device.</label>
+            <label for="preview-on-device">{{ $t('se.sendPreview') }}</label>
           </span>
         </div>
         <div v-else class="device">
-          <label disabled>No device connected. Preview only available on emulator.</label>
+          <label disabled>{{ $t('se.noDevice') }}</label>
         </div>
       </div>
     </div>
@@ -40,12 +40,12 @@
     </div>
     <div class="save-container" hover-info="">
       <div>
-        <label>Name:</label>
+        <label>{{ $t('se.name') }}</label>
         <n-tooltip :show="scriptNameDuplicate" class="error-tooltip">
           <template #trigger>
             <input v-model="scriptName" class="name" :class="scriptNameDuplicate ? 'error' : ''">
           </template>
-          A behavior with that name already exists.
+          {{ $t('se.duplicate') }}
         </n-tooltip>
         <button class="ayva-button primary" :disabled="!scriptNameValid || !scriptValid || playing" @click="save">
           {{ saveText }}
@@ -144,7 +144,7 @@ export default {
     },
 
     saveText () {
-      return this.edit ? 'Save' : 'Add to Library';
+      return this.edit ? this.$t('se.save') : this.$t('se.addToLibrary');
     },
 
     disabled () {
@@ -282,10 +282,10 @@ export default {
     onClose () {
       if (this.originalScript !== this.script || this.originalScriptName !== this.scriptName) {
         this.dialog.warning({
-          title: 'Confirm',
-          content: 'You have unsaved changes. These changes will be lost if you continue.',
-          positiveText: 'Continue',
-          negativeText: 'Cancel',
+          title: this.$t('script.confirm'),
+          content: this.$t('script.unsaved'),
+          positiveText: this.$t('script.continue'),
+          negativeText: this.$t('script.cancel'),
           class: 'unsaved-changes',
           autoFocus: false,
           onPositiveClick: () => {
@@ -318,7 +318,7 @@ export default {
 
       runner.on('error', (error) => {
         this.notify.error({
-          content: 'Exception occurred while running script:',
+          content: this.$t('script.runError'),
           meta: error.message,
         });
       });
@@ -362,7 +362,7 @@ export default {
 
         if (notify) {
           this.notify.error({
-            content: 'Syntax error(s):',
+            content: this.$t('script.syntaxError'),
             meta: () => h('div', messages),
           });
         }

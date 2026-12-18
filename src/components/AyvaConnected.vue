@@ -33,7 +33,7 @@ export default {
     },
 
     connectedText () {
-      return this.connected ? 'Connected' : 'Disconnected';
+      return this.connected ? this.$t('connected.yes') : this.$t('connected.no');
     },
   },
 };

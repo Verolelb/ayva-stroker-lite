@@ -45,7 +45,7 @@
       v-model:value="selectedMotion"
       placement="bottom-start"
       class="motion" trigger="click"
-      :options="motionOptions"
+      :options="motionOptionsTranslated"
       :render-label="renderMotionLabel"
     >
       <function-icon class="function icon" hover-info="Function" />
@@ -117,7 +117,7 @@ export default {
         start: [0.5, 0.5],
         orientation: 'vertical',
         direction: 'rtl',
-        behaviour: 'unconstrained',
+        behaviour: 'unconstrained drag-all',
         step: 0.01,
       },
       phaseOptions: {
@@ -137,12 +137,15 @@ export default {
         step: 0.05,
       },
       motionOptions: [{
+        key: 'sinusoidal',
         label: 'Sinusoidal',
         value: 'Ayva.tempestMotion',
       }, {
+        key: 'parabolic',
         label: 'Parabolic',
         value: 'Ayva.parabolicMotion',
       }, {
+        key: 'linear',
         label: 'Linear',
         value: 'Ayva.linearMotion',
       }],
@@ -169,6 +172,13 @@ export default {
   },
 
   computed: {
+    motionOptionsTranslated () {
+      return this.motionOptions.map((option) => ({
+        ...option,
+        label: this.$t(`motion.${option.key}`),
+      }));
+    },
+
     range: {
       get () {
         return [this.from, this.to];
@@ -460,14 +470,14 @@ export default {
     renderMotionLabel (option) {
       let icon;
 
-      switch (option.label) {
-        case 'Sinusoidal':
+      switch (option.key) {
+        case 'sinusoidal':
           icon = SineIcon;
           break;
-        case 'Parabolic':
+        case 'parabolic':
           icon = ParabolaIcon;
           break;
-        case 'Linear':
+        case 'linear':
           icon = LinearIcon;
           break;
         default:

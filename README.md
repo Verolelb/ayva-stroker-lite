@@ -9,9 +9,18 @@ step-by-step guide can be found
 
 ## Features
 
+### Interface and languages
+
+![French interface with the language menu open: Master sliders, translated panels and the Gamepad button](docs/language.png)
+
+The whole interface is translated into English, Français, Español and 中文, picked with the
+🌐 language button at the bottom left. The two master sliders are called **Master** and
+**max master** (主控 in Chinese). The same sliders can be dragged by their coloured bar
+between the two handles to move both points at once.
+
 ### Output panel
 
-![Output panel: one limit slider and one max slider per axis, plus the ALL and max all master sliders](docs/output-panel.png)
+![Output panel: one limit slider and one max slider per axis, plus the Master and max master sliders](docs/output-panel.png)
 
 Every axis (stroke, surge, sway, twist, roll, pitch) is controlled by two sliders:
 
@@ -24,17 +33,17 @@ Every axis (stroke, surge, sway, twist, roll, pitch) is controlled by two slider
 
 Each axis also carries two checkboxes, one in front of each of its sliders:
 
-- the left one decides whether the **ALL** slider drives that axis;
-- the right one decides whether **max all** drives it.
+- the left one decides whether the **Master** slider drives that axis;
+- the right one decides whether **max master** drives it.
 
 An unchecked axis keeps its own values when a master slider moves. The two checkboxes on
-the `ALL` row tick or untick their whole column at once. Everything starts ticked and is
+the `Master` row tick or untick their whole column at once. Everything starts ticked and is
 remembered between sessions.
 
 Two master sliders push one value to every axis at once:
 
-- **ALL** applies the same min/max to the six axis limit sliders.
-- **max all** applies the same value to the six max sliders.
+- **Master** applies the same min/max to the six axis limit sliders.
+- **max master** applies the same value to the six max sliders.
 
 The stroke axis keeps the historical `max-amplitude` name, so previously saved values and
 scripts reading `parameters.maxAmplitude` keep working.
@@ -42,12 +51,18 @@ scripts reading `parameters.maxAmplitude` keep working.
 ### Free play
 
 - Random BPM range, switching either instantly or with continuous acceleration.
-- Random pause intervals and durations, with a smooth deceleration/acceleration ramp on
+- Random pause intervals (up to 160 s) and durations, with a smooth deceleration/acceleration ramp on
   each side of every pause.
-- Random pattern and transition durations.
+- Random pattern (from 0.5 s minimum) and transition durations.
 - Optional default twist with its own range, phase and eccentricity.
 - The built-in TempestStroke library, plus custom strokes and AyvaScript behaviors.
+- Stroke categories (strokes, teases, grinds, short strokes, long strokes): a checkbox per
+  family enables or disables all its strokes at once.
+- An **Extra strokes** fold-out in the Strokes panel with extra moves grouped by theme:
+  corkscrews, waves, floats, pendulums, curves, random and bounces.
 - Manual mode: trigger any stroke directly from the Strokes panel.
+
+![Strokes panel: one checkbox per family (Full stroke, Teases, Grinds, Short strokes, Medium long stroke) and the Extra strokes fold-out](docs/strokes.png)
 
 ### Voice commands
 
@@ -92,6 +107,22 @@ tried against the other four vocabularies, so an English word (`play`, `start`, 
 works whatever the language picked, as long as only one command matches. `npm run
 test:voice` replays a list of real transcripts in the five languages against the matcher.
 
+### Gamepad
+
+![Gamepad window: connected controller, stick assignment dropdowns and button hints](docs/gamepad.png)
+
+Any controller exposed by the browser works (Xbox, PlayStation, Switch, generic USB or
+Bluetooth pads). The left stick drives the stroke slider and the right stick the BPM range
+by default; each stick can be reassigned to another slider in the Gamepad window opened
+with the 🎮 button.
+
+- Up/down: widen or narrow the range.
+- Left/right: move both points of the slider together.
+- Bottom face button (A / Cross / B): play / stop.
+- Left face button (X / Square / Y): home.
+
+The movement is smoothed and stays steady when the stick is held at full deflection.
+
 ### Browser support
 
 Tested and working well with **Microsoft Edge**. Voice commands need the Web Speech
@@ -109,7 +140,7 @@ npm install
 npm run dev
 ```
 
-The dev server listens on <http://localhost:8081>. On Windows, `lanceur.bat` installs the
+The dev server listens on <http://localhost:8081>. On Windows, `launcher.bat` installs the
 dependencies on first run, starts that server and opens it directly in Microsoft Edge.
 
 ### Compile and Minify for Production

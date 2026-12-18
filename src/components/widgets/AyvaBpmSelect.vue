@@ -38,18 +38,20 @@ export default {
   data () {
     return {
       initialValue: null,
-
-      options: [{
-        key: 'transition',
-        label: 'On Transition',
-      }, {
-        key: 'continuous',
-        label: 'Continuously',
-      }],
     };
   },
 
   computed: {
+    options () {
+      return [{
+        key: 'transition',
+        label: this.$t('fp.bpmTransition'),
+      }, {
+        key: 'continuous',
+        label: this.$t('fp.bpmContinuous'),
+      }];
+    },
+
     label () {
       const labelMap = this.options.reduce((map, next) => {
         map[next.key] = next.label;

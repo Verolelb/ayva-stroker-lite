@@ -2,15 +2,15 @@
   <div class="free-play">
     <div class="free-play-container lil-gui root">
       <div class="title">
-        <span>Parameters</span>
+        <span>{{ $t('fp.parameters') }}</span>
         <span class="guide" @click.stop>
-          <a href="https://ayvajs.github.io/ayvajs-docs/tutorial-ayva-stroker-lite.html" target="_blank">Help</a>
+          <a href="https://ayvajs.github.io/ayvajs-docs/tutorial-ayva-stroker-lite.html" target="_blank">{{ $t('fp.help') }}</a>
         </span>
       </div>
       <div class="limits lil-gui children">
         <div class="limit">
           <div class="axis">
-            Change BPM
+            {{ $t('fp.changeBpm') }}
           </div>
           <ayva-bpm-select
             v-model="bpmMode"
@@ -21,7 +21,7 @@
 
         <div class="limit">
           <div class="axis">
-            BPM Range
+            {{ $t('fp.bpmRange') }}
           </div>
           <ayva-slider
             ref="bpmSlider"
@@ -34,7 +34,7 @@
         <!-- PAUSE INTERVAL (0 - 120s) -->
         <div class="limit">
           <div class="axis">
-            Pause Interval
+            {{ $t('fp.pauseInterval') }}
           </div>
           <ayva-slider
             ref="pauseIntervalSlider"
@@ -47,7 +47,7 @@
         <!-- PAUSE DURATION (0 - 20s) -->
         <div class="limit">
           <div class="axis">
-            Pause Duration
+            {{ $t('fp.pauseDuration') }}
           </div>
           <ayva-slider
             ref="pauseDurationSlider"
@@ -59,9 +59,10 @@
 
         <div class="limit">
           <div class="axis" :disabled="disableAcceleration">
-            Acceleration (bpm/s)
+            {{ $t('fp.acceleration') }}
           </div>
           <ayva-slider
+            ref="accelerationSlider"
             :options="accelerationOptions"
             :disabled="disableAcceleration"
             storage-key="free-play-acceleration"
@@ -71,9 +72,10 @@
 
         <div class="limit">
           <div class="axis">
-            Pattern Duration
+            {{ $t('fp.patternDuration') }}
           </div>
           <ayva-slider
+            ref="patternDurationSlider"
             :options="patternDurationOptions"
             storage-key="free-play-pattern-duration"
             @update="onUpdate('pattern-duration', $event)"
@@ -82,9 +84,10 @@
 
         <div class="limit">
           <div class="axis">
-            Transition Duration
+            {{ $t('fp.transitionDuration') }}
           </div>
           <ayva-slider
+            ref="transitionDurationSlider"
             :options="transitionDurationOptions"
             storage-key="free-play-transition-duration"
             @update="onUpdate('transition-duration', $event)"
@@ -93,7 +96,7 @@
 
         <div class="limit twist">
           <div class="axis">
-            Default Twist
+            {{ $t('fp.defaultTwist') }}
           </div>
           <div>
             <ayva-checkbox v-model="twist" storage-key="free-play-enable-twist" />
@@ -105,10 +108,11 @@
             class="axis"
             :disabled="disableTwist"
           >
-            Twist Range
+            {{ $t('fp.twistRange') }}
           </div>
 
           <ayva-slider
+            ref="twistRangeSlider"
             :options="twistRangeOptions"
             :disabled="disableTwist"
             storage-key="free-play-twist-range"
@@ -121,7 +125,7 @@
             class="axis"
             :disabled="disableTwist"
           >
-            Twist Phase
+            {{ $t('fp.twistPhase') }}
           </div>
           <ayva-slider
             :options="twistPhaseOptions"
@@ -136,7 +140,7 @@
             class="axis"
             :disabled="disableTwist"
           >
-            Twist Eccentricity
+            {{ $t('fp.twistEccentricity') }}
           </div>
           <ayva-slider
             :options="twistEccOptions"
@@ -149,10 +153,10 @@
     </div>
     <div ref="strokesContainer" class="free-play-container lil-gui root">
       <div class="title">
-        <span>Strokes</span>
+        <span>{{ $t('fp.strokes') }}</span>
         <span v-show="currentStrokeName !== 'None'" class="current-stroke-container">
-          <span class="label">Playing:</span>
-          <span class="current-stroke">{{ currentStrokeName }}</span>
+          <span class="label">{{ $t('fp.playing') }}</span>
+          <span class="current-stroke">{{ strokeDisplay }}</span>
         </span>
         <span v-show="currentStrokeName === 'None'" class="settings-container" @click.stop>
           <n-dropdown
@@ -174,23 +178,57 @@
             </div>
             <div>
               <div class="info">
-                Select or manually trigger a stroke.
+                {{ $t('fp.selectHint') }}
               </div>
             </div>
             <div class="stroke-actions" />
           </div>
-          <template v-for="stroke of strokes" :key="stroke.name">
-            <div class="tempest-stroke">
+          <template v-for="row of strokeRows" :key="row.key">
+            <div
+              v-if="row.type === 'group'"
+              class="tempest-stroke category"
+              :class="{ 'extra-header': row.id === 'extra', nested: row.level > 0 }"
+            >
               <div class="checkbox">
-                <ayva-checkbox
-                  v-model="stroke.enabled"
-                  :storage-key="`free-play-pattern-${stroke.name}`"
-                  @change="fireUpdateStrokes"
-                />
+                <input
+                  v-if="row.selectable"
+                  type="checkbox"
+                  :checked="row.selected"
+                  :indeterminate.prop="row.partial"
+                  :title="$t('common.selectAllGroup', { name: row.label.toLowerCase() })"
+                  @change="toggleCategory(row.id, $event.target.checked)"
+                >
               </div>
               <div>
-                <button :title="stroke.name" @click="fireSelectStroke(stroke.name)">
-                  {{ stroke.name }}
+                <div class="info category-label" @click="toggleGroup(row.id)">
+                  <span>{{ row.label }}</span>
+                  <span class="category-count">{{ row.countLabel }}</span>
+                </div>
+              </div>
+              <div class="stroke-actions">
+                <button
+                  v-if="row.hasChildren"
+                  type="button"
+                  class="group-toggle"
+                  :title="row.open ? $t('common.collapse') : $t('common.expand')"
+                  :aria-expanded="row.open"
+                  @click="toggleGroup(row.id)"
+                >
+                  {{ row.open ? '▾' : '▸' }}
+                </button>
+              </div>
+            </div>
+            <div v-else class="tempest-stroke stroke-row" :class="{ nested: row.level > 0 }">
+              <div class="checkbox">
+                <input
+                  type="checkbox"
+                  :checked="row.stroke.enabled"
+                  @change="setStrokeEnabled(row.stroke, $event.target.checked)"
+                >
+              </div>
+              <div>
+                <button :title="row.stroke.name" @click="fireSelectStroke(row.stroke.name)">
+                  {{ row.stroke.name }}
                 </button>
               </div>
               <div class="stroke-actions">
@@ -199,12 +237,12 @@
                   raw
                   :show-arrow="false"
                   :delay="250"
-                  @update:show="previewStroke(stroke.name, $event)"
+                  @update:show="previewStroke(row.stroke.name, $event)"
                 >
                   <template #trigger>
-                    <eye-icon class="preview icon" :disabled="stroke.type !== 'tempest-stroke' ? '' : undefined" />
+                    <eye-icon class="preview icon" :disabled="row.stroke.type !== 'tempest-stroke' ? '' : undefined" />
                   </template>
-                  <div :data-preview-stroke="stroke.name" />
+                  <div :data-preview-stroke="row.stroke.name" />
                 </n-popover>
                 <n-dropdown
                   placement="bottom-start"
@@ -212,9 +250,9 @@
                   size="small"
                   :options="customStrokeActions"
                   :disabled="mode !== 'Stopped'"
-                  @select="onCustomStrokeAction(stroke, $event)"
+                  @select="onCustomStrokeAction(row.stroke, $event)"
                 >
-                  <settings-icon v-show="stroke.custom" class="settings icon" :disabled="mode !== 'Stopped' ? '' : null" />
+                  <settings-icon v-show="row.stroke.custom" class="settings icon" :disabled="mode !== 'Stopped' ? '' : null" />
                 </n-dropdown>
               </div>
             </div>
@@ -249,11 +287,51 @@ import {
   makeCollapsible, formatter, clampHeight, clamp
 } from '../lib/util.js';
 import CustomBehaviorStorage from '../lib/custom-behavior-storage.js';
+import Storage from '../lib/ayva-storage.js';
+import { STROKE_CATEGORIES, strokeCategory } from '../lib/stroke-categories.js';
+import { EXTRA_STROKE_FAMILIES, extraStrokeFamily, isExtraStroke } from '../lib/extra-moves.js';
+import { registerGamepadTarget, unregisterGamepadTarget } from '../lib/gamepad-control.js';
 
 let previewAyva = null;
 let previewEmulator = null;
 
 const customBehaviorStorage = new CustomBehaviorStorage();
+
+// Same storage as the checkbox widget, so existing selections are kept.
+const strokeStorage = new Storage('checkbox-value');
+const strokeStorageKey = (name) => `free-play-pattern-${name}`;
+
+// Ref name of each Parameters slider the gamepad can drive.
+const GAMEPAD_SLIDER_REFS = {
+  bpm: 'bpmSlider',
+  'pause-interval': 'pauseIntervalSlider',
+  'pause-duration': 'pauseDurationSlider',
+  acceleration: 'accelerationSlider',
+  'pattern-duration': 'patternDurationSlider',
+  'transition-duration': 'transitionDurationSlider',
+  'twist-range': 'twistRangeSlider',
+};
+
+function saveStrokeEnabled (stroke) {
+  strokeStorage.save(strokeStorageKey(stroke.name), Boolean(stroke.enabled));
+}
+
+function categoryRow (id, label, members) {
+  const enabled = members.filter((stroke) => stroke.enabled).length;
+  const partial = enabled > 0 && enabled < members.length;
+
+  return {
+    id,
+    label,
+    total: members.length,
+    enabled,
+    selected: members.length > 0 && enabled === members.length,
+    partial,
+    // Never show a bare zero: the total covers the empty and full cases,
+    // the "enabled/total" pair only appears while the choice is partial.
+    countLabel: partial ? `${enabled}/${members.length}` : `${members.length}`,
+  };
+}
 
 export default {
 
@@ -301,7 +379,7 @@ export default {
         format: formatter(),
       },
       pauseIntervalOptions: {
-        range: { min: 0, max: 120 },
+        range: { min: 0, max: 160 },
         start: [0, 0], // Par défaut: 0 = pas de pause
         step: 1,
         format: formatter(0, 's'),
@@ -321,7 +399,7 @@ export default {
       patternDurationOptions: {
         range: { min: 0, max: 30 },
         start: [5, 10],
-        padding: [1],
+        padding: [0.5],
         step: 0.1,
         format: formatter(1, 's'),
       },
@@ -361,42 +439,148 @@ export default {
 
       editStroke: null,
 
+      // Open/closed state of each fold-out group in the Strokes panel.
+      expandedGroups: {},
+
       bpmMode: 'transition',
 
-      settingsOptions: [{
-        key: 'create-stroke',
-        label: 'Create TempestStroke',
-      }, {
-        key: 'create-script',
-        label: 'Create AyvaScript',
-      }, {
-        key: 'import',
-        label: 'Import',
-      }, {
-        key: 'export',
-        label: 'Export',
-      }],
-
-      customStrokeActions: [{
-        key: 'edit',
-        label: 'Edit',
-      }, {
-        key: 'export',
-        label: 'Export',
-      }, {
-        key: 'delete',
-        label: 'Delete',
-      }],
     };
   },
 
   computed: {
+    settingsOptions () {
+      return [{
+        key: 'create-stroke',
+        label: this.$t('fp.createStroke'),
+      }, {
+        key: 'create-script',
+        label: this.$t('fp.createScript'),
+      }, {
+        key: 'import',
+        label: this.$t('fp.import'),
+      }, {
+        key: 'export',
+        label: this.$t('fp.export'),
+      }];
+    },
+
+    customStrokeActions () {
+      return [{
+        key: 'edit',
+        label: this.$t('fp.edit'),
+      }, {
+        key: 'export',
+        label: this.$t('fp.export'),
+      }, {
+        key: 'delete',
+        label: this.$t('fp.delete'),
+      }];
+    },
+
+    strokeDisplay () {
+      if (this.currentStrokeName === 'None') {
+        return this.$t('app.none');
+      }
+
+      if (this.currentStrokeName === 'Transitioning...') {
+        return this.$t('app.transitioning');
+      }
+
+      if (this.currentStrokeName === 'Custom') {
+        return this.$t('app.custom');
+      }
+
+      return this.currentStrokeName;
+    },
+
     disableTwist () {
       return !this.twist ? '' : null;
     },
 
     disableAcceleration () {
       return this.bpmMode !== 'continuous' ? '' : null;
+    },
+
+    extraStrokeCount () {
+      return this.strokes.filter((stroke) => isExtraStroke(stroke.name)).length;
+    },
+
+    otherStrokes () {
+      return this.strokes.filter((stroke) => !isExtraStroke(stroke.name) && !strokeCategory(stroke.name));
+    },
+
+    /** Flat list of the rows shown in the Strokes panel, following the fold-outs. */
+    strokeRows () {
+      const rows = [];
+      const group = (id, label, members, level, { selectable = true, countLabel = null } = {}) => {
+        const stats = categoryRow(id, label, members);
+        const open = Boolean(this.expandedGroups[id]);
+
+        rows.push({
+          key: `group:${id}`,
+          type: 'group',
+          id,
+          level,
+          label,
+          selectable,
+          countLabel: countLabel ?? stats.countLabel,
+          selected: stats.selected,
+          partial: stats.partial,
+          open,
+          hasChildren: members.length > 0,
+        });
+
+        if (open) {
+          members.forEach((stroke) => rows.push({
+            key: `stroke:${stroke.name}`,
+            type: 'stroke',
+            level: level + 1,
+            stroke,
+          }));
+        }
+      };
+
+      STROKE_CATEGORIES.forEach(({ id }) => {
+        const label = this.$t(`category.${id}`);
+
+        group(id, label, this.strokes.filter((stroke) => strokeCategory(stroke.name) === id), 0);
+      });
+
+      if (this.otherStrokes.length) {
+        group('other', this.$t('fp.customStrokes'), this.otherStrokes, 0, {
+          selectable: false,
+          countLabel: `${this.otherStrokes.length}`,
+        });
+      }
+
+      const extraOpen = Boolean(this.expandedGroups.extra);
+      const extraMembers = this.strokes.filter((stroke) => isExtraStroke(stroke.name));
+      const extraLabel = this.$t('fp.extra');
+      const extraStats = categoryRow('extra', extraLabel, extraMembers);
+
+      rows.push({
+        key: 'group:extra',
+        type: 'group',
+        id: 'extra',
+        level: 0,
+        label: extraLabel,
+        selectable: true,
+        countLabel: extraStats.countLabel,
+        selected: extraStats.selected,
+        partial: extraStats.partial,
+        open: extraOpen,
+        hasChildren: extraMembers.length > 0,
+      });
+
+      if (extraOpen) {
+        EXTRA_STROKE_FAMILIES.forEach(({ id }) => {
+          const label = this.$t(`family.${id}`);
+
+          group(id, label, this.strokes.filter((stroke) => extraStrokeFamily(stroke.name) === id), 1);
+        });
+      }
+
+      return rows;
     },
 
     selectAllStrokes: {
@@ -407,6 +591,7 @@ export default {
       set (value) {
         this.strokes.forEach((stroke) => {
           stroke.enabled = !!value;
+          saveStrokeEnabled(stroke);
         });
       },
     },
@@ -462,10 +647,18 @@ export default {
     }, 1000);
 
     this.fireUpdateParameter('bpm-mode', this.bpmMode);
+
+    Object.entries(GAMEPAD_SLIDER_REFS).forEach(([target, ref]) => {
+      if (this.$refs[ref]) {
+        registerGamepadTarget(target, this.$refs[ref]);
+      }
+    });
   },
 
   unmounted () {
     window.removeEventListener('resize', this.onResize);
+
+    Object.keys(GAMEPAD_SLIDER_REFS).forEach((target) => unregisterGamepadTarget(target));
   },
 
   methods: {
@@ -481,7 +674,7 @@ export default {
         name,
         custom,
         type: library[name].type || 'tempest-stroke',
-        enabled: enabledMap[name] ?? true,
+        enabled: enabledMap[name] ?? strokeStorage.load(strokeStorageKey(name)) ?? true,
       }));
 
       const tempestLibrary = TempestStroke.library;
@@ -511,6 +704,37 @@ export default {
 
     onUpdate (name, value) {
       this.fireUpdateParameter(name, value);
+    },
+
+    /** Enables or disables every stroke of one category, leaving the others as is. */
+    toggleCategory (id, enabled) {
+      this.strokes.forEach((stroke) => {
+        const inGroup = strokeCategory(stroke.name) === id
+          || extraStrokeFamily(stroke.name) === id
+          || (id === 'extra' && isExtraStroke(stroke.name));
+
+        if (inGroup) {
+          stroke.enabled = !!enabled;
+          saveStrokeEnabled(stroke);
+        }
+      });
+
+      this.fireUpdateStrokes();
+    },
+
+    setStrokeEnabled (stroke, enabled) {
+      stroke.enabled = !!enabled;
+      saveStrokeEnabled(stroke);
+      this.fireUpdateStrokes();
+    },
+
+    toggleGroup (id) {
+      this.expandedGroups = {
+        ...this.expandedGroups,
+        [id]: !this.expandedGroups[id],
+      };
+
+      this.onResize();
     },
 
     /**
@@ -546,7 +770,7 @@ export default {
       } else if (key === 'import') {
         const onConflicts = (conflicts) => {
           this.notify.warning({
-            content: 'Some strokes renamed due to conflicts:',
+            content: this.$t('fp.renamed'),
             meta: () => h('div', conflicts.map((c) => h('div', c))),
           });
         };
@@ -556,7 +780,7 @@ export default {
         }).catch((error) => {
           console.error(error?.stack); // eslint-disable-line no-console
           this.notify.error({
-            content: 'Error importing stroke:',
+            content: this.$t('fp.importError'),
             meta: error.message,
           });
         });
