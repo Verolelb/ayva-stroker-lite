@@ -19,7 +19,7 @@ namespace AyvaStrokerLite
         const string ResourceName = "Ayva.dist.zip";
         // Change this string every time the bundled app changes, so the old
         // extracted copy is replaced on the next launch.
-        const string BuildStamp = "1.47.1-coffee";
+        const string BuildStamp = "1.47.2-gamepad-background";
 
         [STAThread]
         static int Main(string[] args)
@@ -174,7 +174,11 @@ namespace AyvaStrokerLite
                 "--app=" + url +
                 " --user-data-dir=\"" + profileDir + "\"" +
                 " --window-size=1400,900" +
-                " --no-first-run --no-default-browser-check";
+                " --no-first-run --no-default-browser-check" +
+                " --disable-background-timer-throttling" +
+                " --disable-backgrounding-occluded-windows" +
+                " --disable-renderer-backgrounding" +
+                " --disable-features=CalculateNativeWinOcclusion";
 
             ProcessStartInfo info = new ProcessStartInfo();
             info.FileName = edge;

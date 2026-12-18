@@ -100,8 +100,15 @@ const sticks = {
   },
 };
 
+const HIDDEN_POLL_MS = 100;
+// Background timers can be delayed (Edge throttles hidden pages), so accept a
+// longer step when the page is hidden.
+const MAX_VISIBLE_STEP = 0.025;
+const MAX_HIDDEN_STEP = 1.1;
+
 let running = false;
 let frame = null;
+let pollTimer = null;
 let lastTime = 0;
 let gamepadActions = {};
 let previousButtons = [];
@@ -356,12 +363,10 @@ function applyStick (stickKey, input, dt) {
   slider.setWindow(state.raw);
 }
 
-function tick (time) {
+function step (time, hidden) {
   if (!running) {
     return;
   }
-
-  frame = requestAnimationFrame(tick);
 
   const pad = getActiveGamepad();
 
@@ -380,7 +385,8 @@ function tick (time) {
   handleButtons(pad);
 
   // Cap the step so a delayed frame cannot produce a sudden jump.
-  const dt = lastTime ? Math.min((time - lastTime) / 1000, 0.025) : 0;
+  const maxStep = hidden ? MAX_HIDDEN_STEP : MAX_VISIBLE_STEP;
+  const dt = lastTime ? Math.min((time - lastTime) / 1000, maxStep) : 0;
 
   lastTime = time;
 
@@ -392,6 +398,45 @@ function tick (time) {
 
   applyStick('left', left, dt);
   applyStick('right', right, dt);
+}
+
+function tick (time) {
+  if (!running) {
+    return;
+  }
+
+  frame = requestAnimationFrame(tick);
+  step(time, false);
+}
+
+function pollTick () {
+  step(performance.now(), true);
+}
+
+function startPolling () {
+  if (pollTimer === null) {
+    pollTimer = setInterval(pollTick, HIDDEN_POLL_MS);
+  }
+}
+
+function stopPolling () {
+  if (pollTimer !== null) {
+    clearInterval(pollTimer);
+    pollTimer = null;
+  }
+}
+
+// Browsers pause requestAnimationFrame when the window is hidden, covered or
+// minimized. A timer takes over so the gamepad still moves the sliders while
+// another window is in front.
+function onVisibilityChange () {
+  lastTime = 0;
+
+  if (document.hidden) {
+    startPolling();
+  } else {
+    stopPolling();
+  }
 }
 
 function onGamepadChange (event) {
@@ -409,9 +454,14 @@ export function startGamepadControl (actions = {}) {
   running = true;
   window.addEventListener('gamepadconnected', onGamepadChange);
   window.addEventListener('gamepaddisconnected', onGamepadChange);
+  document.addEventListener('visibilitychange', onVisibilityChange);
 
   if (navigator.getGamepads) {
     refreshConnection(getActiveGamepad());
+  }
+
+  if (document.hidden) {
+    startPolling();
   }
 
   if (frame === null) {
@@ -429,6 +479,8 @@ export function stopGamepadControl () {
 
   window.removeEventListener('gamepadconnected', onGamepadChange);
   window.removeEventListener('gamepaddisconnected', onGamepadChange);
+  document.removeEventListener('visibilitychange', onVisibilityChange);
+  stopPolling();
   releaseStick(sticks.left);
   releaseStick(sticks.right);
   updateLive(null);
