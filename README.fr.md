@@ -132,6 +132,11 @@ Manette, ouverte avec le bouton 🎮.
 
 Le mouvement est lissé et reste régulier quand le stick est maintenu à fond.
 
+Quand une manette est connectée, un dessin animé de la manette apparaît à gauche de
+l'écran, à côté du modèle 3D. Les sticks et les boutons s'allument quand vous les bougez.
+
+![Vue manette à l'écran : dessin de la manette avec le stick gauche, LB, A et X en surbrillance, et l'assignation des sticks](docs/fr/gamepad-view.png)
+
 ### Navigateurs
 
 Testé et fonctionne bien avec **Microsoft Edge**. Les commandes vocales ont besoin de

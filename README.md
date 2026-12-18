@@ -125,6 +125,11 @@ with the 🎮 button.
 
 The movement is smoothed and stays steady when the stick is held at full deflection.
 
+When a controller is connected, a live drawing of it appears on the left of the screen, next
+to the 3D model. The sticks and buttons light up as you move them.
+
+![On-screen gamepad view: controller drawing with the left stick, LB, A and X highlighted, and the stick assignments](docs/en/gamepad-view.png)
+
 ### Browser support
 
 Tested and working well with **Microsoft Edge**. Voice commands need the Web Speech
