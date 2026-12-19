@@ -2,7 +2,7 @@
 
 **English** | [Français](README.fr.md)
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.49.1.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.50.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Easy use**: portable app in one exe file, nothing to install. On launch, it offers to install what is missing automatically (Microsoft Edge, USB-SERIAL CH340 driver).
 
@@ -23,6 +23,7 @@ A small web based stroker app powered by [Ayva.js](https://github.com/ayvasoftwa
 - 🪟 `launcher.bat` installs dependencies, starts the server and opens the app in Edge on Windows.
 - ⬆️ The app checks for updates at startup. A button next to the Discord icon checks again, and the exe downloads and restarts on the new version by itself.
 - 🛠️ At startup, the exe checks that nothing is missing (Microsoft Edge, USB-SERIAL CH340 driver) and offers to download and install what is missing automatically.
+- 🎢 An "auto stroke" option under "stroke": the selected stroke window glides by itself between a low point and a high point, as a sine at its own BPM, with an adjustable shape (pointed to rounded).
 
 🐛 Found a bug? Open an issue on GitHub.
 
@@ -71,6 +72,21 @@ Two master sliders push one value to every axis at once:
 
 The stroke axis keeps the historical `max-amplitude` name, so previously saved values and
 scripts reading `parameters.maxAmplitude` keep working.
+
+#### Auto stroke
+
+Under the `stroke` row, an **auto stroke** checkbox makes the selected stroke window
+glide left and right without changing its length. The motion is a simple sine whose
+**auto BPM** is independent from the BPM range in the Parameters panel. Two barriers,
+**low point** and **high point** (instead of "max amplitude" on this row), bound the
+window travel: it slows down at the barrier, then goes back.
+
+The **shape** slider tunes the sine: to the left more **pointed** (more constant speed,
+sharper turn), in the centre the plain sine, to the right more **rounded** (the window
+slows down longer at the barriers). Everything is remembered. While "auto stroke" is on,
+the `stroke` handles are driven automatically (the slider is locked, the Master slider
+leaves stroke alone) and stroke voice commands are ignored; unchecked, manual stroke works
+as before.
 
 ### Free play
 
@@ -184,7 +200,7 @@ npm run lint
 
 ### Windows app (exe)
 
-`release/AyvaStrokerLite-v1.49.1.exe` is a single-file Windows launcher. It serves the bundled app
+`release/AyvaStrokerLite-v1.50.0.exe` is a single-file Windows launcher. It serves the bundled app
 on `127.0.0.1` and opens it in a Microsoft Edge app window. Double-click it: no terminal and
 no Node.js needed. It needs Microsoft Edge, the USB-SERIAL CH340 driver (to connect the SR6
 or OSR2 over USB) and .NET Framework 4.x. At startup, if Microsoft Edge or the CH340

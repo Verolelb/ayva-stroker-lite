@@ -11,7 +11,7 @@ import { mergeTooltips } from '../../lib/util.js';
 const storage = new Storage('slider-value');
 
 export default {
-  expose: ['set', 'get', 'getWindowBounds', 'setWindow', 'isDisabled'],
+  expose: ['set', 'get', 'getWindowBounds', 'setWindow', 'setVisual', 'isDisabled'],
 
   props: {
     options: {
@@ -61,6 +61,8 @@ export default {
         behaviour: 'drag-all tap',
       },
       slider: null,
+      // Set while an animation moves the slider: no save and no update event.
+      suppressEvents: false,
     };
   },
 
@@ -110,6 +112,10 @@ export default {
     },
 
     onUpdate (values) {
+      if (this.suppressEvents) {
+        return;
+      }
+
       if (values.length === 1) {
         this.value = this.cleanValue(values[0]);
       } else {
@@ -234,6 +240,24 @@ export default {
       }
 
       this.slider.set([Number(values[0]), Number(values[1])]);
+    },
+
+    /**
+     * Move the handles for an animation that drives this slider. The value is
+     * not saved and no update event is fired: the caller sends the value to
+     * the device itself.
+     */
+    setVisual (...values) {
+      if (!this.slider) {
+        return;
+      }
+
+      const list = values.length === 1 && Array.isArray(values[0]) ? values[0] : values;
+
+      this.value = list.length === 1 ? list[0] : list;
+      this.suppressEvents = true;
+      this.slider.set(list);
+      this.suppressEvents = false;
     },
   },
 };

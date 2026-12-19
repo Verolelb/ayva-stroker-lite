@@ -57,8 +57,11 @@
           </div>
           <ayva-slider
             :ref="(el) => registerGamepadSlider(axis, el)"
+            class="axis-slider"
+            :class="{ 'auto-driven': axis === 'stroke' && autoStroke.enabled }"
             :options="sliderOptions"
             :model-value="limitValues[axis]"
+            :disabled="axis === 'stroke' && autoStroke.enabled ? '' : null"
             :storage-key="`${axis}-limit`"
             @update="onUpdate(axis, $event)"
           />
@@ -78,6 +81,72 @@
             :storage-key="maxStorageKey(axis)"
             @update="onMaxUpdate(axis, $event)"
           />
+        </div>
+
+        <div
+          v-if="axis === 'stroke'"
+          class="auto-stroke"
+          :class="{ enabled: autoStroke.enabled }"
+        >
+          <div class="auto-head">
+            <div class="axis auto-label">
+              <span>{{ $t('auto.title') }}</span>
+              <span class="new-badge">{{ $t('auto.new') }}</span>
+            </div>
+            <div class="checkbox">
+              <ayva-checkbox
+                v-model="autoStroke.enabled"
+                storage-key="free-play-auto-stroke-enabled"
+                @change="onAutoToggle"
+              />
+            </div>
+            <div class="length-chip">
+              <span>{{ $t('auto.length') }} <b>{{ autoLengthPct }} %</b></span>
+              <span class="length-sub">{{ $t('auto.fromStroke') }}</span>
+            </div>
+            <div class="barriers">
+              <div class="barrier-head">
+                <span>{{ $t('auto.barriers') }}</span>
+                <span>{{ $t('auto.low') }} <b>{{ autoLowPct }} %</b> · {{ $t('auto.high') }} <b>{{ autoHighPct }} %</b></span>
+              </div>
+              <ayva-slider
+                :ref="(el) => setAutoSlider('barrier', el)"
+                :options="barrierOptions"
+                :merge-tooltips="false"
+                storage-key="free-play-auto-stroke-barriers"
+                @update="onBarrierUpdate"
+              />
+            </div>
+          </div>
+          <div class="auto-line">
+            <div class="axis">{{ $t('auto.bpm') }}</div>
+            <div class="auto-line-content">
+              <ayva-slider
+                :ref="(el) => setAutoSlider('bpm', el)"
+                class="auto-slider"
+                :options="autoBpmOptions"
+                storage-key="free-play-auto-stroke-bpm"
+                @update="onAutoBpmUpdate"
+              />
+              <span class="auto-note">{{ autoCycleNote }}</span>
+            </div>
+          </div>
+          <div class="auto-line">
+            <div class="axis">{{ $t('auto.shape') }}</div>
+            <div class="auto-line-content">
+              <span class="shape-end">{{ $t('auto.pointed') }}</span>
+              <ayva-slider
+                :ref="(el) => setAutoSlider('shape', el)"
+                class="auto-slider"
+                :options="shapeOptions"
+                storage-key="free-play-auto-stroke-shape"
+                @update="onShapeUpdate"
+              />
+              <span class="shape-end">{{ $t('auto.rounded') }}</span>
+              <span class="auto-note shape-name">{{ autoShapeName }}</span>
+            </div>
+          </div>
+          <div class="auto-hint">{{ autoHint }}</div>
         </div>
       </template>
 
@@ -128,7 +197,7 @@ import AyvaConnected from './AyvaConnected.vue';
 import AyvaSettings from './AyvaSettings.vue';
 import AyvaModal from './AyvaModal.vue';
 import AyvaVoiceHelp from './AyvaVoiceHelp.vue';
-import { makeCollapsible, clamp } from '../lib/util.js';
+import { makeCollapsible, clamp, formatter } from '../lib/util.js';
 import Storage from '../lib/ayva-storage.js';
 import VoiceControl from '../lib/voice-control.js';
 import { LANGUAGES } from '../lib/voice-commands.js';
@@ -217,6 +286,65 @@ const formatBpm = (range) => {
 // Kept out of Vue's data so the native SpeechRecognition object is never proxied.
 let voiceControl = null;
 
+/*
+ * Auto stroke
+ *
+ * The stroke window keeps the length selected on the "stroke" slider and
+ * glides between two barriers (low point, high point), shaped as a wave at
+ * its own BPM. Not linked to voice commands: while it is on, stroke voice
+ * commands are ignored and the stroke slider is locked.
+ */
+const AUTO_MIN_STEP = 0.01;
+const AUTO_BPM_MIN = 10;
+const AUTO_BPM_MAX = 120;
+
+// Kept out of Vue's data: updated every frame, nothing renders from it.
+const autoAnim = {
+  running: false,
+  rafId: null,
+  timer: null,
+  lastTime: 0,
+  phase: 0,
+  center: 0.5,
+};
+
+// The stroke slider currently registered, driven directly by the animation.
+let strokeSliderRef = null;
+// Auto stroke sliders (barriers, own BPM, shape), set through function refs.
+const autoSliders = { barrier: null, bpm: null, shape: null };
+
+function storedNumber (key, fallback) {
+  const raw = sliderStorage.load(key);
+
+  if (raw === null || raw === undefined || raw === '') {
+    return fallback;
+  }
+
+  const value = Number(Array.isArray(raw) ? raw[0] : raw);
+
+  return Number.isFinite(value) ? value : fallback;
+}
+
+/**
+ * Normalized wave, from 0 to 1, for a phase in cycles.
+ * shape 50 = simple sine, 0 = pointed (triangle), 100 = rounded (smoothstep).
+ */
+function autoWave (phase, shape) {
+  const fraction = ((phase % 1) + 1) % 1;
+  const sine = (1 - Math.cos(fraction * Math.PI * 2)) / 2;
+  const amount = clamp((Number(shape) - 50) / 50, -1, 1);
+
+  if (amount < 0) {
+    const triangle = 1 - Math.abs(fraction * 2 - 1);
+
+    return sine + (triangle - sine) * -amount;
+  }
+
+  const smooth = sine * sine * (3 - 2 * sine);
+
+  return sine + (smooth - sine) * amount;
+}
+
 export default {
   components: {
     AyvaSlider,
@@ -292,6 +420,41 @@ export default {
       voiceSteps: loadSteps(),
       // Last recognition problem, shown in the Voice commands window only.
       voiceError: '',
+
+      // Auto stroke: window length, barriers, own BPM and wave shape.
+      autoStroke: {
+        enabled: false,
+        len: 0.6,
+        low: 0.1,
+        high: 0.9,
+        bpm: 30,
+        shape: 50,
+      },
+      autoReady: false,
+      barrierOptions: {
+        start: [0.1, 0.9],
+        step: 0.01,
+        margin: 0.05,
+        connect: true,
+        behaviour: 'drag-all tap',
+        tooltips: false,
+        range: { min: 0, max: 1 },
+        format: formatter(2),
+      },
+      autoBpmOptions: {
+        start: [30],
+        step: 1,
+        connect: true,
+        range: { min: 10, max: 120 },
+        format: formatter(0, ' BPM'),
+      },
+      shapeOptions: {
+        start: [50],
+        step: 1,
+        connect: true,
+        range: { min: 0, max: 100 },
+        format: formatter(0),
+      },
     };
   },
 
@@ -320,6 +483,50 @@ export default {
           this.allMaxEnabled[axis] = checked;
         });
       },
+    },
+
+    autoLengthPct () {
+      return Math.round(this.autoStroke.len * 100);
+    },
+
+    autoLowPct () {
+      return Math.round(this.autoStroke.low * 100);
+    },
+
+    autoHighPct () {
+      return Math.round(this.autoStroke.high * 100);
+    },
+
+    autoCycleNote () {
+      const seconds = (60 / this.autoStroke.bpm).toFixed(1).replace('.', ',');
+
+      return this.$t('auto.cycle', { seconds });
+    },
+
+    autoShapeName () {
+      if (this.autoStroke.shape <= 35) {
+        return this.$t('auto.pointed');
+      }
+
+      if (this.autoStroke.shape >= 65) {
+        return this.$t('auto.rounded');
+      }
+
+      return this.$t('auto.sine');
+    },
+
+    autoHint () {
+      if (!this.autoStroke.enabled) {
+        return this.$t('auto.hintOff');
+      }
+
+      const gap = this.autoStroke.high - this.autoStroke.low;
+
+      if (gap - this.autoStroke.len <= 0.001) {
+        return this.$t('auto.hintFlat');
+      }
+
+      return this.$t('auto.hintOn');
     },
 
     voiceSupported () {
@@ -369,6 +576,7 @@ export default {
     this.restoring = false;
 
     this.initVoice();
+    this.initAutoStroke();
   },
 
   beforeUnmount () {
@@ -376,6 +584,9 @@ export default {
       voiceControl.stop();
       voiceControl = null;
     }
+
+    this.stopAutoLoop();
+    strokeSliderRef = null;
 
     AXES.forEach((axis) => unregisterGamepadTarget(axis));
 
@@ -385,8 +596,16 @@ export default {
   methods: {
     registerGamepadSlider (target, slider) {
       if (slider) {
+        if (target === 'stroke') {
+          strokeSliderRef = slider;
+        }
+
         registerGamepadTarget(target, slider);
       } else {
+        if (target === 'stroke') {
+          strokeSliderRef = null;
+        }
+
         unregisterGamepadTarget(target);
       }
     },
@@ -428,6 +647,11 @@ export default {
     },
 
     onUpdate (axis, values) {
+      // The animation drives the stroke window while auto stroke is on.
+      if (axis === 'stroke' && this.autoStroke.enabled) {
+        return;
+      }
+
       const [min, max] = values;
 
       // Keep the values in sync so a later "ALL" drag can move these handles.
@@ -450,8 +674,9 @@ export default {
       const [min, max] = values.map((value) => Number(value));
 
       this.axes.forEach((axis) => {
-        // Unchecked axes keep their own limits.
-        if (!this.allLimitsEnabled[axis]) {
+        // Unchecked axes keep their own limits. Auto stroke owns the stroke
+        // window while it is on: the master slider leaves it alone.
+        if (!this.allLimitsEnabled[axis] || (axis === 'stroke' && this.autoStroke.enabled)) {
           return;
         }
 
@@ -487,6 +712,284 @@ export default {
         name: axis,
         limits,
       });
+    },
+
+    /* ---------------------------------------------------------------------
+     * Auto stroke
+     * ------------------------------------------------------------------- */
+
+    setAutoSlider (name, slider) {
+      autoSliders[name] = slider;
+    },
+
+    initAutoStroke () {
+      const current = this.currentLimits('stroke');
+      const span = Math.abs(current[1] - current[0]);
+      const storedLen = storedNumber('free-play-auto-stroke-length', null);
+      const len = clamp(storedLen !== null && storedLen > 0 ? storedLen : span, AUTO_MIN_STEP, 1);
+
+      const storedBarriers = sliderStorage.load('free-play-auto-stroke-barriers');
+      let low = 0.1;
+      let high = 0.9;
+
+      if (Array.isArray(storedBarriers) && storedBarriers.length === 2) {
+        const a = Number(storedBarriers[0]);
+        const b = Number(storedBarriers[1]);
+
+        if (Number.isFinite(a) && Number.isFinite(b)) {
+          low = clamp(Math.min(a, b), 0, 1);
+          high = clamp(Math.max(a, b), 0, 1);
+        }
+      }
+
+      const enabled = this.autoStroke.enabled;
+
+      // When auto stroke starts enabled, the window must fit between the barriers.
+      if (enabled && high - low < len) {
+        low = clamp(low, 0, 1 - len);
+        high = low + len;
+      }
+
+      const bpm = clamp(Math.round(storedNumber('free-play-auto-stroke-bpm', 30)), AUTO_BPM_MIN, AUTO_BPM_MAX);
+      const shape = clamp(Math.round(storedNumber('free-play-auto-stroke-shape', 50)), 0, 100);
+
+      this.autoStroke.len = len;
+      this.autoStroke.low = low;
+      this.autoStroke.high = high;
+      this.autoStroke.bpm = bpm;
+      this.autoStroke.shape = shape;
+
+      this.autoReady = true;
+
+      if (autoSliders.barrier) {
+        autoSliders.barrier.set(low, high);
+      }
+      if (autoSliders.bpm) {
+        autoSliders.bpm.set(bpm);
+      }
+      if (autoSliders.shape) {
+        autoSliders.shape.set(shape);
+      }
+
+      if (enabled) {
+        this.enableAutoStroke();
+      }
+    },
+
+    onAutoToggle (checked) {
+      if (!this.autoReady) {
+        return;
+      }
+
+      if (checked) {
+        this.enableAutoStroke();
+      } else {
+        this.disableAutoStroke();
+      }
+    },
+
+    enableAutoStroke () {
+      const current = this.currentLimits('stroke');
+      const { low, high } = this.autoStroke;
+      const gap = high - low;
+      const span = Math.abs(Number(current[1]) - Number(current[0]));
+      const len = Math.round(clamp(Math.min(span, gap), AUTO_MIN_STEP, 1) * 1000) / 1000;
+
+      this.autoStroke.len = len;
+      sliderStorage.save('free-play-auto-stroke-length', len);
+
+      const cMin = low + len / 2;
+      const cMax = Math.max(cMin, high - len / 2);
+      const center = clamp((Number(current[0]) + Number(current[1])) / 2, cMin, cMax);
+
+      autoAnim.center = center;
+      autoAnim.lastTime = 0;
+      this.syncAutoPhase(center);
+      this.startAutoLoop();
+      this.renderAutoStroke();
+    },
+
+    disableAutoStroke () {
+      this.stopAutoLoop();
+
+      const { len, low, high } = this.autoStroke;
+      const cMin = low + len / 2;
+      const cMax = Math.max(cMin, high - len / 2);
+      const center = clamp(autoAnim.center, cMin, cMax);
+      const lo = clamp(center - len / 2, 0, 1);
+      const hi = clamp(center + len / 2, 0, 1);
+
+      if (strokeSliderRef) {
+        strokeSliderRef.setWindow([lo, hi]);
+      } else {
+        this.limitValues.stroke = [lo, hi];
+        this.updateLimit('stroke', lo, hi);
+      }
+    },
+
+    /** Phase that puts the window centre at `center` (so enabling does not jump). */
+    syncAutoPhase (center) {
+      const { len, low, high } = this.autoStroke;
+      const cMin = low + len / 2;
+      const cMax = Math.max(cMin, high - len / 2);
+      const travel = cMax - cMin;
+
+      if (travel <= 1e-6) {
+        autoAnim.phase = 0;
+        return;
+      }
+
+      const u = clamp(1 - 2 * (center - cMin) / travel, -1, 1);
+
+      autoAnim.phase = Math.acos(u) / (2 * Math.PI);
+    },
+
+    renderAutoStroke () {
+      const { len, low, high, shape } = this.autoStroke;
+      const cMin = low + len / 2;
+      const cMax = Math.max(cMin, high - len / 2);
+      const travel = cMax - cMin;
+      const center = travel <= 1e-6
+        ? (cMin + cMax) / 2
+        : cMin + travel * autoWave(autoAnim.phase, shape);
+      const lo = clamp(center - len / 2, 0, 1);
+      const hi = clamp(center + len / 2, 0, 1);
+
+      autoAnim.center = center;
+
+      if (strokeSliderRef) {
+        strokeSliderRef.setVisual([lo, hi]);
+      }
+
+      this.updateLimit('stroke', lo, hi);
+    },
+
+    startAutoLoop () {
+      if (autoAnim.running) {
+        return;
+      }
+
+      autoAnim.running = true;
+      autoAnim.lastTime = 0;
+
+      const tick = (now) => {
+        if (!autoAnim.running) {
+          return;
+        }
+
+        autoAnim.rafId = requestAnimationFrame(tick);
+        this.autoStep(now);
+      };
+
+      autoAnim.rafId = requestAnimationFrame(tick);
+
+      // Hidden pages stop requestAnimationFrame and throttle timers: keep
+      // stepping so the stroke window still moves while another app is in front.
+      if (autoAnim.timer === null) {
+        autoAnim.timer = setInterval(() => {
+          if (document.hidden) {
+            this.autoStep(performance.now());
+          }
+        }, 50);
+      }
+    },
+
+    stopAutoLoop () {
+      autoAnim.running = false;
+
+      if (autoAnim.rafId !== null) {
+        cancelAnimationFrame(autoAnim.rafId);
+        autoAnim.rafId = null;
+      }
+
+      if (autoAnim.timer !== null) {
+        clearInterval(autoAnim.timer);
+        autoAnim.timer = null;
+      }
+    },
+
+    autoStep (now) {
+      const last = autoAnim.lastTime;
+
+      autoAnim.lastTime = now;
+
+      if (!last) {
+        return;
+      }
+
+      const dt = clamp((now - last) / 1000, 0, 5);
+
+      autoAnim.phase += (dt * this.autoStroke.bpm) / 60;
+      this.renderAutoStroke();
+    },
+
+    onAutoBpmUpdate (value) {
+      if (!this.autoReady) {
+        return;
+      }
+
+      const bpm = Number(Array.isArray(value) ? value[0] : value);
+
+      if (Number.isFinite(bpm)) {
+        this.autoStroke.bpm = clamp(Math.round(bpm), AUTO_BPM_MIN, AUTO_BPM_MAX);
+      }
+    },
+
+    onShapeUpdate (value) {
+      if (!this.autoReady) {
+        return;
+      }
+
+      const shape = Number(Array.isArray(value) ? value[0] : value);
+
+      if (Number.isFinite(shape)) {
+        this.autoStroke.shape = clamp(Math.round(shape), 0, 100);
+      }
+    },
+
+    onBarrierUpdate (values) {
+      if (!this.autoReady || !Array.isArray(values) || values.length !== 2) {
+        return;
+      }
+
+      const len = this.autoStroke.len;
+      const prevLow = this.autoStroke.low;
+      const prevHigh = this.autoStroke.high;
+      let low = clamp(Number(values[0]), 0, 1);
+      let high = clamp(Number(values[1]), 0, 1);
+
+      if (!Number.isFinite(low) || !Number.isFinite(high)) {
+        return;
+      }
+
+      if (low > high) {
+        [low, high] = [high, low];
+      }
+
+      // While auto stroke is on, the barriers must keep room for the window.
+      if (this.autoStroke.enabled && high - low < len - 1e-9) {
+        const lowMoved = Math.abs(low - prevLow) > Math.abs(high - prevHigh);
+
+        if (lowMoved) {
+          low = clamp(low, 0, high - len);
+        } else {
+          high = clamp(high, low + len, 1);
+        }
+
+        if (high - low < len - 1e-9) {
+          low = clamp(prevLow, 0, 1 - len);
+          high = low + len;
+        }
+
+        if (autoSliders.barrier) {
+          autoSliders.barrier.set(low, high);
+        }
+
+        return;
+      }
+
+      this.autoStroke.low = low;
+      this.autoStroke.high = high;
     },
 
     toggleConnection () {
@@ -616,6 +1119,13 @@ export default {
       }
 
       const axis = command.id.startsWith('twist') ? 'twist' : 'stroke';
+
+      // Auto stroke drives the stroke window by itself: voice commands must
+      // not fight it, and the feature is not linked to voice commands.
+      if (axis === 'stroke' && this.autoStroke.enabled) {
+        return this.$t('voice.autoStrokeLocked');
+      }
+
       const limits = this.currentLimits(axis);
       let next;
 
@@ -679,6 +1189,133 @@ export default {
 
 .all-limits {
   border-top: 1px solid var(--widget-color);
+}
+
+/* Auto stroke block, under the stroke row. */
+.auto-stroke {
+  --auto-gold: #d9a441;
+  margin: 2px 10px 6px 4px;
+  padding: 6px 8px 7px 6px;
+  background: rgba(103, 132, 187, 0.08);
+  border: 1px solid rgba(103, 132, 187, 0.38);
+  border-left: 3px solid var(--ayva-blue);
+  border-radius: 4px;
+}
+
+.auto-head {
+  display: grid;
+  grid-template-columns: 76px 20px 162px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: center;
+}
+
+.auto-label {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.auto-label .new-badge {
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ayva-blue);
+}
+
+.auto-head .checkbox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.length-chip {
+  font-size: 11px;
+  color: var(--ayva-text-color-light-gray);
+  white-space: nowrap;
+}
+
+.length-chip b {
+  color: var(--ayva-text-color-off-white);
+  font-weight: 600;
+}
+
+.length-sub {
+  display: block;
+  font-size: 9px;
+  opacity: 0.75;
+}
+
+.barrier-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10px;
+  color: var(--ayva-text-color-light-gray);
+  white-space: nowrap;
+}
+
+.barrier-head b {
+  color: var(--auto-gold);
+  font-weight: 600;
+}
+
+.barriers :deep(.noUi-connect),
+.barriers :deep(.noUi-handle) {
+  background: var(--auto-gold);
+}
+
+.auto-line {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: center;
+  padding-top: 16px;
+}
+
+.auto-line-content {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.auto-line-content .auto-slider {
+  flex: 1 1 auto;
+  min-width: 60px;
+}
+
+.auto-note {
+  font-size: 10px;
+  color: #9a9a9a;
+  white-space: nowrap;
+}
+
+.shape-end {
+  font-size: 10px;
+  color: var(--ayva-text-color-light-gray);
+  white-space: nowrap;
+}
+
+.shape-name {
+  min-width: 58px;
+  text-align: right;
+  color: var(--ayva-blue);
+}
+
+.auto-hint {
+  padding-top: 6px;
+  font-size: 10px;
+  color: #9a9a9a;
+}
+
+/* While auto stroke is on, its handles are driven by the animation. */
+.limit.stroke .axis-slider.auto-driven {
+  pointer-events: none;
+}
+
+.limit.stroke .axis-slider.auto-driven[disabled] {
+  opacity: 1;
 }
 
 .settings.icon {

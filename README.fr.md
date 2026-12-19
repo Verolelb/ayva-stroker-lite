@@ -2,7 +2,7 @@
 
 [English](README.md) | **Français**
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.49.1.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.50.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Utilisation facile** : application portable en un seul fichier exe, rien à installer. Au lancement, elle propose d'installer automatiquement ce qui manque (Microsoft Edge, pilote USB-SERIAL CH340).
 
@@ -23,6 +23,7 @@ Une petite application de stroker web propulsée par [Ayva.js](https://github.co
 - 🪟 `launcher.bat` installe les dépendances, démarre le serveur et ouvre l'app dans Edge sous Windows.
 - ⬆️ L'application vérifie les mises à jour au démarrage. Un bouton à côté de l'icône Discord permet de revérifier, et l'exe télécharge et redémarre tout seul sur la nouvelle version.
 - 🛠️ Au démarrage, l'exe vérifie qu'il ne manque rien (Microsoft Edge, pilote USB-SERIAL CH340) et propose de télécharger et d'installer automatiquement ce qui manque.
+- 🎢 Une option « course auto » sous « course » : la fenêtre de course sélectionnée glisse d'elle-même entre un point bas et un point haut, en sinusoïde à son propre BPM, avec une forme réglable (pointue à arrondie).
 
 🐛 Un bug ? Ouvre une issue sur GitHub.
 
@@ -71,6 +72,21 @@ Deux sliders master envoient une même valeur à tous les axes à la fois :
 
 L'axe course garde le nom historique `max-amplitude`, pour que les valeurs enregistrées et
 les scripts lisant `parameters.maxAmplitude` continuent de marcher.
+
+#### Course auto
+
+Sous la ligne `course`, une case **course auto** fait glisser la fenêtre de course
+sélectionnée de gauche à droite, sans changer sa longueur. Le mouvement est une
+sinusoïde simple dont le **BPM auto** est indépendant de la plage BPM des Paramètres.
+Deux barrières, **point bas** et **point haut** (à la place d'« amplitude max » sur cette
+ligne), limitent la course de la fenêtre : elle ralentit au contact puis repart.
+
+Le curseur **forme** règle la sinusoïde : à gauche plus **pointue** (vitesse plus
+constante, demi-tour plus net), au centre la sinusoïde simple, à droite plus **arrondie**
+(la fenêtre ralentit plus longtemps au contact des barrières). Tout est mémorisé. Quand
+« course auto » est cochée, les poignées de `course` sont pilotées automatiquement (le
+slider est verrouillé, le slider Master laisse la course tranquille) et les commandes
+vocales de course sont ignorées ; décochée, la course manuelle fonctionne comme avant.
 
 ### Jeu libre
 
@@ -192,7 +208,7 @@ npm run lint
 
 ### Application Windows (exe)
 
-`release/AyvaStrokerLite-v1.49.1.exe` est un lanceur Windows en un seul fichier. Il sert l'application
+`release/AyvaStrokerLite-v1.50.0.exe` est un lanceur Windows en un seul fichier. Il sert l'application
 intégrée sur `127.0.0.1` et l'ouvre dans une fenêtre d'application Microsoft Edge.
 Double-clique dessus : pas de terminal ni de Node.js. Il faut Microsoft Edge, le pilote
 USB-SERIAL CH340 (pour brancher la SR6 ou l'OSR2 en USB) et .NET Framework 4.x.
