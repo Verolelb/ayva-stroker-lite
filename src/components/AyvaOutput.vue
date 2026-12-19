@@ -561,6 +561,21 @@ export default {
     },
   },
 
+  watch: {
+    // Stop pauses the wave where it is; Play resumes from the same point.
+    mode (mode) {
+      if (!this.autoReady || !this.autoStroke.enabled) {
+        return;
+      }
+
+      if (mode === 'Stopped') {
+        this.stopAutoLoop();
+      } else {
+        this.startAutoLoop();
+      }
+    },
+  },
+
   mounted () {
     makeCollapsible(this.$el);
 
@@ -805,8 +820,14 @@ export default {
       autoAnim.center = center;
       autoAnim.lastTime = 0;
       this.syncAutoPhase(center);
-      this.startAutoLoop();
       this.renderAutoStroke();
+
+      // The wave waits while stopped and starts on Play.
+      if (this.mode === 'Stopped') {
+        this.stopAutoLoop();
+      } else {
+        this.startAutoLoop();
+      }
     },
 
     disableAutoStroke () {
@@ -944,6 +965,11 @@ export default {
 
       if (Number.isFinite(shape)) {
         this.autoStroke.shape = clamp(Math.round(shape), 0, 100);
+
+        // While paused, show the new shape right away.
+        if (this.autoStroke.enabled && !autoAnim.running) {
+          this.renderAutoStroke();
+        }
       }
     },
 
