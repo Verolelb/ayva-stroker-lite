@@ -4,6 +4,8 @@
 
 [![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.49.1.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
+💡 **Installation facile** : un seul fichier exe, rien d'autre à installer. Au lancement, il propose d'installer automatiquement ce qui manque (Microsoft Edge, pilote USB-SERIAL CH340).
+
 ![Vue manette à l'écran : dessin de la manette avec le stick gauche, LB, A et X en surbrillance, à côté du modèle 3D](docs/fr/gamepad-view.png)
 
 Une petite application de stroker web propulsée par [Ayva.js](https://github.com/ayvasoftware/ayvajs) et Vue 3.
