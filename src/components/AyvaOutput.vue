@@ -295,7 +295,7 @@ let voiceControl = null;
  * commands are ignored and the stroke slider is locked.
  */
 const AUTO_MIN_STEP = 0.01;
-const AUTO_BPM_MIN = 10;
+const AUTO_BPM_MIN = 1;
 const AUTO_BPM_MAX = 120;
 
 // Kept out of Vue's data: updated every frame, nothing renders from it.
@@ -445,7 +445,7 @@ export default {
         start: [30],
         step: 1,
         connect: true,
-        range: { min: 10, max: 120 },
+        range: { min: 1, max: 120 },
         format: formatter(0, ' BPM'),
       },
       shapeOptions: {
