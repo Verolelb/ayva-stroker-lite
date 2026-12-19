@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
@@ -22,7 +23,7 @@ namespace AyvaStrokerLite
         const string ResourceName = "Ayva.dist.zip";
         // Change this string every time the bundled app changes, so the old
         // extracted copy is replaced on the next launch.
-        const string BuildStamp = "1.48.0-updater";
+        const string BuildStamp = "1.49.0-setup";
 
         // Set in Main: closes Edge, stops the server and starts the downloaded exe.
         public static Action<string> RestartForUpdate;
@@ -75,6 +76,8 @@ namespace AyvaStrokerLite
                         return 0;
                     }
 
+                    RunSetupPrompt(baseDir);
+
                     ExtractApp(baseDir, webRoot);
 
                     int port = PickPort(17381);
@@ -122,7 +125,7 @@ namespace AyvaStrokerLite
                     {
                         // No Edge: keep the server alive until the user closes this message.
                         MessageBox.Show(
-                            "Microsoft Edge n'a pas ete trouve. Installez Edge pour lancer Ayva Stroker Lite.",
+                            "Microsoft Edge n'a pas été trouvé.\n\nInstallez Microsoft Edge depuis https://www.microsoft.com/edge puis relancez Ayva Stroker Lite.",
                             "Ayva Stroker Lite",
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Error);
@@ -164,7 +167,7 @@ namespace AyvaStrokerLite
             {
                 if (res == null)
                 {
-                    throw new Exception("L'application embarquee est introuvable.");
+                    throw new Exception("L'application embarquée est introuvable.");
                 }
                 using (FileStream fs = File.Create(zipPath))
                 {
@@ -197,6 +200,31 @@ namespace AyvaStrokerLite
             }
         }
 
+        // Shows the missing-elements prompt at startup. Silent and fast when
+        // everything is already installed or when the user asked to skip it.
+        static void RunSetupPrompt(string baseDir)
+        {
+            try
+            {
+                string skipFile = Path.Combine(baseDir, "setup-skip.txt");
+                List<Prerequisite> missing = SetupCheck.FindMissing();
+                if (missing.Count == 0)
+                {
+                    if (File.Exists(skipFile)) File.Delete(skipFile);
+                    return;
+                }
+                if (File.Exists(skipFile)) return;
+                Directory.CreateDirectory(baseDir);
+                using (SetupForm form = new SetupForm(missing, skipFile))
+                {
+                    form.ShowDialog();
+                }
+            }
+            catch
+            {
+            }
+        }
+
         static Process LaunchEdge(string url, string profileDir)
         {
             string edge = FindEdge();
@@ -224,7 +252,7 @@ namespace AyvaStrokerLite
             return Process.Start(info);
         }
 
-        static string FindEdge()
+        internal static string FindEdge()
         {
             string[] candidates = new string[] {
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Microsoft\\Edge\\Application\\msedge.exe"),
@@ -263,6 +291,501 @@ namespace AyvaStrokerLite
             }
 
             return null;
+        }
+    }
+
+    // Checks the programs and files the app needs on Windows (Edge, CH340
+    // serial driver) and offers to download and install what is missing.
+    sealed class Prerequisite
+    {
+        public readonly string Id;
+        public readonly string Title;
+        public readonly string Detail;
+
+        public Prerequisite(string id, string title, string detail)
+        {
+            Id = id;
+            Title = title;
+            Detail = detail;
+        }
+    }
+
+    sealed class InstallResult
+    {
+        public readonly bool Ok;
+        public readonly string Message;
+
+        public InstallResult(bool ok, string message)
+        {
+            Ok = ok;
+            Message = message;
+        }
+    }
+
+    static class SetupCheck
+    {
+        public const string EdgeId = "edge";
+        public const string DriverId = "driver";
+        const string DriverZipUrl = "https://wch-ic.com/download/file?id=5";
+        const string EdgePageUrl = "https://www.microsoft.com/edge/download";
+
+        public static List<Prerequisite> FindMissing()
+        {
+            List<Prerequisite> list = new List<Prerequisite>();
+            if (Program.FindEdge() == null)
+            {
+                list.Add(new Prerequisite(
+                    EdgeId,
+                    "Microsoft Edge",
+                    "Le navigateur qui affiche l'application (téléchargement automatique)."));
+            }
+            if (!IsDriverInstalled())
+            {
+                list.Add(new Prerequisite(
+                    DriverId,
+                    "Pilote USB-SERIAL CH340",
+                    "Le pilote de l'appareil SR6 / OSR2 branché en USB (environ 0,7 Mo)."));
+            }
+            return list;
+        }
+
+        public static bool IsDriverInstalled()
+        {
+            string[] services = new string[] { "CH341SER_A64", "CH341SER_X64", "CH341SER", "CH341" };
+            foreach (string service in services)
+            {
+                try
+                {
+                    using (RegistryKey key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\" + service))
+                    {
+                        if (key != null) return true;
+                    }
+                }
+                catch
+                {
+                }
+            }
+
+            try
+            {
+                string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+                string repository = Path.Combine(windows, @"System32\DriverStore\FileRepository");
+                if (Directory.Exists(repository))
+                {
+                    string[] matches = Directory.GetDirectories(repository, "ch341ser.inf_*");
+                    if (matches.Length > 0) return true;
+                }
+            }
+            catch
+            {
+            }
+
+            try
+            {
+                using (RegistryKey classKey = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\{4d36e978-e325-11ce-bfc1-08002be10318}"))
+                {
+                    if (classKey != null)
+                    {
+                        foreach (string name in classKey.GetSubKeyNames())
+                        {
+                            if (name.Length == 0 || !char.IsDigit(name[0])) continue;
+                            try
+                            {
+                                using (RegistryKey subKey = classKey.OpenSubKey(name))
+                                {
+                                    if (subKey == null) continue;
+                                    string description = Convert.ToString(subKey.GetValue("DriverDesc", ""));
+                                    string provider = Convert.ToString(subKey.GetValue("ProviderName", ""));
+                                    if (description.IndexOf("CH340", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                        description.IndexOf("CH341", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                        provider.IndexOf("wch", StringComparison.OrdinalIgnoreCase) >= 0)
+                                    {
+                                        return true;
+                                    }
+                                }
+                            }
+                            catch
+                            {
+                            }
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+            return false;
+        }
+
+        public static InstallResult Install(string id, Action<string> status)
+        {
+            if (id == EdgeId) return InstallEdge(status);
+            if (id == DriverId) return InstallDriver(status);
+            return new InstallResult(false, "Élément inconnu.");
+        }
+
+        static InstallResult InstallEdge(Action<string> status)
+        {
+            status("Installation de Microsoft Edge en cours...");
+            string winget = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                @"Microsoft\WindowsApps\winget.exe");
+            if (File.Exists(winget))
+            {
+                string folder = Path.Combine(Path.GetTempPath(), "ayva-setup");
+                Directory.CreateDirectory(folder);
+                string script = Path.Combine(folder, "install-edge.cmd");
+                string log = Path.Combine(folder, "install-edge.log");
+                File.WriteAllText(script,
+                    "@echo off\r\n" +
+                    "\"" + winget + "\" install --id Microsoft.Edge -e --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity > \"" + log + "\" 2>&1\r\n" +
+                    "exit /b %ERRORLEVEL%\r\n",
+                    Encoding.Default);
+                int code = RunElevated("cmd.exe", "/c \"\"" + script + "\"\"", ProcessWindowStyle.Hidden);
+                if (Program.FindEdge() != null)
+                {
+                    return new InstallResult(true, "Microsoft Edge est installé.");
+                }
+                if (code == 1223)
+                {
+                    return new InstallResult(false, "Installation de Microsoft Edge annulée (autorisation administrateur refusée).");
+                }
+            }
+
+            try
+            {
+                ProcessStartInfo info = new ProcessStartInfo(EdgePageUrl);
+                info.UseShellExecute = true;
+                Process.Start(info);
+            }
+            catch
+            {
+            }
+            return new InstallResult(false, "Microsoft Edge n'a pas pu être installé automatiquement. Installez-le depuis la page qui s'ouvre, puis relancez Ayva Stroker Lite.");
+        }
+
+        public static string DownloadDriverInf(Action<string> status)
+        {
+            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+            string folder = Path.Combine(Path.GetTempPath(), "ayva-setup");
+            Directory.CreateDirectory(folder);
+            string zip = Path.Combine(folder, "CH341SER.zip");
+            string extract = Path.Combine(folder, "CH341SER");
+            if (Directory.Exists(extract)) Directory.Delete(extract, true);
+            if (File.Exists(zip)) File.Delete(zip);
+
+            if (status != null) status("Téléchargement du pilote CH340...");
+            HttpWebRequest request = (HttpWebRequest)WebRequest.Create(DriverZipUrl);
+            request.UserAgent = "AyvaStrokerLite";
+            request.Timeout = 20000;
+            request.ReadWriteTimeout = 30000;
+            using (WebResponse response = request.GetResponse())
+            using (Stream input = response.GetResponseStream())
+            using (FileStream output = File.Create(zip))
+            {
+                byte[] buffer = new byte[32768];
+                int read;
+                while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    output.Write(buffer, 0, read);
+                }
+            }
+
+            FileInfo info = new FileInfo(zip);
+            if (info.Length < 100000)
+            {
+                throw new Exception("Fichier du pilote incomplet.");
+            }
+            ZipFile.ExtractToDirectory(zip, extract);
+            string[] infs = Directory.GetFiles(extract, "CH341SER.INF", SearchOption.AllDirectories);
+            if (infs.Length == 0)
+            {
+                throw new Exception("Pilote introuvable dans l'archive.");
+            }
+            return infs[0];
+        }
+
+        static InstallResult InstallDriver(Action<string> status)
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "ayva-setup");
+            string inf;
+            try
+            {
+                inf = DownloadDriverInf(status);
+            }
+            catch
+            {
+                return new InstallResult(false, "Le pilote CH340 n'a pas pu être téléchargé. Vérifiez la connexion Internet puis réessayez.");
+            }
+
+            status("Installation du pilote USB-SERIAL CH340 (autorisation administrateur demandée)...");
+            string pnputil = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.System), "pnputil.exe");
+            int code = RunElevated(pnputil, "/add-driver \"" + inf + "\" /install", ProcessWindowStyle.Hidden);
+            try { Directory.Delete(folder, true); } catch { }
+            if (code == 1223)
+            {
+                return new InstallResult(false, "Installation du pilote annulée (autorisation administrateur refusée).");
+            }
+            if (IsDriverInstalled())
+            {
+                return new InstallResult(true, "Le pilote USB-SERIAL CH340 est installé.");
+            }
+            return new InstallResult(false, "Le pilote USB-SERIAL CH340 n'a pas pu être installé (code " + code + "). Branchez l'appareil puis réessayez.");
+        }
+
+        static int RunElevated(string fileName, string arguments, ProcessWindowStyle windowStyle)
+        {
+            try
+            {
+                ProcessStartInfo info = new ProcessStartInfo();
+                info.FileName = fileName;
+                info.Arguments = arguments;
+                info.UseShellExecute = true;
+                info.Verb = "runas";
+                info.WindowStyle = windowStyle;
+                using (Process process = Process.Start(info))
+                {
+                    if (process == null) return -1;
+                    process.WaitForExit();
+                    return process.ExitCode;
+                }
+            }
+            catch (System.ComponentModel.Win32Exception ex)
+            {
+                return ex.NativeErrorCode == 1223 ? 1223 : ex.NativeErrorCode;
+            }
+            catch
+            {
+                return -1;
+            }
+        }
+    }
+
+    sealed class SetupForm : Form
+    {
+        readonly string skipFile;
+        readonly List<CheckBox> itemBoxes = new List<CheckBox>();
+        readonly List<string> selectedIds = new List<string>();
+        readonly Label statusLabel;
+        readonly ProgressBar progressBar;
+        readonly Button installButton;
+        readonly Button laterButton;
+        readonly CheckBox dontAskBox;
+        bool installing;
+        bool finished;
+
+        public SetupForm(List<Prerequisite> items, string skipFile)
+        {
+            this.skipFile = skipFile;
+
+            Text = "Ayva Stroker Lite";
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); }
+            catch { }
+            Font = new Font("Segoe UI", 9.5f);
+            BackColor = Color.White;
+            ForeColor = Color.FromArgb(30, 30, 34);
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = false;
+            MinimizeBox = false;
+            StartPosition = FormStartPosition.CenterScreen;
+            AutoScaleMode = AutoScaleMode.None;
+
+            int width = 560;
+            int margin = 24;
+            int inner = width - margin * 2;
+            int y = 20;
+
+            Label title = new Label();
+            title.Text = "Préparer Ayva Stroker Lite";
+            title.Font = new Font("Segoe UI", 14f, FontStyle.Bold);
+            title.AutoSize = true;
+            title.Location = new Point(margin, y);
+            Controls.Add(title);
+            y += 38;
+
+            Label intro = new Label();
+            intro.Text = "L'application est déjà incluse dans ce fichier exe. Pour qu'elle fonctionne, ces éléments doivent être installés sur votre ordinateur :";
+            intro.Location = new Point(margin, y);
+            intro.Size = new Size(inner, 38);
+            Controls.Add(intro);
+            y += 44;
+
+            foreach (Prerequisite item in items)
+            {
+                CheckBox box = new CheckBox();
+                box.Text = item.Title + "\r\n" + item.Detail;
+                box.Location = new Point(margin, y);
+                box.Size = new Size(inner, 42);
+                box.Checked = true;
+                box.Tag = item.Id;
+                box.CheckAlign = ContentAlignment.TopLeft;
+                box.TextAlign = ContentAlignment.TopLeft;
+                Controls.Add(box);
+                itemBoxes.Add(box);
+                y += 48;
+            }
+            y += 4;
+
+            statusLabel = new Label();
+            statusLabel.Text = "Cliquez sur Installer pour télécharger et installer automatiquement ce qui manque.";
+            statusLabel.Location = new Point(margin, y);
+            statusLabel.Size = new Size(inner, 56);
+            statusLabel.ForeColor = Color.FromArgb(90, 90, 98);
+            Controls.Add(statusLabel);
+            y += 62;
+
+            progressBar = new ProgressBar();
+            progressBar.Location = new Point(margin, y);
+            progressBar.Size = new Size(inner, 14);
+            progressBar.Style = ProgressBarStyle.Marquee;
+            progressBar.Visible = false;
+            Controls.Add(progressBar);
+            y += 24;
+
+            installButton = new Button();
+            installButton.Text = "Installer";
+            installButton.Size = new Size(120, 32);
+            installButton.Location = new Point(width - margin - 120, y);
+            installButton.Click += delegate { StartInstall(); };
+            Controls.Add(installButton);
+
+            laterButton = new Button();
+            laterButton.Text = "Plus tard";
+            laterButton.Size = new Size(110, 32);
+            laterButton.Location = new Point(installButton.Left - 10 - laterButton.Width, y);
+            laterButton.Click += delegate { Close(); };
+            Controls.Add(laterButton);
+
+            dontAskBox = new CheckBox();
+            dontAskBox.Text = "Ne plus me proposer au démarrage";
+            dontAskBox.AutoSize = true;
+            dontAskBox.Location = new Point(margin, y + 6);
+            dontAskBox.ForeColor = Color.FromArgb(90, 90, 98);
+            Controls.Add(dontAskBox);
+
+            AcceptButton = installButton;
+            CancelButton = laterButton;
+            ClientSize = new Size(width, y + 32 + 20);
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            if (installing)
+            {
+                e.Cancel = true;
+                return;
+            }
+            if (!finished && dontAskBox.Visible && dontAskBox.Checked)
+            {
+                try { File.WriteAllText(skipFile, "1"); }
+                catch { }
+            }
+            base.OnFormClosing(e);
+        }
+
+        void StartInstall()
+        {
+            if (installing) return;
+            selectedIds.Clear();
+            foreach (CheckBox box in itemBoxes)
+            {
+                if (box.Checked) selectedIds.Add(Convert.ToString(box.Tag));
+            }
+            if (selectedIds.Count == 0)
+            {
+                statusLabel.Text = "Cochez au moins un élément à installer, ou cliquez sur Plus tard.";
+                return;
+            }
+
+            installing = true;
+            foreach (CheckBox box in itemBoxes) box.Enabled = false;
+            installButton.Enabled = false;
+            laterButton.Enabled = false;
+            dontAskBox.Visible = false;
+            progressBar.Visible = true;
+            statusLabel.ForeColor = Color.FromArgb(30, 30, 34);
+            UseWaitCursor = true;
+
+            Thread worker = new Thread(InstallWorker);
+            worker.IsBackground = true;
+            worker.Start();
+        }
+
+        void InstallWorker()
+        {
+            List<string> okIds = new List<string>();
+            List<string> errors = new List<string>();
+            foreach (string id in selectedIds)
+            {
+                InstallResult result = SetupCheck.Install(id, delegate(string message)
+                {
+                    SetStatus(message);
+                });
+                if (result.Ok) okIds.Add(id);
+                else errors.Add(result.Message);
+            }
+            try
+            {
+                BeginInvoke((MethodInvoker)delegate { FinishInstall(okIds, errors); });
+            }
+            catch
+            {
+            }
+        }
+
+        void SetStatus(string text)
+        {
+            try
+            {
+                if (IsDisposed) return;
+                if (InvokeRequired)
+                {
+                    BeginInvoke((MethodInvoker)delegate { statusLabel.Text = text; });
+                }
+                else
+                {
+                    statusLabel.Text = text;
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        void FinishInstall(List<string> okIds, List<string> errors)
+        {
+            installing = false;
+            UseWaitCursor = false;
+            progressBar.Visible = false;
+
+            if (errors.Count == 0)
+            {
+                finished = true;
+                DialogResult = DialogResult.OK;
+                Close();
+                return;
+            }
+
+            foreach (CheckBox box in itemBoxes)
+            {
+                string id = Convert.ToString(box.Tag);
+                if (okIds.Contains(id))
+                {
+                    box.Checked = false;
+                    box.Enabled = false;
+                }
+                else
+                {
+                    box.Enabled = true;
+                }
+            }
+            statusLabel.ForeColor = Color.FromArgb(160, 40, 40);
+            statusLabel.Text = string.Join("\r\n", errors.ToArray());
+            installButton.Enabled = true;
+            installButton.Text = "Réessayer";
+            laterButton.Enabled = true;
+            laterButton.Text = "Continuer";
         }
     }
 

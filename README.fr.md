@@ -2,7 +2,7 @@
 
 [English](README.md) | **Français**
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.48.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.49.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 ![Vue manette à l'écran : dessin de la manette avec le stick gauche, LB, A et X en surbrillance, à côté du modèle 3D](docs/fr/gamepad-view.png)
 
@@ -20,6 +20,7 @@ Une petite application de stroker web propulsée par [Ayva.js](https://github.co
 - ⏱️ Les pauses peuvent durer jusqu'à 160 s et le motif le plus court est maintenant de 0,5 s.
 - 🪟 `launcher.bat` installe les dépendances, démarre le serveur et ouvre l'app dans Edge sous Windows.
 - ⬆️ L'application vérifie les mises à jour au démarrage. Un bouton à côté de l'icône Discord permet de revérifier, et l'exe télécharge et redémarre tout seul sur la nouvelle version.
+- 🛠️ Au démarrage, l'exe vérifie qu'il ne manque rien (Microsoft Edge, pilote USB-SERIAL CH340) et propose de télécharger et d'installer automatiquement ce qui manque.
 
 🐛 Un bug ? Ouvre une issue sur GitHub.
 
@@ -189,10 +190,14 @@ npm run lint
 
 ### Application Windows (exe)
 
-`release/AyvaStrokerLite-v1.48.0.exe` est un lanceur Windows en un seul fichier. Il sert l'application
+`release/AyvaStrokerLite-v1.49.0.exe` est un lanceur Windows en un seul fichier. Il sert l'application
 intégrée sur `127.0.0.1` et l'ouvre dans une fenêtre d'application Microsoft Edge.
-Double-clique dessus : pas de terminal ni de Node.js. Il faut Microsoft Edge et .NET
-Framework 4.x (tous deux inclus dans Windows 10 et 11). Comme il tourne dans Edge, la
+Double-clique dessus : pas de terminal ni de Node.js. Il faut Microsoft Edge, le pilote
+USB-SERIAL CH340 (pour brancher la SR6 ou l'OSR2 en USB) et .NET Framework 4.x.
+Au démarrage, si Microsoft Edge ou le pilote CH340 manque, une fenêtre propose de les
+télécharger et de les installer automatiquement (Windows demande l'autorisation
+administrateur). Si tout est déjà installé, rien ne s'affiche. La case « Ne plus me
+proposer au démarrage » masque la fenêtre. Comme il tourne dans Edge, la
 connexion à l'appareil, la manette et les commandes vocales marchent comme dans le
 navigateur.
 
