@@ -36,6 +36,7 @@ Set-Content -Path $versionSource -Value ('[assembly: System.Reflection.AssemblyI
 
 & $csc /nologo /target:winexe /optimize+ /codepage:65001 /win32icon:$icon /out:$out `
     /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll `
+    /r:System.Management.dll `
     /r:System.Web.Extensions.dll `
     "/resource:$zip,Ayva.dist.zip" $source $versionSource
 if ($LASTEXITCODE -ne 0) { throw "csc failed with exit code $LASTEXITCODE" }

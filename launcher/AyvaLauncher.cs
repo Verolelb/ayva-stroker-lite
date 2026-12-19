@@ -5,6 +5,7 @@ using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
+using System.Management;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
@@ -23,7 +24,7 @@ namespace AyvaStrokerLite
         const string ResourceName = "Ayva.dist.zip";
         // Change this string every time the bundled app changes, so the old
         // extracted copy is replaced on the next launch.
-        const string BuildStamp = "1.49.0-setup";
+        const string BuildStamp = "1.49.1-fix";
 
         // Set in Main: closes Edge, stops the server and starts the downloaded exe.
         public static Action<string> RestartForUpdate;
@@ -56,27 +57,52 @@ namespace AyvaStrokerLite
                     return 0;
                 }
 
+                Log("Demarrage" + (args.Length > 0 ? " " + string.Join(" ", args) : ""));
+
                 bool createdNew;
                 using (Mutex mutex = new Mutex(true, "Local\\AyvaStrokerLiteLauncher", out createdNew))
                 {
                     if (!createdNew)
                     {
                         // The app is already running: open another window on the existing server.
+                        string existingUrl = ReadExistingUrl(urlFile);
+                        if (existingUrl != null && IsServerAlive(existingUrl))
+                        {
+                            Log("Instance deja lancee, ouverture d'une fenetre sur " + existingUrl);
+                            LaunchEdge(existingUrl, profileDir);
+                            return 0;
+                        }
+
+                        // The previous instance may be closing right now: wait for it
+                        // to release the mutex, then start our own server.
+                        Log("Instance precedente en cours de fermeture, attente du verrou");
+                        bool owned = false;
                         try
                         {
-                            string existingUrl = File.ReadAllText(urlFile).Trim();
-                            if (existingUrl.Length > 0)
+                            owned = mutex.WaitOne(3000);
+                        }
+                        catch (AbandonedMutexException)
+                        {
+                            owned = true;
+                        }
+                        if (!owned)
+                        {
+                            existingUrl = ReadExistingUrl(urlFile);
+                            Log("Verrou toujours pris, ouverture sur " + (existingUrl != null ? existingUrl : "aucune url"));
+                            if (existingUrl != null)
                             {
                                 LaunchEdge(existingUrl, profileDir);
                             }
+                            return 0;
                         }
-                        catch
-                        {
-                        }
-                        return 0;
+                        Log("Verrou recupere, demarrage normal");
                     }
 
                     RunSetupPrompt(baseDir);
+
+                    // Leftover Edge windows of our profile (from a stopped launcher)
+                    // can only show an old dead address: close them before launching.
+                    CloseEdge(profileDir, null);
 
                     ExtractApp(baseDir, webRoot);
 
@@ -85,24 +111,14 @@ namespace AyvaStrokerLite
                     server.Start();
                     string url = "http://127.0.0.1:" + port + "/";
                     File.WriteAllText(urlFile, url);
+                    Log("Serveur demarre sur " + url);
 
                     Process edge = LaunchEdge(url, profileDir);
+                    Log(edge != null ? "Edge lance (pid " + edge.Id + ")" : "Edge introuvable");
                     RestartForUpdate = delegate(string newExePath)
                     {
-                        try
-                        {
-                            if (edge != null && !edge.HasExited)
-                            {
-                                edge.CloseMainWindow();
-                                if (!edge.WaitForExit(2000))
-                                {
-                                    edge.Kill();
-                                }
-                            }
-                        }
-                        catch
-                        {
-                        }
+                        Log("Redemarrage sur " + newExePath);
+                        CloseEdge(profileDir, edge);
                         server.Stop();
                         try { mutex.ReleaseMutex(); } catch { }
                         try
@@ -119,7 +135,7 @@ namespace AyvaStrokerLite
                     };
                     if (edge != null)
                     {
-                        edge.WaitForExit();
+                        WaitForEdgeClose(edge, profileDir);
                     }
                     else
                     {
@@ -130,6 +146,7 @@ namespace AyvaStrokerLite
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Error);
                     }
+                    Log("Fenetre fermee, arret du serveur");
                     server.Stop();
                     try { File.Delete(urlFile); } catch { }
                     GC.KeepAlive(mutex);
@@ -197,6 +214,199 @@ namespace AyvaStrokerLite
                 int port = ((IPEndPoint)probe.LocalEndpoint).Port;
                 probe.Stop();
                 return port;
+            }
+        }
+
+        static void Log(string message)
+        {
+            try
+            {
+                string dir = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    AppName);
+                Directory.CreateDirectory(dir);
+                string path = Path.Combine(dir, "launcher.log");
+                FileInfo info = new FileInfo(path);
+                if (info.Exists && info.Length > 102400) File.Delete(path);
+                File.AppendAllText(path, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " " + message + "\r\n");
+            }
+            catch
+            {
+            }
+        }
+
+        static string ReadExistingUrl(string urlFile)
+        {
+            try
+            {
+                if (!File.Exists(urlFile)) return null;
+                string existingUrl = File.ReadAllText(urlFile).Trim();
+                if (existingUrl.StartsWith("http://127.0.0.1:", StringComparison.OrdinalIgnoreCase))
+                {
+                    return existingUrl;
+                }
+            }
+            catch
+            {
+            }
+            return null;
+        }
+
+        static bool IsServerAlive(string url)
+        {
+            try
+            {
+                Uri uri = new Uri(url);
+                using (TcpClient client = new TcpClient())
+                {
+                    IAsyncResult result = client.BeginConnect(IPAddress.Loopback, uri.Port, null, null);
+                    if (!result.AsyncWaitHandle.WaitOne(400))
+                    {
+                        return false;
+                    }
+                    client.EndConnect(result);
+                    return true;
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        // Process ids of the Edge processes that use the app profile folder.
+        static List<int> FindEdgePids(string profileDir)
+        {
+            List<int> pids = new List<int>();
+            try
+            {
+                using (ManagementObjectSearcher searcher = new ManagementObjectSearcher(
+                    "SELECT ProcessId, CommandLine FROM Win32_Process WHERE Name='msedge.exe'"))
+                {
+                    foreach (ManagementObject item in searcher.Get())
+                    {
+                        try
+                        {
+                            string commandLine = Convert.ToString(item["CommandLine"]);
+                            if (!string.IsNullOrEmpty(commandLine) &&
+                                commandLine.IndexOf(profileDir, StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                pids.Add(Convert.ToInt32(item["ProcessId"]));
+                            }
+                        }
+                        catch
+                        {
+                        }
+                        finally
+                        {
+                            try { item.Dispose(); } catch { }
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+            return pids;
+        }
+
+        static bool AnyAlive(List<int> pids)
+        {
+            foreach (int pid in pids)
+            {
+                try
+                {
+                    Process process = Process.GetProcessById(pid);
+                    if (!process.HasExited) return true;
+                }
+                catch
+                {
+                }
+            }
+            return false;
+        }
+
+        // Closes every Edge process of the app profile. The process we started
+        // can be a small launcher that already exited when Edge was already open.
+        static void CloseEdge(string profileDir, Process launched)
+        {
+            List<int> pids = FindEdgePids(profileDir);
+            if (launched != null)
+            {
+                try
+                {
+                    if (!launched.HasExited && !pids.Contains(launched.Id))
+                    {
+                        pids.Add(launched.Id);
+                    }
+                }
+                catch
+                {
+                }
+            }
+            if (pids.Count == 0) return;
+            Log("Fermeture d'Edge (" + pids.Count + " processus)");
+            foreach (int pid in pids)
+            {
+                try
+                {
+                    Process process = Process.GetProcessById(pid);
+                    process.CloseMainWindow();
+                }
+                catch
+                {
+                }
+            }
+            int waited = 0;
+            while (waited < 2500)
+            {
+                Thread.Sleep(250);
+                waited += 250;
+                if (!AnyAlive(pids)) break;
+            }
+            foreach (int pid in pids)
+            {
+                try
+                {
+                    Process process = Process.GetProcessById(pid);
+                    if (!process.HasExited)
+                    {
+                        process.Kill();
+                        process.WaitForExit(2000);
+                    }
+                }
+                catch
+                {
+                }
+            }
+            Thread.Sleep(300);
+        }
+
+        // Keeps the server alive while the app window is open. The msedge.exe
+        // process we start can exit at once when Edge hands the URL to another
+        // Edge process already using the profile folder, so also watch all Edge
+        // processes of the profile.
+        static void WaitForEdgeClose(Process launched, string profileDir)
+        {
+            try
+            {
+                launched.WaitForExit();
+            }
+            catch
+            {
+            }
+            int idle = 0;
+            while (idle < 2)
+            {
+                Thread.Sleep(1000);
+                if (FindEdgePids(profileDir).Count > 0)
+                {
+                    idle = 0;
+                }
+                else
+                {
+                    idle++;
+                }
             }
         }
 
