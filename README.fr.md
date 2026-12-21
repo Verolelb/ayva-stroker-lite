@@ -2,7 +2,7 @@
 
 [English](README.md) | **Français**
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.57.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.58.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Utilisation facile** : application portable en un seul fichier exe, rien à installer. Au lancement, elle propose d'installer automatiquement ce qui manque (Microsoft Edge, pilote USB-SERIAL CH340).
 
@@ -12,6 +12,7 @@ Une petite application de stroker web propulsée par [Ayva.js](https://github.co
 
 ## Quoi de neuf
 
+- 💬 Le pop-up « ? », l’encart Commandes étendues et ce README précisent les deux façons de faire : l’axe et le mouvement dans la même phrase (« roulis plus haut »), ou l’axe seul puis seulement le mouvement (« roulis », puis « plus serré »). L’axe reste sélectionné 8 secondes après chaque mouvement : les mouvements peuvent s’enchaîner sans redire l’axe.
 - 📏 Nouveaux mots pour la course : « plus long / plus longue / plus longues » et « plus court / plus courte / plus courtes » comme « plus large / plus serré ».
 - ↔️ « plus à droite » et « plus à gauche » comme « plus haut / plus bas » : avec « latéral » sélectionné, la barre affiche « Plus à droite (latéral) » ou « Plus à gauche (latéral) ». Ces mots marchent dans les cinq langues.
 - 🔔 Bips de confirmation plus forts et plus longs, joués comme un son normal (petit fichier audio intégré, avec secours Web Audio). Le bip répond aussi aux commandes habituelles quand l’option est cochée, et le son se débloque au premier clic ou touche dans la fenêtre.
@@ -175,12 +176,13 @@ les noms d'axes traduits (`stroke wider`, `surge tighter`, `roll higher`…). Co
 lent`, `course auto plus large`, `course auto plus serré`. L'option est désactivée par
 défaut et mémorisée dans le navigateur ; désactivée, les commandes habituelles marchent
 exactement comme avant. La case **Étendues** est aussi dans la barre vocale, avec une bulle
-« ? » qui l'explique. Un nom d'axe dit seul (« avance ») est gardé quelques secondes : le
-logiciel attend le mouvement qui suit (« plus serré ») au lieu de répondre « aucune
-commande ». Pendant l’attente, un bandeau affiche « Axe sélectionné : … — dites le
-mouvement » et la ligne de l’axe est surlignée ; la sélection reste active quelques
-secondes après chaque mouvement. Un mouvement dit sans axe sélectionné ne fait rien
-(la barre indique qu’il faut d’abord dire l’axe). L’option **Bips** de la barre vocale
+« ? » qui l'explique. Deux façons de commander un axe : dites l'axe et le mouvement dans
+la même phrase (« roulis plus haut »), ou dites l'axe seul (« avance ») et attendez qu'il
+soit sélectionné, puis dites seulement le mouvement (« plus serré »). L'axe sélectionné
+reste actif 8 secondes après chaque mouvement : on peut enchaîner « plus serré », « plus
+haut » sans redire l'axe. Pendant l’attente, un bandeau affiche « Axe sélectionné : … —
+dites le mouvement » et la ligne de l’axe est surlignée. Un mouvement dit sans axe
+sélectionné ne fait rien (la barre indique qu’il faut d’abord dire l’axe). L’option **Bips** de la barre vocale
 ajoute deux bips différents : un pour l’axe sélectionné, un plus aigu pour le mouvement
 appliqué. « plus long » / « plus court » remplacent « plus large » / « plus serré », et « plus à droite » / « plus à gauche » remplacent « plus haut » / « plus bas » sur l’axe latéral. Le préfixe `master` (`tous`, `global`) déplace le slider Master lui-même, dans toutes
 les langues prises en charge : les axes cochés devant le slider le suivent et les autres
@@ -259,7 +261,7 @@ npm run lint
 
 ### Application Windows (exe)
 
-`release/AyvaStrokerLite-v1.57.0.exe` est un lanceur Windows en un seul fichier. Il sert l'application
+`release/AyvaStrokerLite-v1.58.0.exe` est un lanceur Windows en un seul fichier. Il sert l'application
 intégrée sur `127.0.0.1` et l'ouvre dans une fenêtre d'application Microsoft Edge.
 Double-clique dessus : pas de terminal ni de Node.js. Il faut Microsoft Edge, le pilote
 USB-SERIAL CH340 (pour brancher la SR6 ou l'OSR2 en USB) et .NET Framework 4.x.

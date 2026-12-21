@@ -2,7 +2,7 @@
 
 **English** | [Français](README.fr.md)
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.57.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.58.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Easy use**: portable app in one exe file, nothing to install. On launch, it offers to install what is missing automatically (Microsoft Edge, USB-SERIAL CH340 driver).
 
@@ -12,6 +12,7 @@ A small web based stroker app powered by [Ayva.js](https://github.com/ayvasoftwa
 
 ## What's new
 
+- 💬 The “?” popup, the Extended commands box and this README explain the two ways to use an axis: axis and move in the same phrase (“roll higher”), or axis alone then only the move (“roll”, then “tighter”). The axis stays selected for 8 seconds after each move, so moves can be chained without repeating the axis.
 - 📏 New words for the range: “plus long / plus longue / plus longues” and “plus court / plus courte / plus courtes”, like “plus large / plus serré”.
 - ↔️ “plus à droite” and “plus à gauche”, like “plus haut / plus bas”: with “latéral” selected, the bar shows “Plus à droite (latéral)” or “Plus à gauche (latéral)”. These words work in all five languages.
 - 🔔 Louder and longer confirmation beeps, played as a normal sound (small embedded audio file, with Web Audio as fallback). The beep also confirms the usual commands when the option is on, and sound unlocks on the first click or key press in the window.
@@ -165,11 +166,13 @@ serré`, `roulis plus haut`…). Auto stroke: `auto stroke on`, `auto stroke off
 stroke faster`, `auto stroke slower`, `auto stroke larger`, `auto stroke smaller`. The
 option is off by default and remembered in the browser; when it is off, the usual
 commands work exactly as before. The **Extended** checkbox is also in the voice bar, with a
-“?” bubble that explains it. An axis name said on its own (`surge`) is kept for a few
-seconds: the app waits for the move that follows (`tighter`) instead of reporting “no
-command”. While waiting, a banner shows "Axis selected: … — say the move" and the axis
-row is highlighted; the selection stays active for a few seconds after each move. A move
-said with no axis selected does nothing (the bar asks for the axis first). The **Beeps**
+“?” bubble that explains it. Two ways to command an axis: say the axis and the move in
+the same phrase (`roll higher`), or say the axis alone (`surge`) and wait until it is
+selected, then say only the move (`tighter`). The selected axis stays active for
+8 seconds after each move, so moves can be chained (`tighter`, then `higher`) without
+repeating the axis. While waiting, a banner shows "Axis selected: … — say the move" and
+the axis row is highlighted. A move said with no axis selected does nothing (the bar asks
+for the axis first). The **Beeps**
 option in the voice bar adds two different beeps: one for the selected axis, a higher one
 for the applied move. “plus long” / “plus court” replace “plus large” / “plus serré”, and “plus à droite” / “plus à gauche” replace “plus haut” / “plus bas” on the sway axis. The prefix `master` (`all`, `tous`) moves the Master slider itself, in all the supported
 languages: the axes ticked in front of the slider follow it and the others keep their
@@ -245,7 +248,7 @@ npm run lint
 
 ### Windows app (exe)
 
-`release/AyvaStrokerLite-v1.57.0.exe` is a single-file Windows launcher. It serves the bundled app
+`release/AyvaStrokerLite-v1.58.0.exe` is a single-file Windows launcher. It serves the bundled app
 on `127.0.0.1` and opens it in a Microsoft Edge app window. Double-click it: no terminal and
 no Node.js needed. It needs Microsoft Edge, the USB-SERIAL CH340 driver (to connect the SR6
 or OSR2 over USB) and .NET Framework 4.x. At startup, if Microsoft Edge or the CH340
