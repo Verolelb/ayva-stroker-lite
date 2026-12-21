@@ -188,7 +188,7 @@ import {
   Ayva, WebSerialDevice, WebSocketDevice, ConsoleDevice, BLEDevice
 } from 'ayvajs';
 import { computed, h } from 'vue';
-import { useNotification } from 'naive-ui';
+import { useNotification, useDialog } from 'naive-ui';
 import { createAyva } from './lib/ayva-config.js';
 import AyvaSlider from './components/widgets/AyvaSlider.vue';
 import AyvaCheckbox from './components/widgets/AyvaCheckbox.vue';
@@ -255,7 +255,9 @@ export default {
 
   setup () {
     const notification = useNotification();
+    const dialog = useDialog();
     return {
+      dialog,
       notify: notification,
     };
   },
@@ -349,6 +351,9 @@ export default {
       }, {
         key: 'patreon',
         label: this.$t('app.patreon'),
+      }, {
+        key: 'resetSettings',
+        label: this.$t('app.resetSettings'),
       }];
     },
 
@@ -514,7 +519,23 @@ export default {
         this.showLicense = true;
       } else if (key === 'patreon') {
         window.open(this.patreonUrl, '_blank').focus();
+      } else if (key === 'resetSettings') {
+        this.confirmResetSettings();
       }
+    },
+
+    confirmResetSettings () {
+      this.dialog.warning({
+        title: this.$t('app.resetTitle'),
+        content: this.$t('app.resetContent'),
+        positiveText: this.$t('app.resetConfirm'),
+        negativeText: this.$t('app.resetCancel'),
+        autoFocus: false,
+        onPositiveClick: () => {
+          window.localStorage.clear();
+          window.location.reload();
+        },
+      });
     },
 
     async openSettingsFolder () {
