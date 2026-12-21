@@ -338,6 +338,9 @@ export default {
         key: 'export',
         label: this.$t('app.exportSettings'),
       }, {
+        key: 'settingsFolder',
+        label: this.$t('app.settingsFolder'),
+      }, {
         key: 'release',
         label: this.$t('app.releaseNotes'),
       }, {
@@ -503,12 +506,35 @@ export default {
             window.location.reload();
           }
         });
+      } else if (key === 'settingsFolder') {
+        this.openSettingsFolder();
       } else if (key === 'release') {
         this.showReleaseNotes = true;
       } else if (key === 'license') {
         this.showLicense = true;
       } else if (key === 'patreon') {
         window.open(this.patreonUrl, '_blank').focus();
+      }
+    },
+
+    async openSettingsFolder () {
+      let opened = false;
+
+      try {
+        const response = await fetch('/api/open-settings', { method: 'POST', cache: 'no-store' });
+        const type = response.headers.get('content-type') || '';
+
+        if (response.ok && type.indexOf('application/json') === 0) {
+          const data = await response.json();
+
+          opened = Boolean(data && data.ok);
+        }
+      } catch (error) {
+        opened = false;
+      }
+
+      if (!opened) {
+        this.notify.warning({ content: this.$t('app.settingsFolderUnavailable'), duration: 4000 });
       }
     },
 

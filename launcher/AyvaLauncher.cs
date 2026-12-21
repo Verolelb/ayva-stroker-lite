@@ -24,7 +24,7 @@ namespace AyvaStrokerLite
         const string ResourceName = "Ayva.dist.zip";
         // Change this string every time the bundled app changes, so the old
         // extracted copy is replaced on the next launch.
-        const string BuildStamp = "1.59.0-gamepad-screenshots";
+        const string BuildStamp = "1.60.0-open-settings-folder";
 
         // Set in Main: closes Edge, stops the server and starts the downloaded exe.
         public static Action<string> RestartForUpdate;
@@ -51,7 +51,7 @@ namespace AyvaStrokerLite
                 if (serveOnly)
                 {
                     ExtractApp(baseDir, webRoot);
-                    StaticServer testServer = new StaticServer(webRoot, 17381);
+                    StaticServer testServer = new StaticServer(webRoot, 17381, profileDir);
                     testServer.Start();
                     Thread.Sleep(Timeout.Infinite);
                     return 0;
@@ -107,7 +107,7 @@ namespace AyvaStrokerLite
                     ExtractApp(baseDir, webRoot);
 
                     int port = PickPort(17381);
-                    StaticServer server = new StaticServer(webRoot, port);
+                    StaticServer server = new StaticServer(webRoot, port, profileDir);
                     server.Start();
                     string url = "http://127.0.0.1:" + port + "/";
                     File.WriteAllText(urlFile, url);
@@ -1285,13 +1285,15 @@ namespace AyvaStrokerLite
     sealed class StaticServer
     {
         readonly string root;
+        readonly string profileDir;
         readonly TcpListener listener;
         readonly Dictionary<string, string> mime;
         volatile bool running;
 
-        public StaticServer(string root, int port)
+        public StaticServer(string root, int port, string profileDir)
         {
             this.root = Path.GetFullPath(root);
+            this.profileDir = profileDir;
             this.listener = new TcpListener(IPAddress.Loopback, port);
             this.mime = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             this.mime.Add(".html", "text/html; charset=utf-8");
@@ -1389,6 +1391,30 @@ namespace AyvaStrokerLite
                             return;
                         }
                         WriteText(stream, 200, "OK", "application/json", UpdateService.InstallAndRestartJson());
+                        return;
+                    }
+                    if (path == "/api/open-settings")
+                    {
+                        if (method != "POST")
+                        {
+                            WriteText(stream, 405, "Method Not Allowed", "text/plain", "Method not allowed");
+                            return;
+                        }
+                        try
+                        {
+                            string folder = Path.Combine(this.profileDir, "Local Storage", "leveldb");
+                            if (!Directory.Exists(folder)) folder = Path.Combine(this.profileDir, "Local Storage");
+                            if (!Directory.Exists(folder)) folder = this.profileDir;
+                            if (!Directory.Exists(folder)) Directory.CreateDirectory(folder);
+                            ProcessStartInfo explorer = new ProcessStartInfo("explorer.exe", "\"" + folder + "\"");
+                            explorer.UseShellExecute = false;
+                            Process.Start(explorer);
+                            WriteText(stream, 200, "OK", "application/json", "{\"ok\":true}");
+                        }
+                        catch
+                        {
+                            WriteText(stream, 500, "Internal Server Error", "application/json", "{\"ok\":false}");
+                        }
                         return;
                     }
                     if (method != "GET" && method != "HEAD")
