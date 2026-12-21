@@ -195,10 +195,17 @@ export const COMMANDS = [{
  * is heard, so every existing command keeps working as before.
  */
 
-export const EXTENDED_AXES = ['stroke', 'surge', 'sway', 'twist', 'roll', 'pitch'];
+export const EXTENDED_AXES = ['master', 'stroke', 'surge', 'sway', 'twist', 'roll', 'pitch'];
 
 /** Words that name each axis of the Output panel, in each language. */
 const AXIS_WORDS = {
+  master: {
+    'fr-FR': ['master', 'tous', 'toutes', 'global', 'ensemble'],
+    'en-US': ['master', 'all', 'every', 'everything'],
+    'es-ES': ['master', 'todos', 'todas', 'global'],
+    'ja-JP': ['マスター', 'すべて', '全部'],
+    'zh-CN': ['主控', '全部', '所有', 'master'],
+  },
   stroke: {
     'fr-FR': ['course', 'stroke'],
     'en-US': ['stroke'],
@@ -284,6 +291,24 @@ const EXTRA_ACTION_WORDS = {
     'es-ES': ['más pequeño', 'mas pequeno', 'pequeño', 'pequeno', 'menos grande', 'más ajustado', 'mas ajustado', 'ajustado', 'más apretado', 'mas apretado'],
     'ja-JP': ['もっと小さく', '小さく', '狭く'],
     'zh-CN': ['小一点', '更小', '更窄', '小一些'],
+  },
+};
+
+/** Shape slider words for auto stroke: pointed (0) to rounded (100). */
+const AUTO_SHAPE_WORDS = {
+  rounder: {
+    'fr-FR': ['plus arrondi', 'plus arrondie', 'plus rond', 'plus ronde', 'arrondis', 'plus doux', 'plus douce'],
+    'en-US': ['rounder', 'more rounded', 'more round', 'smoother', 'smooth'],
+    'es-ES': ['más redondo', 'más redonda', 'más suave', 'redondea', 'redondear'],
+    'ja-JP': ['もっと丸く', '丸く', 'なめらか', '丸めて'],
+    'zh-CN': ['圆一点', '更圆', '更圆滑', '圆润一点'],
+  },
+  pointier: {
+    'fr-FR': ['plus pointu', 'plus pointue', 'plus anguleux', 'plus aigu', 'pointe', 'affute'],
+    'en-US': ['pointier', 'more pointed', 'sharper', 'sharp', 'more sharp', 'pointed'],
+    'es-ES': ['más puntiagudo', 'más puntiaguda', 'más agudo', 'más afilado', 'puntiagudo'],
+    'ja-JP': ['もっと尖って', '尖って', 'とがって', 'とがらせて'],
+    'zh-CN': ['尖一点', '更尖', '更尖锐', '尖锐一点'],
   },
 };
 
@@ -434,6 +459,7 @@ const ALIASES = {
     pitsh: 'pitch',
     autostrok: 'autostroke',
     ostroke: 'autostroke',
+    maitre: 'master',
     // English "play" said with the French model.
     plaie: 'play',
     plait: 'play',
@@ -859,6 +885,10 @@ function extendedIndex (language) {
         slower: actions.slower,
         larger: actions.wider,
         smaller: actions.narrower,
+        up: actions.up,
+        down: actions.down,
+        rounder: prepare(AUTO_SHAPE_WORDS.rounder[language]),
+        pointier: prepare(AUTO_SHAPE_WORDS.pointier[language]),
       },
     });
   }
@@ -1034,7 +1064,7 @@ function takeFuzzyAction (text, actions, language, order) {
 }
 
 const ACTION_ORDER = ['faster', 'slower', 'up', 'down', 'wider', 'narrower'];
-const AUTO_ACTION_ORDER = ['on', 'off', 'faster', 'slower', 'larger', 'smaller'];
+const AUTO_ACTION_ORDER = ['on', 'off', 'faster', 'slower', 'larger', 'smaller', 'up', 'down', 'rounder', 'pointier'];
 
 /** Axis or auto phrase heard at the start of the sentence, exact first. */
 function takePrefix (normalized, phrases, language) {
@@ -1096,6 +1126,7 @@ export function extendedExamples (language) {
   const join = (left, right) => (isCjk(language) ? `${left}${right}` : `${left} ${right}`);
   const action = (name) => first(COMMANDS.find((command) => command.id === ACTION_COMMANDS[name])?.phrases[language]);
   const axis = first(AXIS_WORDS.stroke[language]);
+  const master = first(AXIS_WORDS.master[language]);
   const auto = first(AUTO_WORDS[language]);
 
   return {
@@ -1104,12 +1135,17 @@ export function extendedExamples (language) {
     down: join(axis, action('down')),
     wider: join(axis, action('wider')),
     narrower: join(axis, action('narrower')),
+    masterWider: join(master, action('wider')),
     autoOn: join(auto, first(AUTO_ON_OFF.on[language])),
     autoOff: join(auto, first(AUTO_ON_OFF.off[language])),
     autoFaster: join(auto, action('faster')),
     autoSlower: join(auto, action('slower')),
     autoLarger: join(auto, first(EXTRA_ACTION_WORDS.wider[language])),
     autoSmaller: join(auto, first(EXTRA_ACTION_WORDS.narrower[language])),
+    autoUp: join(auto, action('up')),
+    autoDown: join(auto, action('down')),
+    autoRounder: join(auto, first(AUTO_SHAPE_WORDS.rounder[language])),
+    autoPointier: join(auto, first(AUTO_SHAPE_WORDS.pointier[language])),
   };
 }
 

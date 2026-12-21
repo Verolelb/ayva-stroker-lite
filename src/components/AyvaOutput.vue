@@ -334,6 +334,15 @@ let voicePendingPrefix = null;
 let voicePrefixTimer = null;
 
 /*
+ * The browser ends a continuous recognition session after a silence and the
+ * app restarts it at once. That short gap is not a microphone problem: the
+ * "reconnecting" status only shows when the restart takes noticeably longer
+ * (network error, microphone busy).
+ */
+const RECONNECT_SHOW_MS = 900;
+let voiceReconnectTimer = null;
+
+/*
  * Auto stroke
  *
  * The stroke window keeps the length selected on the "stroke" slider and
@@ -470,8 +479,10 @@ export default {
       voiceExtended: loadExtended(),
       // Local voice report: last recognized sentences and errors.
       voiceLog: loadVoiceLog(),
-      // True while the speech session is being restarted.
+      // True when the speech session takes a while to restart.
       voiceReconnecting: false,
+      // Last error code of the current listening session ('' when none).
+      voiceErrorCode: '',
       // Short explanation bubble of the extended commands checkbox.
       showExtendedHelp: false,
       // Last recognition problem, shown in the Voice commands window only.
@@ -663,6 +674,8 @@ export default {
   beforeUnmount () {
     document.removeEventListener('click', this.closeExtendedHelp);
     this.clearVoicePendingPrefix();
+    clearTimeout(voiceReconnectTimer);
+    voiceReconnectTimer = null;
 
     if (voiceControl) {
       voiceControl.stop();
@@ -1110,17 +1123,38 @@ export default {
 
       voiceControl.on('listening', (listening) => {
         this.voiceListening = listening;
+        clearTimeout(voiceReconnectTimer);
+        voiceReconnectTimer = null;
 
         if (listening) {
           this.voiceReconnecting = false;
         } else {
           this.voiceInterim = '';
+          this.voiceReconnecting = false;
           this.clearVoicePendingPrefix();
         }
       });
 
-      voiceControl.on('reconnecting', () => {
-        this.voiceReconnecting = true;
+      voiceControl.on('reconnecting', (info) => {
+        const details = info || {};
+
+        // Network and microphone-busy errors are logged; a quiet silence end is
+        // the normal browser cycle and would fill the log.
+        if (details.error) {
+          this.recordVoiceLog('reconnect', {
+            code: details.error,
+            count: details.count || 0,
+          });
+        }
+
+        clearTimeout(voiceReconnectTimer);
+        voiceReconnectTimer = setTimeout(() => {
+          voiceReconnectTimer = null;
+
+          if (voiceControl && voiceControl.active) {
+            this.voiceReconnecting = true;
+          }
+        }, RECONNECT_SHOW_MS);
       });
 
       voiceControl.on('interim', (text) => {
@@ -1237,6 +1271,7 @@ export default {
         // Nothing shows up while listening: no pop-up and no message in the
         // panel. The reason is kept for the Voice commands window.
         this.voiceError = content;
+        this.voiceErrorCode = code;
         this.recordVoiceLog('error', { code, message: content });
       });
     },
@@ -1252,6 +1287,8 @@ export default {
         speechLanguage: this.voiceLanguage,
         uiLanguage: this.$i18n.locale,
         extendedCommands: this.voiceExtended,
+        // Session restarts since listening started: helps diagnose micro cuts.
+        reconnects: voiceControl ? voiceControl.stats.reconnects : 0,
         ...details,
       };
 
@@ -1304,6 +1341,7 @@ export default {
       } else {
         // New manual attempt: start from a clean bar.
         this.voiceError = '';
+        this.voiceErrorCode = '';
         this.voiceStatus = '';
         voiceControl.start();
       }
@@ -1374,9 +1412,16 @@ export default {
 
       const axis = command.id.startsWith('twist') ? 'twist' : 'stroke';
 
-      // Auto stroke drives the stroke window by itself: voice commands must
-      // not fight it, and the feature is not linked to voice commands.
+      // Auto stroke glides between its barriers by itself: higher and lower do
+      // not apply to it, but its length can still follow wider and narrower,
+      // as long as the window fits between the barriers.
       if (axis === 'stroke' && this.autoStroke.enabled) {
+        if (command.id === 'stroke-wider' || command.id === 'stroke-narrower') {
+          const delta = command.id === 'stroke-wider' ? this.voiceSteps.strokeRange : -this.voiceSteps.strokeRange;
+
+          return `${commandLabel(command)} (${this.axisLabel(axis)}): ${this.adjustAutoLength(delta)} %`;
+        }
+
         return this.$t('voice.autoStrokeLocked');
       }
 
@@ -1438,13 +1483,25 @@ export default {
         return `${this.$t(`cmd.bpm-${action}`)}: ${formatBpm(this.parameters.bpm)}`;
       }
 
-      // Plain stroke commands must not fight the auto stroke animation.
+      // "master ...": the same move on every axis at once.
+      if (axis === 'master') {
+        return this.applyMasterVoiceAction(action);
+      }
+
+      const rangeStep = axis === 'twist' ? this.voiceSteps.twistRange : this.voiceSteps.strokeRange;
+
+      // Auto stroke: only its length still makes sense (inside the barriers).
       if (axis === 'stroke' && this.autoStroke.enabled) {
-        return this.$t('voice.autoStrokeLocked');
+        if (action === 'up' || action === 'down') {
+          return this.$t('voice.autoStrokeLocked');
+        }
+
+        const delta = action === 'wider' ? rangeStep : -rangeStep;
+
+        return `${this.$t(`cmd.stroke-${action}`)} (${this.axisLabel(axis)}): ${this.adjustAutoLength(delta)} %`;
       }
 
       const limits = this.currentLimits(axis);
-      const rangeStep = axis === 'twist' ? this.voiceSteps.twistRange : this.voiceSteps.strokeRange;
       let next;
 
       switch (action) {
@@ -1473,7 +1530,152 @@ export default {
       return `${this.$t(`cmd.stroke-${action}`)} (${this.axisLabel(axis)}): ${formatLimits(next)}`;
     },
 
-    /** Auto stroke voice actions: on, off, faster, slower, larger, smaller. */
+    /**
+     * Change the auto stroke window length. While auto stroke is on, the window
+     * must fit between the barriers: the barrier gap is the upper limit.
+     * Returns the new length in percent.
+     */
+    adjustAutoLength (delta) {
+      const { low, high } = this.autoStroke;
+      const gap = high - low;
+      const maxLen = Math.max(AUTO_MIN_STEP, Math.min(1, gap));
+      const len = Math.round(clamp(this.autoStroke.len + delta, AUTO_MIN_STEP, maxLen) * 1000) / 1000;
+
+      if (len !== this.autoStroke.len) {
+        this.autoStroke.len = len;
+        sliderStorage.save('free-play-auto-stroke-length', len);
+
+        // Keep the window where it is, then show the new length right away.
+        const cMin = low + len / 2;
+        const cMax = Math.max(cMin, high - len / 2);
+
+        autoAnim.center = clamp(autoAnim.center, cMin, cMax);
+        this.syncAutoPhase(autoAnim.center);
+        this.renderAutoStroke();
+      }
+
+      return Math.round(len * 100);
+    },
+
+    /**
+     * Write the two barriers (in hundredths, 0..100) and save them through the
+     * slider when it is mounted. Returns the stored barriers in percent.
+     */
+    commitAutoBarriers (lowC, highC) {
+      const low = clamp(Math.round(lowC), 0, 100) / 100;
+      const high = clamp(Math.round(highC), 0, 100) / 100;
+
+      if (autoSliders.barrier) {
+        // Moving the slider fires its update event: onBarrierUpdate() stores
+        // the new barriers and the slider saves them.
+        autoSliders.barrier.set(low, high);
+      } else {
+        this.autoStroke.low = low;
+        this.autoStroke.high = high;
+        sliderStorage.save('free-play-auto-stroke-barriers', [low, high]);
+      }
+
+      if (this.autoStroke.enabled) {
+        const { len } = this.autoStroke;
+        const cMin = this.autoStroke.low + len / 2;
+        const cMax = Math.max(cMin, this.autoStroke.high - len / 2);
+
+        autoAnim.center = clamp(autoAnim.center, cMin, cMax);
+        this.syncAutoPhase(autoAnim.center);
+        this.renderAutoStroke();
+      }
+
+      return [Math.round(this.autoStroke.low * 100), Math.round(this.autoStroke.high * 100)];
+    },
+
+    /**
+     * Widen or narrow the barriers around their center. The gap never drops
+     * under the auto window length (the window must fit) nor under the 0.05
+     * margin of the barrier slider.
+     */
+    scaleAutoBarriers (delta) {
+      const {
+        low, high, enabled, len,
+      } = this.autoStroke;
+      const minGap = Math.ceil((enabled ? Math.max(0.05, len) : 0.05) * 100 - 1e-9);
+      const gap = Math.round(clamp(Math.round((high - low) * 100) + delta * 100, minGap, 100));
+      const center = ((low + high) * 100) / 2;
+      const lowC = Math.round(clamp(center - gap / 2, 0, 100 - gap));
+
+      return this.commitAutoBarriers(lowC, lowC + gap);
+    },
+
+    /** Move both barriers up or down, keeping the same gap. */
+    shiftAutoBarriers (delta) {
+      const gap = Math.round((this.autoStroke.high - this.autoStroke.low) * 100);
+      const lowC = Math.round(clamp(Math.round(this.autoStroke.low * 100) + delta * 100, 0, 100 - gap));
+
+      return this.commitAutoBarriers(lowC, lowC + gap);
+    },
+
+    /** One step on the shape slider: rounder (towards 100) or pointier (towards 0). */
+    stepAutoShape (delta) {
+      const step = Math.max(1, Math.round(this.voiceSteps.strokeRange * 100));
+      const shape = clamp(Math.round(this.autoStroke.shape + delta * step), 0, 100);
+
+      if (shape !== this.autoStroke.shape) {
+        if (autoSliders.shape) {
+          autoSliders.shape.set(shape);
+        } else {
+          this.autoStroke.shape = shape;
+          sliderStorage.save('free-play-auto-stroke-shape', shape);
+        }
+
+        if (this.autoStroke.enabled && !autoAnim.running) {
+          this.renderAutoStroke();
+        }
+      }
+
+      return shape;
+    },
+
+    /**
+     * "master ...": the same move on the six limit sliders at once. While auto
+     * stroke is on, wider and narrower change the auto window length, and
+     * higher and lower leave the stroke axis alone (auto stroke owns it).
+     */
+    applyMasterVoiceAction (action) {
+      const autoOn = this.autoStroke.enabled;
+      let count = 0;
+
+      this.axes.forEach((axis) => {
+        const axisStep = axis === 'twist' ? this.voiceSteps.twistRange : this.voiceSteps.strokeRange;
+
+        if (axis === 'stroke' && autoOn) {
+          if (action === 'wider' || action === 'narrower') {
+            this.adjustAutoLength(action === 'wider' ? this.voiceSteps.strokeRange : -this.voiceSteps.strokeRange);
+            count += 1;
+          }
+
+          return;
+        }
+
+        const limits = this.currentLimits(axis);
+        let next;
+
+        if (action === 'up' || action === 'down') {
+          next = shiftLimits(limits, action === 'up' ? this.voiceSteps.strokeShift : -this.voiceSteps.strokeShift);
+        } else {
+          next = scaleLimits(limits, action === 'wider' ? axisStep : -axisStep);
+        }
+
+        this.limitValues[axis] = next;
+        count += 1;
+      });
+
+      return `${this.$t(`cmd.stroke-${action}`)} (${this.$t('output.all')}): ${this.$t('voice.masterCount', { count })}`;
+    },
+
+    /**
+     * Auto stroke voice actions. Each one drives the slider it makes sense for:
+     * on/off for the block, faster/slower for its BPM, larger/smaller and
+     * higher/lower for the barrier slider, rounder/pointier for the shape.
+     */
     applyAutoVoiceAction (action) {
       if (!this.autoReady) {
         return this.voiceStatus;
@@ -1497,7 +1699,7 @@ export default {
         return label();
       }
 
-      // Changing the auto BPM also works while auto stroke is off.
+      // BPM, barriers and shape can be prepared while auto stroke is off.
       if (action === 'faster' || action === 'slower') {
         const direction = action === 'faster' ? 1 : -1;
         const bpm = clamp(Math.round(this.autoStroke.bpm + direction * this.voiceSteps.bpm), AUTO_BPM_MIN, AUTO_BPM_MAX);
@@ -1511,30 +1713,27 @@ export default {
         return `${label()}: ${bpm} BPM`;
       }
 
-      if (!this.autoStroke.enabled) {
-        return this.$t('voice.autoStrokeOff');
+      if (action === 'larger' || action === 'smaller') {
+        const delta = action === 'larger' ? this.voiceSteps.strokeRange : -this.voiceSteps.strokeRange;
+        const [low, high] = this.scaleAutoBarriers(delta);
+
+        return `${label()}: ${low} % – ${high} %`;
       }
 
-      const { low, high } = this.autoStroke;
-      const gap = high - low;
-      const delta = action === 'larger' ? this.voiceSteps.strokeRange : -this.voiceSteps.strokeRange;
-      const maxLen = Math.max(AUTO_MIN_STEP, Math.min(1, gap));
-      const len = Math.round(clamp(this.autoStroke.len + delta, AUTO_MIN_STEP, maxLen) * 1000) / 1000;
+      if (action === 'up' || action === 'down') {
+        const delta = action === 'up' ? this.voiceSteps.strokeShift : -this.voiceSteps.strokeShift;
+        const [low, high] = this.shiftAutoBarriers(delta);
 
-      if (len !== this.autoStroke.len) {
-        this.autoStroke.len = len;
-        sliderStorage.save('free-play-auto-stroke-length', len);
-
-        // Keep the window where it is, then show the new length right away.
-        const cMin = low + len / 2;
-        const cMax = Math.max(cMin, high - len / 2);
-
-        autoAnim.center = clamp(autoAnim.center, cMin, cMax);
-        this.syncAutoPhase(autoAnim.center);
-        this.renderAutoStroke();
+        return `${label()}: ${low} % – ${high} %`;
       }
 
-      return `${label()}: ${Math.round(len * 100)} %`;
+      if (action === 'rounder' || action === 'pointier') {
+        const shape = this.stepAutoShape(action === 'rounder' ? 1 : -1);
+
+        return `${label()}: ${shape}`;
+      }
+
+      return this.voiceStatus;
     },
   },
 };

@@ -134,7 +134,7 @@
               :title="entryResult(entry)"
             >
               <span class="log-time">{{ entryTime(entry) }}</span>
-              <span class="log-heard">{{ entry.transcript || '—' }}</span>
+              <span class="log-heard">{{ entry.transcript || entry.code || '—' }}</span>
               <span class="log-result">{{ entryResult(entry) }}</span>
             </li>
           </ul>
@@ -199,8 +199,9 @@ let dragState = null;
 
 /** Rows of the extended commands table: label key, then one example per language. */
 const EXTENDED_ROWS = [
-  'axes', 'up', 'down', 'wider', 'narrower',
+  'axes', 'up', 'down', 'wider', 'narrower', 'masterWider',
   'autoOn', 'autoOff', 'autoFaster', 'autoSlower', 'autoLarger', 'autoSmaller',
+  'autoUp', 'autoDown', 'autoRounder', 'autoPointier',
 ];
 
 export default {
@@ -360,6 +361,10 @@ export default {
 
       if (entry.kind === 'prefix') {
         return '…';
+      }
+
+      if (entry.kind === 'reconnect') {
+        return entry.code || 'reconnect';
       }
 
       return entry.status || entry.command || '—';

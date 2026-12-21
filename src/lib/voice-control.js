@@ -11,12 +11,18 @@ const IGNORED_ERRORS = ['no-speech', 'aborted'];
 const FATAL_ERRORS = [
   'not-allowed',
   'service-not-allowed',
-  'audio-capture',
   'language-not-supported',
 ];
 
-/** Chrome ends a continuous session after a silence; restart it after this delay. */
-const RESTART_DELAY = 150;
+/**
+ * Transient errors: the speech service dropped the connection or the
+ * microphone was briefly busy. The session is kept open and restarted after
+ * a growing delay instead of stopping.
+ */
+const RETRYABLE_ERRORS = ['network', 'audio-capture'];
+
+/** Chrome ends a continuous session after a silence; restart it after this short gap. */
+const RESTART_DELAY = 120;
 
 /** First wait before reconnecting after a network error, doubled on every miss. */
 const NETWORK_RETRY_DELAY = 400;
@@ -54,6 +60,12 @@ class VoiceControl {
   // Errors already reported, so a flapping connection only warns once.
   #reportedErrors = new Set();
 
+  // Last error of the current session: '' for a normal silence end.
+  #lastError = '';
+
+  // How many times the session was restarted since the user pressed the button.
+  #reconnects = 0;
+
   constructor ({ language = 'en-US' } = {}) {
     this.#language = language;
   }
@@ -73,6 +85,11 @@ class VoiceControl {
   /** True while the user wants to listen, including during a reconnect. */
   get active () {
     return this.#shouldListen;
+  }
+
+  /** Session health since the last manual start, saved with the voice log. */
+  get stats () {
+    return { reconnects: this.#reconnects, lastError: this.#lastError };
   }
 
   setExtended (extended) {
@@ -108,6 +125,8 @@ class VoiceControl {
     this.#shouldListen = true;
     this.#retryDelay = RESTART_DELAY;
     this.#reportedErrors.clear();
+    this.#lastError = '';
+    this.#reconnects = 0;
     this.#startRecognition();
   }
 
@@ -183,19 +202,27 @@ class VoiceControl {
     };
 
     recognition.onerror = (event) => {
-      if (this.#recognition !== recognition || IGNORED_ERRORS.includes(event.error)) {
+      if (this.#recognition !== recognition) {
         return;
       }
+
+      if (IGNORED_ERRORS.includes(event.error)) {
+        // Normal end of a continuous session: nothing to report.
+        this.#lastError = '';
+        return;
+      }
+
+      this.#lastError = event.error;
 
       if (!this.#reportedErrors.has(event.error)) {
         this.#reportedErrors.add(event.error);
         this.$emit('error', event.error);
       }
 
-      if (event.error === 'network') {
+      if (RETRYABLE_ERRORS.includes(event.error)) {
         // Transient: keep the session open and reconnect later, a bit slower
         // on every failed attempt. The microphone is not cut for this.
-        this.#retryDelay = Math.min(this.#retryDelay * 2, MAX_RETRY_DELAY);
+        this.#retryDelay = Math.min(Math.max(this.#retryDelay * 2, NETWORK_RETRY_DELAY), MAX_RETRY_DELAY);
         return;
       }
 
@@ -219,8 +246,13 @@ class VoiceControl {
 
       if (this.#shouldListen) {
         // Stay "listening" for the user: the session is only being reconnected.
-        this.$emit('reconnecting');
-        this.#restartTimer = setTimeout(() => this.#startRecognition(), this.#retryDelay);
+        // A quiet end (silence timeout) restarts at once; an error waits longer.
+        const error = this.#lastError;
+
+        this.#lastError = '';
+        this.#reconnects += 1;
+        this.$emit('reconnecting', { error, count: this.#reconnects });
+        this.#restartTimer = setTimeout(() => this.#startRecognition(), error ? this.#retryDelay : RESTART_DELAY);
       } else {
         this.$emit('listening', false);
       }
@@ -242,7 +274,8 @@ class VoiceControl {
 
   #handleResult (event) {
     // Recognition works again: next reconnection can be immediate.
-    this.#retryDelay = NETWORK_RETRY_DELAY;
+    this.#retryDelay = RESTART_DELAY;
+    this.#lastError = '';
 
     let interim = '';
 

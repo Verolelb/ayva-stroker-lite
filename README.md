@@ -2,7 +2,7 @@
 
 **English** | [Français](README.fr.md)
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.52.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.53.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Easy use**: portable app in one exe file, nothing to install. On launch, it offers to install what is missing automatically (Microsoft Edge, USB-SERIAL CH340 driver).
 
@@ -18,6 +18,8 @@ A small web based stroker app powered by [Ayva.js](https://github.com/ayvasoftwa
 - 🎮 Any gamepad works: left stick drives the stroke, right stick drives the BPM range, A/Cross is play/stop, X/Square goes home.
 - 🕹️ A live gamepad drawing on screen shows your sticks and buttons in real time.
 - 🎤 Voice commands move the sliders and control playback in five languages.
+- 🎛️ Voice commands follow the Master slider too (`master wider`, `master lower`, `all tighter`), auto stroke voice commands drive its barrier and shape sliders (`auto stroke larger`, `auto stroke higher`, `auto stroke rounder`), and `plus large` / `moins large` change the auto stroke length inside its barriers.
+- 🎤 Fewer microphone cut-offs: a short silence restart no longer shows “Reconnecting…”, transient network or busy-microphone errors retry on their own, and the voice log records the number of session restarts.
 - 🪟 The Voice Commands window is now a floating panel you can drag while the app keeps running; the **Extended** checkbox is in the voice bar with a short help bubble, an axis name said alone waits for the next move (“surge” … “tighter”), and near misses are accepted better.
 - 🗣️ An optional "Extended commands" mode in the Voice Commands window: say an axis name first, then the move (`stroke wider`, `surge tighter`, `roll higher`…), plus `auto stroke on / off`, `faster / slower`, `larger / smaller`.
 - 🌀 Strokes are grouped by category with one checkbox per family, plus an "Extra strokes" section with seven themed move sets.
@@ -80,15 +82,19 @@ scripts reading `parameters.maxAmplitude` keep working.
 Under the `stroke` row, an **auto stroke** checkbox makes the selected stroke window
 glide left and right without changing its length. The motion is a simple sine whose
 **auto BPM** is independent from the BPM range in the Parameters panel. Two barriers,
-**low point** and **high point** (instead of "max amplitude" on this row), bound the
+**low point** and **high point** (instead of "max stroke" on this row), bound the
 window travel: it slows down at the barrier, then goes back.
 
 The **shape** slider tunes the sine: to the left more **pointed** (more constant speed,
 sharper turn), in the centre the plain sine, to the right more **rounded** (the window
 slows down longer at the barriers). Everything is remembered. While "auto stroke" is on,
 the `stroke` handles are driven automatically (the slider is locked, the Master slider
-leaves stroke alone) and stroke voice commands are ignored (except the extended
-`auto stroke…` commands when that option is on); unchecked, manual stroke works as before.
+leaves stroke alone). Stroke voice commands still reshape the auto window: `plus large` /
+`moins large` (`stroke wider` / `stroke narrower`) change its length inside the barriers,
+while `higher` / `lower` do not apply and answer with a short hint. With extended commands
+on, `auto stroke…` drives the block itself: `on` / `off`, `faster` / `slower` (BPM),
+`larger` / `smaller` and `higher` / `lower` (barrier slider), `rounder` / `pointier`
+(shape slider); unchecked, manual stroke works as before.
 **Stop** pauses the wave where it is; **Play** resumes from the same point.
 
 ### Free play
@@ -150,7 +156,8 @@ option is off by default and remembered in the browser; when it is off, the usua
 commands work exactly as before. The **Extended** checkbox is also in the voice bar, with a
 “?” bubble that explains it. An axis name said on its own (`surge`) is kept for a few
 seconds: the app waits for the move that follows (`tighter`) instead of reporting “no
-command”.
+command”. The prefix `master` (`all`, `tous`) applies the move to the six limit sliders at
+once, in all the supported languages.
 
 Matching is deliberately forgiving so commands can be improvised: accents, capitals and
 punctuation are ignored, each language understands many variants of the same command, and
@@ -222,7 +229,7 @@ npm run lint
 
 ### Windows app (exe)
 
-`release/AyvaStrokerLite-v1.52.0.exe` is a single-file Windows launcher. It serves the bundled app
+`release/AyvaStrokerLite-v1.53.0.exe` is a single-file Windows launcher. It serves the bundled app
 on `127.0.0.1` and opens it in a Microsoft Edge app window. Double-click it: no terminal and
 no Node.js needed. It needs Microsoft Edge, the USB-SERIAL CH340 driver (to connect the SR6
 or OSR2 over USB) and .NET Framework 4.x. At startup, if Microsoft Edge or the CH340
