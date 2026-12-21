@@ -2,7 +2,7 @@
 
 **English** | [Français](README.fr.md)
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.51.2.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.52.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Easy use**: portable app in one exe file, nothing to install. On launch, it offers to install what is missing automatically (Microsoft Edge, USB-SERIAL CH340 driver).
 
@@ -18,6 +18,7 @@ A small web based stroker app powered by [Ayva.js](https://github.com/ayvasoftwa
 - 🎮 Any gamepad works: left stick drives the stroke, right stick drives the BPM range, A/Cross is play/stop, X/Square goes home.
 - 🕹️ A live gamepad drawing on screen shows your sticks and buttons in real time.
 - 🎤 Voice commands move the sliders and control playback in five languages.
+- 🪟 The Voice Commands window is now a floating panel you can drag while the app keeps running; the **Extended** checkbox is in the voice bar with a short help bubble, an axis name said alone waits for the next move (“surge” … “tighter”), and near misses are accepted better.
 - 🗣️ An optional "Extended commands" mode in the Voice Commands window: say an axis name first, then the move (`stroke wider`, `surge tighter`, `roll higher`…), plus `auto stroke on / off`, `faster / slower`, `larger / smaller`.
 - 🌀 Strokes are grouped by category with one checkbox per family, plus an "Extra strokes" section with seven themed move sets.
 - ⏱️ Pauses can last up to 160 s and the shortest pattern is now 0.5 s.
@@ -110,7 +111,8 @@ leaves stroke alone) and stroke voice commands are ignored (except the extended
 
 The Output panel has a **Voice** button that listens through the browser's Web Speech
 API (Chrome and Edge), a language picker (Français, English, Español, 日本語, 中文) and a
-**Voice commands** link that opens the full phrase list. Saying a phrase moves the two
+**Voice commands** link that opens the full phrase list in a floating panel: drag its title
+bar to move it and keep it open while the app runs behind it. Saying a phrase moves the two
 handles of the stroke or twist limit slider, stopped as well as during playback.
 
 ![Voice bar (microphone, language picker, status) and the command list in five languages](docs/en/voice-commands.png)
@@ -145,7 +147,10 @@ works in every language with the localized axis names (`course plus large`, `ava
 serré`, `roulis plus haut`…). Auto stroke: `auto stroke on`, `auto stroke off`, `auto
 stroke faster`, `auto stroke slower`, `auto stroke larger`, `auto stroke smaller`. The
 option is off by default and remembered in the browser; when it is off, the usual
-commands work exactly as before.
+commands work exactly as before. The **Extended** checkbox is also in the voice bar, with a
+“?” bubble that explains it. An axis name said on its own (`surge`) is kept for a few
+seconds: the app waits for the move that follows (`tighter`) instead of reporting “no
+command”.
 
 Matching is deliberately forgiving so commands can be improvised: accents, capitals and
 punctuation are ignored, each language understands many variants of the same command, and
@@ -217,7 +222,7 @@ npm run lint
 
 ### Windows app (exe)
 
-`release/AyvaStrokerLite-v1.51.2.exe` is a single-file Windows launcher. It serves the bundled app
+`release/AyvaStrokerLite-v1.52.0.exe` is a single-file Windows launcher. It serves the bundled app
 on `127.0.0.1` and opens it in a Microsoft Edge app window. Double-click it: no terminal and
 no Node.js needed. It needs Microsoft Edge, the USB-SERIAL CH340 driver (to connect the SR6
 or OSR2 over USB) and .NET Framework 4.x. At startup, if Microsoft Edge or the CH340

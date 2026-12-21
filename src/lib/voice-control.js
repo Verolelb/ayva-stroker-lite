@@ -16,19 +16,20 @@ const FATAL_ERRORS = [
 ];
 
 /** Chrome ends a continuous session after a silence; restart it after this delay. */
-const RESTART_DELAY = 300;
+const RESTART_DELAY = 150;
 
 /** First wait before reconnecting after a network error, doubled on every miss. */
-const NETWORK_RETRY_DELAY = 600;
+const NETWORK_RETRY_DELAY = 400;
 
-/** Longest wait between two reconnection attempts. */
-const MAX_RETRY_DELAY = 10000;
+/** Longest wait between two reconnection attempts: keep the gap short so speech is not lost. */
+const MAX_RETRY_DELAY = 2000;
 
 /**
  * Thin wrapper around the Web Speech API.
  *
  * Emits:
  * - listening (boolean): a session started or ended.
+ * - reconnecting (): the session ended while still needed, a new one is starting.
  * - interim (string): text being transcribed, shown as live feedback.
  * - result ({ command, count, transcript }): one final sentence, command is
  *   null when no phrase was recognized, count is how many times it was said.
@@ -138,10 +139,19 @@ class VoiceControl {
 
   #startRecognition () {
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const previous = this.#recognition;
 
-    if (this.#recognition) {
+    if (previous) {
+      // Detach first: aborting may fire onend synchronously, and that old
+      // session must not schedule a second restart next to the new one.
+      this.#recognition = null;
+      previous.onstart = null;
+      previous.onresult = null;
+      previous.onerror = null;
+      previous.onend = null;
+
       try {
-        this.#recognition.abort();
+        previous.abort();
       } catch (error) {
         // Already stopped.
       }
@@ -209,6 +219,7 @@ class VoiceControl {
 
       if (this.#shouldListen) {
         // Stay "listening" for the user: the session is only being reconnected.
+        this.$emit('reconnecting');
         this.#restartTimer = setTimeout(() => this.#startRecognition(), this.#retryDelay);
       } else {
         this.$emit('listening', false);
@@ -222,6 +233,10 @@ class VoiceControl {
     } catch (error) {
       this.#recognition = null;
       this.$emit('error', error.name === 'InvalidStateError' ? 'busy' : 'start-failed');
+
+      if (this.#shouldListen) {
+        this.#restartTimer = setTimeout(() => this.#startRecognition(), this.#retryDelay);
+      }
     }
   }
 

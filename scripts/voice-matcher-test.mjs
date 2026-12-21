@@ -18,7 +18,7 @@ const copy = path.join(os.tmpdir(), `voice-commands-${process.pid}.mjs`);
 fs.writeFileSync(copy, fs.readFileSync(source, 'utf8'));
 
 const {
-  COMMANDS, LANGUAGES, extendedExamples, parseCommand, parseCommandAny, parseCommands,
+  COMMANDS, LANGUAGES, extendedExamples, isPrefixOnly, parseCommand, parseCommandAny, parseCommands,
 } = await import(pathToFileURL(copy).href);
 
 /** [language, spoken transcript, expected command id or null] */
@@ -196,6 +196,43 @@ const EXTENDED_CASES = [
   // Cross-language (axis said in the language selected, or in English)
   ['fr-FR', 'stroke wider', 'stroke-wider'],
   ['fr-FR', 'roll tighter', 'roll-narrower'],
+  // "moins large" narrows, never widens
+  ['fr-FR', 'course moins large', 'stroke-narrower'],
+  ['fr-FR', 'moins large', 'stroke-narrower'],
+  ['fr-FR', 'avance moins large', 'surge-narrower'],
+  ['fr-FR', 'course moins serré', 'stroke-wider'],
+  ['fr-FR', 'course moins étroit', 'stroke-wider'],
+  ['es-ES', 'carrera menos grande', 'stroke-narrower'],
+  ['es-ES', 'avance menos ancho', 'surge-narrower'],
+  // Near misses accepted for axis names and moves
+  ['fr-FR', 'course plus lard', 'stroke-wider'],
+  ['fr-FR', 'course moins lard', 'stroke-narrower'],
+  ['fr-FR', 'stroque plus large', 'stroke-wider'],
+  ['fr-FR', 'course plus eau', 'stroke-up'],
+  ['fr-FR', 'rouli plus haut', 'roll-up'],
+  ['fr-FR', 'course auto plus vite', 'auto-faster'],
+  ['en-US', 'strok wider', 'stroke-wider'],
+  ['en-US', 'surdge tighter', 'surge-narrower'],
+  ['en-US', 'role wider', 'roll-wider'],
+  ['en-US', 'auto strok faster', 'auto-faster'],
+  ['es-ES', 'carera más ancha', 'stroke-wider'],
+];
+
+/** [language, sentence, expected isPrefixOnly answer], option ON. */
+const PREFIX_CASES = [
+  ['fr-FR', 'course', true],
+  ['fr-FR', 'avance', true],
+  ['fr-FR', 'course auto', true],
+  ['fr-FR', 'stroque', true],
+  ['fr-FR', 'augmente la course', false],
+  ['fr-FR', 'bonjour', false],
+  ['en-US', 'surge', true],
+  ['en-US', 'auto stroke', true],
+  ['en-US', 'surge tighter', false],
+  ['es-ES', 'carrera', true],
+  ['ja-JP', 'ストローク', true],
+  ['zh-CN', '行程', true],
+  ['zh-CN', '自动行程', true],
 ];
 
 /** Same sentences with the option OFF: only the usual commands, never an axis prefix. */
@@ -208,6 +245,20 @@ const EXTENDED_OFF_CASES = [
 ];
 
 let failures = 0;
+
+PREFIX_CASES.forEach(([language, spoken, expected]) => {
+  const found = isPrefixOnly(spoken, language, { extended: true });
+
+  if (found !== expected) {
+    failures += 1;
+    console.log(`FAIL (prefix) [${language}] "${spoken}" -> ${found} (expected ${expected})`);
+  }
+});
+
+if (isPrefixOnly('course', 'fr-FR') !== false) {
+  failures += 1;
+  console.log('FAIL (prefix) "course" with the option off must not count as a prefix');
+}
 
 EXTENDED_CASES.forEach(([language, spoken, expected]) => {
   const { command } = parseCommands(spoken, language, { extended: true });
@@ -283,7 +334,7 @@ COMMANDS.forEach((command) => {
 });
 
 const total = CASES.length + CROSS_CASES.length + REPEAT_CASES.length
-  + EXTENDED_CASES.length + EXTENDED_OFF_CASES.length;
+  + EXTENDED_CASES.length + EXTENDED_OFF_CASES.length + PREFIX_CASES.length + 1;
 
 console.log(`${total} transcripts, ${COMMANDS.length} commands, ${LANGUAGES.length} languages`);
 console.log(failures === 0 ? 'ALL OK' : `${failures} failure(s)`);

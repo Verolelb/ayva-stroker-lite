@@ -272,16 +272,16 @@ const EXTRA_ACTION_WORDS = {
     'en-US': ['a little lower', 'less high'],
   },
   wider: {
-    'fr-FR': ['plus large', 'large', 'plus grand', 'plus grande', 'plus ample'],
-    'en-US': ['larger', 'large', 'bigger'],
-    'es-ES': ['más grande', 'mas grande', 'grande', 'más amplio', 'mas amplio'],
+    'fr-FR': ['plus large', 'plus grand', 'plus grande', 'plus ample', 'moins serré', 'moins serre', 'moins étroit', 'moins etroit'],
+    'en-US': ['larger', 'large', 'bigger', 'looser', 'less tight'],
+    'es-ES': ['más grande', 'mas grande', 'más amplio', 'mas amplio', 'menos apretado', 'más suelto', 'mas suelto', 'menos ajustado'],
     'ja-JP': ['もっと大きく', '大きく'],
     'zh-CN': ['大一点', '更大', '更宽', '大一些'],
   },
   narrower: {
-    'fr-FR': ['plus serré', 'plus serre', 'plus étroit', 'plus etroit', 'plus petit', 'plus petite', 'moins grand', 'moins grande', 'réduis', 'reduis'],
-    'en-US': ['smaller', 'short', 'shorter', 'tight', 'tighter'],
-    'es-ES': ['más pequeño', 'mas pequeno', 'pequeño', 'pequeno', 'menos grande', 'más ajustado', 'mas ajustado', 'ajustado'],
+    'fr-FR': ['plus serré', 'plus serre', 'plus étroit', 'plus etroit', 'moins étroit', 'moins etroit', 'plus petit', 'plus petite', 'moins grand', 'moins grande', 'réduis', 'reduis'],
+    'en-US': ['smaller', 'short', 'shorter', 'tight', 'tighter', 'more tight'],
+    'es-ES': ['más pequeño', 'mas pequeno', 'pequeño', 'pequeno', 'menos grande', 'más ajustado', 'mas ajustado', 'ajustado', 'más apretado', 'mas apretado'],
     'ja-JP': ['もっと小さく', '小さく', '狭く'],
     'zh-CN': ['小一点', '更小', '更窄', '小一些'],
   },
@@ -393,6 +393,9 @@ const ALIASES = {
     larg: 'large',
     largue: 'large',
     larges: 'large',
+    lard: 'large',
+    lards: 'large',
+    larde: 'large',
     mason: 'maison',
     maisons: 'maison',
     arret: 'arrete',
@@ -401,6 +404,36 @@ const ALIASES = {
     arretez: 'arrete',
     vitte: 'vite',
     serrez: 'serre',
+    // "plus haut" / "moins haut" often come back as "plus eau" or "plus au".
+    eau: 'haut',
+    oh: 'haut',
+    ho: 'haut',
+    au: 'haut',
+    // Axis names heard with the French or the English model.
+    cours: 'course',
+    courses: 'course',
+    strok: 'stroke',
+    strock: 'stroke',
+    stroque: 'stroke',
+    surdge: 'surge',
+    serge: 'surge',
+    sarge: 'surge',
+    tortion: 'torsion',
+    torssion: 'torsion',
+    rouli: 'roulis',
+    roulie: 'roulis',
+    tankage: 'tangage',
+    tangaje: 'tangage',
+    latrale: 'lateral',
+    touiste: 'twist',
+    touist: 'twist',
+    role: 'roll',
+    rolls: 'roll',
+    piche: 'pitch',
+    pitche: 'pitch',
+    pitsh: 'pitch',
+    autostrok: 'autostroke',
+    ostroke: 'autostroke',
     // English "play" said with the French model.
     plaie: 'play',
     plait: 'play',
@@ -412,15 +445,39 @@ const ALIASES = {
     hire: 'higher',
     hyer: 'higher',
     widder: 'wider',
+    widr: 'wider',
     norrow: 'narrow',
     naro: 'narrow',
     tider: 'tighter',
+    tigher: 'tighter',
+    tightr: 'tighter',
+    tidder: 'tighter',
     stopp: 'stop',
     startt: 'start',
     strart: 'start',
     hoem: 'home',
     sloer: 'slower',
     slowr: 'slower',
+    slowe: 'slower',
+    // Axis names and near misses.
+    strok: 'stroke',
+    stroak: 'stroke',
+    strook: 'stroke',
+    strock: 'stroke',
+    surdge: 'surge',
+    serge: 'surge',
+    swade: 'sway',
+    swei: 'sway',
+    twisp: 'twist',
+    twis: 'twist',
+    touist: 'twist',
+    rowl: 'roll',
+    rol: 'roll',
+    role: 'roll',
+    pich: 'pitch',
+    pitsh: 'pitch',
+    autostrok: 'autostroke',
+    ostroke: 'autostroke',
   },
   'es-ES': {
     mass: 'mas',
@@ -432,6 +489,18 @@ const ALIASES = {
     deten: 'detente',
     pare: 'detente',
     orijen: 'origen',
+    careras: 'carrera',
+    carera: 'carrera',
+    abance: 'avance',
+    latral: 'lateral',
+    latera: 'lateral',
+    girio: 'giro',
+    valanceo: 'balanceo',
+    inclinaion: 'inclinacion',
+    inclinasion: 'inclinacion',
+    automatic: 'automatica',
+    autostrok: 'autostroke',
+    ostroke: 'autostroke',
   },
   'ja-JP': {
     とめて: '止めて',
@@ -835,8 +904,143 @@ function takeAction (text, actions, language, order) {
   return null;
 }
 
+/**
+ * Match every word of a phrase against the spoken words, in any order and with
+ * near misses accepted. Returns the score and the used word indexes, or null.
+ */
+function matchWords (words, phraseWords) {
+  const used = new Set();
+  let total = 0;
+
+  for (const word of phraseWords) {
+    let best = 0;
+    let bestIndex = -1;
+
+    words.forEach((candidate, index) => {
+      if (used.has(index) || !wordsMatch(candidate, word)) {
+        return;
+      }
+
+      const score = candidate === word ? 1 : wordSimilarity(candidate, word);
+
+      if (score > best) {
+        best = score;
+        bestIndex = index;
+      }
+    });
+
+    if (bestIndex === -1) {
+      return null;
+    }
+
+    used.add(bestIndex);
+    total += best;
+  }
+
+  return { score: total / phraseWords.length, used };
+}
+
+/** Closest axis or auto phrase heard when the exact spelling did not match (Latin). */
+function takeFuzzyPrefix (text, phrases, language) {
+  if (isCjk(language)) {
+    return null;
+  }
+
+  const words = text.split(' ').filter(Boolean);
+  const scored = [];
+
+  phrases.forEach((phrase) => {
+    const phraseWords = phrase.split(' ').filter(Boolean);
+
+    if (!phraseWords.length || phraseWords.length > words.length) {
+      return;
+    }
+
+    const found = matchWords(words, phraseWords);
+
+    if (found) {
+      scored.push({ score: found.score, phrase, used: found.used });
+    }
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+
+  if (!scored.length || scored[0].score < 0.78) {
+    return null;
+  }
+
+  const best = scored[0];
+  const runnerUp = scored.find((candidate) => candidate.phrase !== best.phrase);
+
+  if (runnerUp && best.score - runnerUp.score < 0.06) {
+    return null;
+  }
+
+  return {
+    phrase: best.phrase,
+    rest: words.filter((unused, index) => !best.used.has(index)).join(' '),
+  };
+}
+
+/** Action found by near misses when no exact phrase matched (Latin). */
+function takeFuzzyAction (text, actions, language, order) {
+  if (isCjk(language)) {
+    return null;
+  }
+
+  const words = text.split(' ').filter(Boolean);
+
+  if (!words.length) {
+    return null;
+  }
+
+  const scored = [];
+
+  order.forEach((action) => {
+    let best = 0;
+
+    (actions[action] || []).forEach((phrase) => {
+      const phraseWords = phrase.split(' ').filter(Boolean);
+
+      if (!phraseWords.length || phraseWords.length > words.length) {
+        return;
+      }
+
+      const found = matchWords(words, phraseWords);
+
+      if (found) {
+        best = Math.max(best, found.score);
+      }
+    });
+
+    if (best > 0) {
+      scored.push({ action, score: best });
+    }
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+
+  if (!scored.length || scored[0].score < 0.8) {
+    return null;
+  }
+
+  const runnerUp = scored[1];
+
+  if (runnerUp && scored[0].score - runnerUp.score < 0.08) {
+    return null;
+  }
+
+  return scored[0].action;
+}
+
 const ACTION_ORDER = ['faster', 'slower', 'up', 'down', 'wider', 'narrower'];
 const AUTO_ACTION_ORDER = ['on', 'off', 'faster', 'slower', 'larger', 'smaller'];
+
+/** Axis or auto phrase heard at the start of the sentence, exact first. */
+function takePrefix (normalized, phrases, language) {
+  return takePhrase(normalized, phrases, language)
+    || takeFuzzyPrefix(normalized, phrases, language);
+}
 
 /**
  * Extended command: axis name first, then the move (or auto stroke + action).
@@ -850,10 +1054,11 @@ function extendedCommand (text, language) {
   }
 
   const index = extendedIndex(language);
-  const auto = takePhrase(normalized, index.auto, language);
+  const auto = takePrefix(normalized, index.auto, language);
 
   if (auto) {
-    const action = takeAction(auto.rest, index.autoActions, language, AUTO_ACTION_ORDER);
+    const action = takeAction(auto.rest, index.autoActions, language, AUTO_ACTION_ORDER)
+      || takeFuzzyAction(auto.rest, index.autoActions, language, AUTO_ACTION_ORDER);
 
     if (action) {
       return {
@@ -866,8 +1071,11 @@ function extendedCommand (text, language) {
   }
 
   for (const axis of EXTENDED_AXES) {
-    const taken = takePhrase(normalized, index.axes[axis], language);
-    const action = taken ? takeAction(taken.rest, index.actions, language, ACTION_ORDER) : null;
+    const taken = takePrefix(normalized, index.axes[axis], language);
+    const action = taken
+      ? takeAction(taken.rest, index.actions, language, ACTION_ORDER)
+        || takeFuzzyAction(taken.rest, index.actions, language, ACTION_ORDER)
+      : null;
 
     if (action) {
       return {
@@ -1024,6 +1232,35 @@ export function parseCommandAny (text, language, options = {}) {
   });
 
   return found.size === 1 ? [...found.values()][0] : null;
+}
+
+/**
+ * True when the sentence only names an axis (or auto stroke) and no move was
+ * understood, so the next sentence can carry the move: "surge" … "tighter".
+ */
+export function isPrefixOnly (text, language, options = {}) {
+  if (!options.extended || !text) {
+    return false;
+  }
+
+  // A sentence that already matches a command is never taken as a prefix.
+  if (parseCommand(text, language, options)) {
+    return false;
+  }
+
+  const normalized = applyAliases(normalize(text, language), language);
+
+  if (!normalized) {
+    return false;
+  }
+
+  const index = extendedIndex(language);
+
+  if (takePrefix(normalized, index.auto, language)) {
+    return true;
+  }
+
+  return EXTENDED_AXES.some((axis) => Boolean(takePrefix(normalized, index.axes[axis], language)));
 }
 
 /** A single transcript never fires more steps than this, whatever was heard. */

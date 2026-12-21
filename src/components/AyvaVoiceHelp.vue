@@ -1,6 +1,6 @@
 <template>
-  <div class="modal-body-voice">
-    <div class="toolbar">
+  <div class="modal-body-voice lil-gui" :style="panelStyle">
+    <div class="toolbar" @pointerdown="startDrag">
       <span class="toolbar-left">
         <span>{{ $t('vh.title') }}</span>
       </span>
@@ -125,6 +125,20 @@
         <p class="steps-note">
           {{ $t('vh.logHint') }}
         </p>
+        <template v-if="recentEntries.length">
+          <div class="log-recent-title">{{ $t('vh.logRecent') }}</div>
+          <ul class="log-recent">
+            <li
+              v-for="(entry, index) of recentEntries"
+              :key="index"
+              :title="entryResult(entry)"
+            >
+              <span class="log-time">{{ entryTime(entry) }}</span>
+              <span class="log-heard">{{ entry.transcript || '—' }}</span>
+              <span class="log-result">{{ entryResult(entry) }}</span>
+            </li>
+          </ul>
+        </template>
         <div class="log-actions">
           <button
             type="button"
@@ -166,6 +180,8 @@ import {
   helpPhrases,
 } from '../lib/voice-commands.js';
 import { commandLabel } from '../lib/i18n.js';
+import Storage from '../lib/ayva-storage.js';
+import { clamp } from '../lib/util.js';
 import {
   STEP_FIELDS,
   clampStep,
@@ -174,6 +190,12 @@ import {
   saveExtended,
   saveSteps,
 } from '../lib/voice-settings.js';
+
+const storage = new Storage('voice-control');
+const POSITION_KEY = 'help-position';
+
+// Drag state, kept out of Vue's data: only used by pointer handlers.
+let dragState = null;
 
 /** Rows of the extended commands table: label key, then one example per language. */
 const EXTENDED_ROWS = [
@@ -211,10 +233,27 @@ export default {
       stepFields: STEP_FIELDS,
       steps: loadSteps(),
       logFeedback: '',
+      // null until placed: the panel then opens near the top right corner.
+      position: { left: null, top: null },
     };
   },
 
   computed: {
+    panelStyle () {
+      if (this.position.left === null) {
+        return {};
+      }
+
+      return {
+        left: `${this.position.left}px`,
+        top: `${this.position.top}px`,
+      };
+    },
+
+    recentEntries () {
+      return this.log.slice(-6).reverse();
+    },
+
     stepsAreDefault () {
       return STEP_FIELDS.every((field) => this.steps[field.key] === field.fallback);
     },
@@ -237,7 +276,95 @@ export default {
     },
   },
 
+  mounted () {
+    this.placePanel();
+    window.addEventListener('resize', this.placePanel);
+  },
+
+  beforeUnmount () {
+    window.removeEventListener('resize', this.placePanel);
+    this.stopDrag();
+  },
+
   methods: {
+    /** Keep the panel reachable: the title bar always stays on screen. */
+    clampPosition (left, top) {
+      const rect = this.$el.getBoundingClientRect();
+      const minLeft = Math.min(0, -(rect.width - 140));
+      const maxLeft = Math.max(0, window.innerWidth - 140);
+      const maxTop = Math.max(0, window.innerHeight - 40);
+
+      return {
+        left: Math.round(clamp(left, minLeft, maxLeft)),
+        top: Math.round(clamp(top, 0, maxTop)),
+      };
+    },
+
+    placePanel () {
+      const stored = storage.load(POSITION_KEY);
+      const rect = this.$el.getBoundingClientRect();
+      const fallbackLeft = window.innerWidth - rect.width - 16;
+      const left = stored && Number.isFinite(stored.left) ? stored.left : fallbackLeft;
+      const top = stored && Number.isFinite(stored.top) ? stored.top : 16;
+
+      this.position = this.clampPosition(left, top);
+    },
+
+    startDrag (event) {
+      if (event.button !== 0 || event.target.closest('.close')) {
+        return;
+      }
+
+      const rect = this.$el.getBoundingClientRect();
+
+      dragState = { offsetX: event.clientX - rect.left, offsetY: event.clientY - rect.top };
+      window.addEventListener('pointermove', this.onDrag);
+      window.addEventListener('pointerup', this.stopDrag);
+      event.preventDefault();
+    },
+
+    onDrag (event) {
+      if (!dragState) {
+        return;
+      }
+
+      this.position = this.clampPosition(event.clientX - dragState.offsetX, event.clientY - dragState.offsetY);
+    },
+
+    stopDrag () {
+      if (!dragState) {
+        return;
+      }
+
+      dragState = null;
+      window.removeEventListener('pointermove', this.onDrag);
+      window.removeEventListener('pointerup', this.stopDrag);
+
+      if (this.position.left !== null) {
+        storage.save(POSITION_KEY, this.position);
+      }
+    },
+
+    entryTime (entry) {
+      return entry && entry.time ? String(entry.time).slice(11, 19) : '';
+    },
+
+    entryResult (entry) {
+      if (!entry) {
+        return '—';
+      }
+
+      if (entry.kind === 'error') {
+        return entry.code || 'error';
+      }
+
+      if (entry.kind === 'prefix') {
+        return '…';
+      }
+
+      return entry.status || entry.command || '—';
+    },
+
     commandName (command) {
       return commandLabel(command);
     },
@@ -347,14 +474,30 @@ export default {
 <style src="../assets/ayva-modal.css" scoped></style>
 
 <style scoped>
+/* Floating window: stays open while the app keeps running behind it. */
 .modal-body-voice {
-  width: 960px;
-  max-height: 86vh;
+  position: fixed;
+  z-index: 1100;
+  width: min(920px, calc(100vw - 24px));
+  max-height: min(84vh, 780px);
   display: flex;
   flex-direction: column;
   background: var(--ayva-background-medium);
+  border: 1px solid var(--widget-color);
   border-radius: 6px;
   overflow: hidden;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6);
+}
+
+.modal-body-voice .toolbar {
+  flex: none;
+  cursor: move;
+  user-select: none;
+  touch-action: none;
+}
+
+.modal-body-voice .toolbar .close.icon {
+  cursor: pointer;
 }
 
 .voice-help-content {
@@ -577,5 +720,54 @@ td.action {
 .log-feedback {
   color: var(--ayva-text-color-light-gray);
   font-size: 11px;
+}
+
+.log-recent-title {
+  margin-top: 10px;
+  color: var(--ayva-text-color-light-gray);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.log-recent {
+  list-style: none;
+  margin: 5px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.log-recent li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--ayva-text-color-light-gray);
+}
+
+.log-time {
+  flex: none;
+  opacity: 0.65;
+  font-variant-numeric: tabular-nums;
+}
+
+.log-heard {
+  flex: 0 1 auto;
+  max-width: 45%;
+  color: var(--ayva-text-color-off-white);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.log-result {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ayva-blue);
 }
 </style>

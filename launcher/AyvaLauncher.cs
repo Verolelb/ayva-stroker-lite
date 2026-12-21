@@ -24,7 +24,7 @@ namespace AyvaStrokerLite
         const string ResourceName = "Ayva.dist.zip";
         // Change this string every time the bundled app changes, so the old
         // extracted copy is replaced on the next launch.
-        const string BuildStamp = "1.51.2-voice-log";
+        const string BuildStamp = "1.52.0-voice-ux";
 
         // Set in Main: closes Edge, stops the server and starts the downloaded exe.
         public static Action<string> RestartForUpdate;
@@ -450,10 +450,11 @@ namespace AyvaStrokerLite
                 " --user-data-dir=\"" + profileDir + "\"" +
                 " --window-size=1400,900" +
                 " --no-first-run --no-default-browser-check" +
+                " --disable-translate" +
                 " --disable-background-timer-throttling" +
                 " --disable-backgrounding-occluded-windows" +
                 " --disable-renderer-backgrounding" +
-                " --disable-features=CalculateNativeWinOcclusion";
+                " --disable-features=CalculateNativeWinOcclusion,msEdgeTranslate,Translate";
 
             ProcessStartInfo info = new ProcessStartInfo();
             info.FileName = edge;

@@ -37,6 +37,30 @@
 
         <span class="voice-status" :title="voiceStatus">{{ voiceDisplay }}</span>
 
+        <span class="voice-extended">
+          <label class="voice-extended-toggle" :title="$t('voice.extended') ">
+            <input
+              type="checkbox"
+              class="voice-extended-input"
+              :checked="voiceExtended"
+              @change="onVoiceExtendedBarChange"
+            >
+            <span>{{ $t('voice.extendedShort') }}</span>
+          </label>
+          <button
+            type="button"
+            class="voice-extended-help"
+            :title="$t('voice.extendedHelp')"
+            :aria-label="$t('voice.extendedHelp')"
+            @click.stop="showExtendedHelp = !showExtendedHelp"
+          >
+            ?
+          </button>
+          <div v-if="showExtendedHelp" class="voice-extended-popup">
+            {{ $t('voice.extendedPopup') }}
+          </div>
+        </span>
+
         <a class="voice-help-link" @click.stop="showVoiceHelp = true">{{ $t('voice.helpLink') }}</a>
       </div>
 
@@ -183,17 +207,17 @@
       <ayva-settings ref="ayvaSettings" @close="showSettings = false" />
     </ayva-modal>
 
-    <ayva-modal :show="showVoiceHelp" lil-gui>
-      <ayva-voice-help
-        :error="voiceError"
-        :extended="voiceExtended"
-        :log="voiceLog"
-        @close="showVoiceHelp = false"
-        @change="onVoiceStepsChange"
-        @extended="onVoiceExtendedChange"
-        @clear-log="onClearVoiceLog"
-      />
-    </ayva-modal>
+    <!-- Floating, draggable while the app keeps running behind it. -->
+    <ayva-voice-help
+      v-if="showVoiceHelp"
+      :error="voiceError"
+      :extended="voiceExtended"
+      :log="voiceLog"
+      @close="showVoiceHelp = false"
+      @change="onVoiceStepsChange"
+      @extended="onVoiceExtendedChange"
+      @clear-log="onClearVoiceLog"
+    />
   </div>
 </template>
 
@@ -208,13 +232,14 @@ import AyvaVoiceHelp from './AyvaVoiceHelp.vue';
 import { makeCollapsible, clamp, formatter } from '../lib/util.js';
 import Storage from '../lib/ayva-storage.js';
 import VoiceControl from '../lib/voice-control.js';
-import { LANGUAGES } from '../lib/voice-commands.js';
+import { LANGUAGES, isPrefixOnly, parseCommands } from '../lib/voice-commands.js';
 import {
   appendVoiceLog,
   clearVoiceLog,
   loadExtended,
   loadSteps,
   loadVoiceLog,
+  saveExtended,
 } from '../lib/voice-settings.js';
 import { commandLabel } from '../lib/i18n.js';
 import { registerGamepadTarget, unregisterGamepadTarget } from '../lib/gamepad-control.js';
@@ -299,6 +324,14 @@ const formatBpm = (range) => {
 
 // Kept out of Vue's data so the native SpeechRecognition object is never proxied.
 let voiceControl = null;
+
+/*
+ * Extended commands heard in two parts: the axis name alone ("surge") is kept
+ * for a few seconds, and the next sentence is tried with it in front.
+ */
+const PREFIX_WAIT_MS = 8000;
+let voicePendingPrefix = null;
+let voicePrefixTimer = null;
 
 /*
  * Auto stroke
@@ -437,6 +470,10 @@ export default {
       voiceExtended: loadExtended(),
       // Local voice report: last recognized sentences and errors.
       voiceLog: loadVoiceLog(),
+      // True while the speech session is being restarted.
+      voiceReconnecting: false,
+      // Short explanation bubble of the extended commands checkbox.
+      showExtendedHelp: false,
       // Last recognition problem, shown in the Voice commands window only.
       voiceError: '',
 
@@ -564,6 +601,10 @@ export default {
         return `“${this.voiceInterim}”`;
       }
 
+      if (this.voiceReconnecting && this.voiceListening) {
+        return this.$t('voice.reconnecting');
+      }
+
       if (this.voiceStatus) {
         return this.voiceStatus;
       }
@@ -611,9 +652,18 @@ export default {
 
     this.initVoice();
     this.initAutoStroke();
+
+    // Any click outside the explanation bubble closes it.
+    this.closeExtendedHelp = () => {
+      this.showExtendedHelp = false;
+    };
+    document.addEventListener('click', this.closeExtendedHelp);
   },
 
   beforeUnmount () {
+    document.removeEventListener('click', this.closeExtendedHelp);
+    this.clearVoicePendingPrefix();
+
     if (voiceControl) {
       voiceControl.stop();
       voiceControl = null;
@@ -1061,9 +1111,16 @@ export default {
       voiceControl.on('listening', (listening) => {
         this.voiceListening = listening;
 
-        if (!listening) {
+        if (listening) {
+          this.voiceReconnecting = false;
+        } else {
           this.voiceInterim = '';
+          this.clearVoicePendingPrefix();
         }
+      });
+
+      voiceControl.on('reconnecting', () => {
+        this.voiceReconnecting = true;
       });
 
       voiceControl.on('interim', (text) => {
@@ -1079,31 +1136,90 @@ export default {
         this.voiceInterim = '';
         this.voiceError = '';
 
-        if (!command) {
+        let heard = [];
+
+        if (Array.isArray(alternatives) && alternatives.length) {
+          heard = alternatives;
+        } else if (transcript) {
+          heard = [transcript];
+        }
+
+        let effective = command;
+        let repeats = 0;
+
+        if (command) {
+          repeats = command.group === 'transport' ? 1 : Math.min(count || 1, 5);
+        }
+
+        let usedPrefix = null;
+
+        // A prefix was heard a moment ago: try the sentence with it in front
+        // ("surge" then "tighter" -> "surge tighter").
+        if (this.voiceExtended && voicePendingPrefix) {
+          const pending = voicePendingPrefix;
+          const fresh = Date.now() - pending.at <= PREFIX_WAIT_MS;
+
+          this.clearVoicePendingPrefix();
+
+          if (fresh && !(effective && effective.group === 'extended')) {
+            const separator = this.voiceLanguage.startsWith('ja') || this.voiceLanguage.startsWith('zh') ? '' : ' ';
+            const combined = heard.reduce((found, alternative) => {
+              if (found || !alternative) {
+                return found;
+              }
+
+              const parsed = parseCommands(`${pending.text}${separator}${alternative}`, this.voiceLanguage, { extended: true });
+
+              return parsed.command && parsed.command.group === 'extended' ? parsed.command : null;
+            }, null);
+
+            if (combined) {
+              effective = combined;
+              repeats = 1;
+              usedPrefix = pending.text;
+            }
+          }
+        }
+
+        if (!effective) {
+          if (this.voiceExtended && isPrefixOnly(transcript || '', this.voiceLanguage, { extended: true })) {
+            this.setVoicePendingPrefix(transcript);
+            this.voiceStatus = this.$t('voice.prefixWaiting', { prefix: transcript.trim() });
+            this.recordVoiceLog('prefix', {
+              transcript,
+              alternatives: heard,
+            });
+            return;
+          }
+
           this.voiceStatus = this.$t('voice.heardNoCommand', { text: transcript });
           this.recordVoiceLog('no-command', {
             transcript,
-            alternatives: alternatives || [],
+            alternatives: heard,
           });
           return;
         }
 
         // One final result can hold the phrase several times ("plus haut plus
         // haut"): apply it once per repetition. Playback commands fire once.
-        const repeats = command.group === 'transport' ? 1 : Math.min(count || 1, 5);
-
         for (let step = 0; step < repeats; step += 1) {
-          this.voiceStatus = this.applyVoiceCommand(command);
+          this.voiceStatus = this.applyVoiceCommand(effective);
         }
 
-        this.recordVoiceLog('command', {
+        const details = {
           transcript,
-          alternatives: alternatives || [],
-          command: command.id,
-          group: command.group,
+          alternatives: heard,
+          command: effective.id,
+          group: effective.group,
           count: repeats,
           status: this.voiceStatus,
-        });
+        };
+
+        if (usedPrefix) {
+          details.prefix = usedPrefix;
+        }
+
+        this.recordVoiceLog('command', details);
       });
 
       voiceControl.on('error', (code) => {
@@ -1148,6 +1264,36 @@ export default {
       this.voiceLog = clearVoiceLog();
     },
 
+    /** Keep an axis prefix (or "auto stroke") until the move is said. */
+    setVoicePendingPrefix (text) {
+      this.clearVoicePendingPrefix();
+
+      const prefix = String(text || '').trim();
+
+      if (!prefix) {
+        return;
+      }
+
+      voicePendingPrefix = { text: prefix, at: Date.now() };
+      voicePrefixTimer = setTimeout(() => {
+        voicePendingPrefix = null;
+        voicePrefixTimer = null;
+
+        if (this.voiceStatus === this.$t('voice.prefixWaiting', { prefix })) {
+          this.voiceStatus = '';
+        }
+      }, PREFIX_WAIT_MS + 100);
+    },
+
+    clearVoicePendingPrefix () {
+      voicePendingPrefix = null;
+
+      if (voicePrefixTimer !== null) {
+        clearTimeout(voicePrefixTimer);
+        voicePrefixTimer = null;
+      }
+    },
+
     toggleVoice () {
       if (!voiceControl) {
         return;
@@ -1166,6 +1312,7 @@ export default {
     onVoiceLanguageChange (language) {
       this.voiceLanguage = language;
       voiceStorage.save('language', language);
+      this.clearVoicePendingPrefix();
 
       if (voiceControl) {
         voiceControl.setLanguage(language);
@@ -1180,10 +1327,16 @@ export default {
     /** The Voice Commands window turns the extended (axis-prefixed) commands on or off. */
     onVoiceExtendedChange (extended) {
       this.voiceExtended = extended;
+      this.clearVoicePendingPrefix();
 
       if (voiceControl) {
         voiceControl.setExtended(extended);
       }
+    },
+
+    /** Checkbox of the voice bar: same option as in the Voice Commands window. */
+    onVoiceExtendedBarChange (event) {
+      this.onVoiceExtendedChange(saveExtended(event.target.checked));
     },
 
     /** Current [min, max] of an axis limit slider. */
@@ -1598,6 +1751,64 @@ export default {
 
 .voice-bar .voice-language {
   flex: none;
+}
+
+/* Extended commands checkbox and short explanation bubble. */
+.voice-extended {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  white-space: nowrap;
+}
+
+.voice-extended-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.voice-extended-input {
+  margin: 0;
+  accent-color: var(--ayva-blue);
+  cursor: pointer;
+}
+
+.voice-extended-help {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--widget-color);
+  background: transparent;
+  color: var(--ayva-blue);
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.voice-extended-help:hover {
+  border-color: var(--ayva-blue);
+}
+
+.voice-extended-popup {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: -70px;
+  z-index: 30;
+  width: 310px;
+  padding: 8px 10px;
+  background: var(--ayva-background-medium);
+  border: 1px solid var(--ayva-blue);
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+  color: var(--ayva-text-color-off-white);
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: normal;
+  cursor: default;
 }
 
 .voice-bar .voice-language :deep(.ayva-dropdown-input) {

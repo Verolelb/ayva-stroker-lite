@@ -2,7 +2,7 @@
 
 [English](README.md) | **Français**
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.51.2.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.52.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Utilisation facile** : application portable en un seul fichier exe, rien à installer. Au lancement, elle propose d'installer automatiquement ce qui manque (Microsoft Edge, pilote USB-SERIAL CH340).
 
@@ -18,6 +18,7 @@ Une petite application de stroker web propulsée par [Ayva.js](https://github.co
 - 🎮 Toute manette fonctionne : le stick gauche pilote la course, le stick droit la plage de BPM, A/Croix lance ou arrête, X/Carré revient à la position initiale.
 - 🕹️ Un dessin animé de la manette à l'écran montre les sticks et les boutons en temps réel.
 - 🎤 Les commandes vocales déplacent les sliders et contrôlent la lecture en cinq langues.
+- 🪟 La fenêtre Commandes vocales est maintenant flottante et déplaçable pendant que le logiciel tourne ; la case **Étendues** est dans la barre vocale avec une bulle d'aide, un nom d'axe dit seul attend le mouvement suivant (« avance » … « plus serré »), et les petites erreurs de reconnaissance sont mieux acceptées.
 - 🗣️ Une option « Commandes étendues » dans la fenêtre Commandes vocales : dites d'abord le nom de l'axe, puis le mouvement (`course plus large`, `avance plus serré`, `roulis plus haut`…), plus `course auto active / désactive`, `plus vite / moins vite`, `plus large / plus serré`.
 - 🌀 Les mouvements sont groupés par catégorie avec une case par famille, plus une section « Mouvements extra » avec sept thèmes de mouvements.
 - ⏱️ Les pauses peuvent durer jusqu'à 160 s et le motif le plus court est maintenant de 0,5 s.
@@ -115,9 +116,10 @@ au même point.
 
 Le panneau Sortie a un bouton **Voix** qui écoute via l'API Web Speech du navigateur (Chrome
 et Edge), un choix de langue (Français, English, Español, 日本語, 中文) et un lien
-**Commandes vocales** qui ouvre la liste complète des phrases. Dire une phrase déplace les
-deux poignées du slider de limite de course ou de torsion, à l'arrêt comme pendant la
-lecture.
+**Commandes vocales** qui ouvre la liste complète des phrases dans une fenêtre flottante :
+tirez sa barre de titre pour la déplacer et laissez-la ouverte pendant que le logiciel
+tourne derrière. Dire une phrase déplace les deux poignées du slider de limite de course ou
+de torsion, à l'arrêt comme pendant la lecture.
 
 ![Barre vocale (micro, choix de langue, état) et liste des commandes en cinq langues](docs/fr/voice-commands.png)
 
@@ -154,7 +156,10 @@ les noms d'axes traduits (`stroke wider`, `surge tighter`, `roll higher`…). Co
 `course auto active`, `course auto désactive`, `course auto plus vite`, `course auto plus
 lent`, `course auto plus large`, `course auto plus serré`. L'option est désactivée par
 défaut et mémorisée dans le navigateur ; désactivée, les commandes habituelles marchent
-exactement comme avant.
+exactement comme avant. La case **Étendues** est aussi dans la barre vocale, avec une bulle
+« ? » qui l'explique. Un nom d'axe dit seul (« avance ») est gardé quelques secondes : le
+logiciel attend le mouvement qui suit (« plus serré ») au lieu de répondre « aucune
+commande ».
 
 La reconnaissance est volontairement tolérante pour improviser : accents, majuscules et
 ponctuation sont ignorés, chaque langue comprend de nombreuses variantes de la même
@@ -228,7 +233,7 @@ npm run lint
 
 ### Application Windows (exe)
 
-`release/AyvaStrokerLite-v1.51.2.exe` est un lanceur Windows en un seul fichier. Il sert l'application
+`release/AyvaStrokerLite-v1.52.0.exe` est un lanceur Windows en un seul fichier. Il sert l'application
 intégrée sur `127.0.0.1` et l'ouvre dans une fenêtre d'application Microsoft Edge.
 Double-clique dessus : pas de terminal ni de Node.js. Il faut Microsoft Edge, le pilote
 USB-SERIAL CH340 (pour brancher la SR6 ou l'OSR2 en USB) et .NET Framework 4.x.
