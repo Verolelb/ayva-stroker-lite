@@ -1135,6 +1135,7 @@ export default {
 
       voiceControl.on('listening', (listening) => {
         this.voiceListening = listening;
+        voiceStorage.save('enabled', listening);
         clearTimeout(voiceReconnectTimer);
         voiceReconnectTimer = null;
 
@@ -1179,6 +1180,7 @@ export default {
         transcript,
         alternatives,
         confidence,
+        flushed,
       }) => {
         this.voiceInterim = '';
         this.voiceError = '';
@@ -1245,6 +1247,7 @@ export default {
             transcript,
             alternatives: heard,
             confidence: confidence ?? null,
+            ...(flushed ? { flushed: true } : {}),
           });
           return;
         }
@@ -1269,6 +1272,10 @@ export default {
           details.prefix = usedPrefix;
         }
 
+        if (flushed) {
+          details.flushed = true;
+        }
+
         this.recordVoiceLog('command', details);
       });
 
@@ -1290,6 +1297,12 @@ export default {
         this.voiceErrorCode = code;
         this.recordVoiceLog('error', { code, message: content });
       });
+
+      // Keep the microphone on from one launch to the next once the user
+      // turned it on: listening stays permanent until they press the button.
+      if (voiceStorage.load('enabled') && VoiceControl.supported) {
+        voiceControl.start();
+      }
     },
 
     /**

@@ -2,7 +2,7 @@
 
 **English** | [Français](README.fr.md)
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.54.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.55.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Easy use**: portable app in one exe file, nothing to install. On launch, it offers to install what is missing automatically (Microsoft Edge, USB-SERIAL CH340 driver).
 
@@ -20,6 +20,8 @@ A small web based stroker app powered by [Ayva.js](https://github.com/ayvasoftwa
 - 🎤 Voice commands move the sliders and control playback in five languages.
 - 🎚️ Voice `master` commands (`master wider`, `master lower`, `all tighter`) move the Master slider itself: only the axes with their left checkbox ticked follow it (stroke stays out while auto stroke is on), exactly like dragging it.
 - 🎛️ Auto stroke voice commands drive its barrier and shape sliders (`auto stroke larger`, `auto stroke higher`, `auto stroke rounder`), and `plus large` / `moins large` change the auto stroke length inside its barriers.
+- 🎤 More reliable listening: words heard in a sentence are kept even when the session closes before it ends (they are used instead of being lost), the microphone restarts faster after a silence, and a stuck session (that never starts or never ends) restarts by itself. A temporary microphone error is retried before giving up. Listening stays on from one launch to the next.
+- 🗣️ "Tangage" heard as "t'engages" no longer moves the stroke: it is recognized as pitch. More near-miss variants added in all five languages.
 - 🎤 Recognition: more near-miss words and phrases in all five languages (traditional Chinese too), extended commands count repeats (`stroke wider wider` moves twice), and the voice log stores the recognizer confidence.
 - 🎤 Fewer microphone cut-offs: a short silence restart no longer shows “Reconnecting…”, transient network or busy-microphone errors retry on their own, and the voice log records the number of session restarts.
 - 🪟 The Voice Commands window is now a floating panel you can drag while the app keeps running; the **Extended** checkbox is in the voice bar with a short help bubble, an axis name said alone waits for the next move (“surge” … “tighter”), and near misses are accepted better.
@@ -232,7 +234,7 @@ npm run lint
 
 ### Windows app (exe)
 
-`release/AyvaStrokerLite-v1.54.0.exe` is a single-file Windows launcher. It serves the bundled app
+`release/AyvaStrokerLite-v1.55.0.exe` is a single-file Windows launcher. It serves the bundled app
 on `127.0.0.1` and opens it in a Microsoft Edge app window. Double-click it: no terminal and
 no Node.js needed. It needs Microsoft Edge, the USB-SERIAL CH340 driver (to connect the SR6
 or OSR2 over USB) and .NET Framework 4.x. At startup, if Microsoft Edge or the CH340

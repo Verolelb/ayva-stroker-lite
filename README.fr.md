@@ -2,7 +2,7 @@
 
 [English](README.md) | **Français**
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.54.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.55.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Utilisation facile** : application portable en un seul fichier exe, rien à installer. Au lancement, elle propose d'installer automatiquement ce qui manque (Microsoft Edge, pilote USB-SERIAL CH340).
 
@@ -20,6 +20,8 @@ Une petite application de stroker web propulsée par [Ayva.js](https://github.co
 - 🎤 Les commandes vocales déplacent les sliders et contrôlent la lecture en cinq langues.
 - 🎚️ Les commandes vocales `master` (`master plus large`, `master plus bas`, `tous plus serré`) déplacent le slider Master lui-même : seuls les axes dont la case de gauche est cochée le suivent (la course reste à l'écart quand la course auto est activée), exactement comme un glissement.
 - 🎛️ Les commandes de course auto pilotent ses sliders barrières et forme (`course auto plus large`, `course auto plus haut`, `course auto plus arrondie`), et `plus large` / `moins large` changent la longueur de la course auto dans la limite des barrières.
+- 🎤 Écoute plus fiable : les mots entendus pendant la phrase sont gardés même si la session se ferme avant la fin (ils sont utilisés au lieu d'être perdus), le micro redémarre plus vite après un silence, et une session bloquée (qui ne démarre pas ou qui ne se termine pas) est relancée seule. Une erreur de micro passagère est réessayée avant d'abandonner. L'écoute reste allumée d'un lancement à l'autre.
+- 🗣️ « Tangage » entendu comme « t'engages » ne bouge plus la course : il est reconnu comme le tangage. Ajout de plusieurs variantes proches dans les cinq langues.
 - 🎤 Reconnaissance : plus de mots et de phrases proches dans les cinq langues (chinois traditionnel compris), les commandes étendues comptent les répétitions (`course plus large plus large` bouge deux fois), et le journal vocal note la confiance du moteur.
 - 🎤 Moins de coupures de micro : un redémarrage après un silence ne montre plus « Reconnexion… », les erreurs réseau ou micro occupé réessaient seules, et le journal vocal note le nombre de redémarrages de session.
 - 🪟 La fenêtre Commandes vocales est maintenant flottante et déplaçable pendant que le logiciel tourne ; la case **Étendues** est dans la barre vocale avec une bulle d'aide, un nom d'axe dit seul attend le mouvement suivant (« avance » … « plus serré »), et les petites erreurs de reconnaissance sont mieux acceptées.
@@ -245,7 +247,7 @@ npm run lint
 
 ### Application Windows (exe)
 
-`release/AyvaStrokerLite-v1.54.0.exe` est un lanceur Windows en un seul fichier. Il sert l'application
+`release/AyvaStrokerLite-v1.55.0.exe` est un lanceur Windows en un seul fichier. Il sert l'application
 intégrée sur `127.0.0.1` et l'ouvre dans une fenêtre d'application Microsoft Edge.
 Double-clique dessus : pas de terminal ni de Node.js. Il faut Microsoft Edge, le pilote
 USB-SERIAL CH340 (pour brancher la SR6 ou l'OSR2 en USB) et .NET Framework 4.x.

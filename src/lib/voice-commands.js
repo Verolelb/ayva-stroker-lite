@@ -449,6 +449,13 @@ const ALIASES = {
     roulie: 'roulis',
     tankage: 'tangage',
     tangaje: 'tangage',
+    // "tangage" heard as "t'engages" / "t engages" / "tengages".
+    engage: 'tangage',
+    engages: 'tangage',
+    engagent: 'tangage',
+    tengage: 'tangage',
+    tengages: 'tangage',
+    tengagent: 'tangage',
     latrale: 'lateral',
     touiste: 'twist',
     touist: 'twist',

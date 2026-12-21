@@ -162,6 +162,11 @@ const EXTENDED_CASES = [
   ['fr-FR', 'roulis plus haut', 'roll-up'],
   ['fr-FR', 'latéral plus bas', 'sway-down'],
   ['fr-FR', 'tangage plus large', 'pitch-wider'],
+  // "tangage" heard as "t'engages" must move the pitch axis, never the stroke.
+  ['fr-FR', "t'engages plus large", 'pitch-wider'],
+  ['fr-FR', 't engages plus large', 'pitch-wider'],
+  ['fr-FR', 'tengages plus haut', 'pitch-up'],
+  ['fr-FR', 'tengages plus serré', 'pitch-narrower'],
   ['fr-FR', 'torsion plus bas', 'twist-down'],
   ['fr-FR', 'course plus vite', 'stroke-faster'],
   ['fr-FR', 'roulis moins vite', 'roll-slower'],
@@ -281,6 +286,9 @@ const EXTENDED_CASES = [
 /** [language, sentence, expected isPrefixOnly answer], option ON. */
 const PREFIX_CASES = [
   ['fr-FR', 'course', true],
+  ['fr-FR', 'tangage', true],
+  ['fr-FR', "t'engages", true],
+  ['fr-FR', 'tengages', true],
   ['fr-FR', 'avance', true],
   ['fr-FR', 'course auto', true],
   ['fr-FR', 'stroque', true],
