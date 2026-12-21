@@ -2,7 +2,7 @@
 
 **English** | [Français](README.fr.md)
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.55.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.56.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Easy use**: portable app in one exe file, nothing to install. On launch, it offers to install what is missing automatically (Microsoft Edge, USB-SERIAL CH340 driver).
 
@@ -12,6 +12,9 @@ A small web based stroker app powered by [Ayva.js](https://github.com/ayvasoftwa
 
 ## What's new
 
+- 🎯 In Extended commands mode, a move only applies when its axis was heard before: “roll” then “tighter” selects roll ("Axis selected: roll" banner and highlighted row), and a lone “tighter” no longer moves the stroke. The selection stays active for a few seconds after each move.
+- 🔔 “Beeps” option in the voice bar: a low beep when the axis (or auto stroke) is selected, a higher beep when the move is applied.
+- 🗣️ “courses plus serrées” and “course plus serrée” are recognized (plural and feminine forms of “serré”).
 - 🌐 The whole interface is translated into English, Français, Español and 中文.
 - 🎚️ Two new Master sliders (Master and max master) drive all six axes at once.
 - ↔️ You can grab the coloured bar of a slider and move both points together, without moving them one by one.
@@ -160,7 +163,11 @@ option is off by default and remembered in the browser; when it is off, the usua
 commands work exactly as before. The **Extended** checkbox is also in the voice bar, with a
 “?” bubble that explains it. An axis name said on its own (`surge`) is kept for a few
 seconds: the app waits for the move that follows (`tighter`) instead of reporting “no
-command”. The prefix `master` (`all`, `tous`) moves the Master slider itself, in all the supported
+command”. While waiting, a banner shows "Axis selected: … — say the move" and the axis
+row is highlighted; the selection stays active for a few seconds after each move. A move
+said with no axis selected does nothing (the bar asks for the axis first). The **Beeps**
+option in the voice bar adds two different beeps: one for the selected axis, a higher one
+for the applied move. The prefix `master` (`all`, `tous`) moves the Master slider itself, in all the supported
 languages: the axes ticked in front of the slider follow it and the others keep their
 values; while auto stroke is on, the stroke axis stays out, as with a drag.
 
@@ -234,7 +241,7 @@ npm run lint
 
 ### Windows app (exe)
 
-`release/AyvaStrokerLite-v1.55.0.exe` is a single-file Windows launcher. It serves the bundled app
+`release/AyvaStrokerLite-v1.56.0.exe` is a single-file Windows launcher. It serves the bundled app
 on `127.0.0.1` and opens it in a Microsoft Edge app window. Double-click it: no terminal and
 no Node.js needed. It needs Microsoft Edge, the USB-SERIAL CH340 driver (to connect the SR6
 or OSR2 over USB) and .NET Framework 4.x. At startup, if Microsoft Edge or the CH340

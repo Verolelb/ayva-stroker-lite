@@ -110,6 +110,19 @@ export function saveExtended (enabled) {
   return value;
 }
 
+/** Confirmation beeps (selected function, applied move): off by default. */
+export function loadBeeps () {
+  return Boolean(storage.load('beeps'));
+}
+
+export function saveBeeps (enabled) {
+  const value = Boolean(enabled);
+
+  storage.save('beeps', value);
+
+  return value;
+}
+
 /** Oldest voice log entries are dropped past this count. */
 export const MAX_VOICE_LOG = 500;
 

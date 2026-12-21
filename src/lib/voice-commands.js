@@ -480,6 +480,8 @@ const ALIASES = {
     serez: 'serre',
     serrer: 'serre',
     serres: 'serre',
+    serree: 'serre',
+    serrees: 'serre',
     etroite: 'etroit',
     etroites: 'etroit',
     vites: 'vite',
@@ -1220,7 +1222,7 @@ function extendedCommand (text, language) {
         id: `auto-${action}`,
         group: 'extended',
         label: `Auto stroke ${action}`,
-        extended: { scope: 'auto', action },
+        extended: { scope: 'auto', action, prefix: auto.phrase },
         count: actionRepeats(normalized, index.autoActions[action], language),
       };
     }
@@ -1238,7 +1240,9 @@ function extendedCommand (text, language) {
         id: `${axis}-${action}`,
         group: 'extended',
         label: `${axis} ${action}`,
-        extended: { scope: axis, axis, action },
+        extended: {
+          scope: axis, axis, action, prefix: taken.phrase,
+        },
         count: actionRepeats(normalized, index.actions[action], language),
       };
     }
@@ -1303,6 +1307,24 @@ function fuzzyKeywordCommand (words, language) {
 }
 
 /**
+ * A sentence is a command only if it is allowed in the current mode. In
+ * extended mode a move needs its axis first, so the global move phrases
+ * (stroke, twist, BPM) are only accepted with the option off. Playback
+ * commands always work.
+ */
+function allowedCommand (command, strict) {
+  if (!command) {
+    return null;
+  }
+
+  if (strict && command.group !== 'transport') {
+    return null;
+  }
+
+  return command;
+}
+
+/**
  * Find the command contained in a spoken sentence.
  *
  * In order: an exact phrase, a sentence that holds every key word of a phrase,
@@ -1326,7 +1348,9 @@ export function parseCommand (text, language, options = {}) {
     return null;
   }
 
-  if (options.extended) {
+  const strict = Boolean(options.extended);
+
+  if (strict) {
     const extended = extendedCommand(text, language);
 
     if (extended) {
@@ -1338,27 +1362,28 @@ export function parseCommand (text, language, options = {}) {
     const exact = phraseIndex(language).find((entry) => normalized.includes(entry.phrase));
 
     if (exact) {
-      return exact.command;
+      return allowedCommand(exact.command, strict);
     }
 
     const keyword = keywordWordIndex(language).find((entry) => entry.word === normalized);
 
-    return keyword ? keyword.command : fuzzyCjkCommand(normalized, language);
+    return allowedCommand(keyword ? keyword.command : fuzzyCjkCommand(normalized, language), strict);
   }
 
   const haystack = ` ${normalized} `;
   const exact = phraseIndex(language).find((entry) => haystack.includes(` ${entry.phrase} `));
 
   if (exact) {
-    return exact.command;
+    return allowedCommand(exact.command, strict);
   }
 
   const spokenWords = normalized.split(' ').filter(Boolean);
-
-  return improvisedCommand(spokenWords, language)
+  const command = improvisedCommand(spokenWords, language)
     || keywordCommand(spokenWords, language)
     || fuzzyKeywordCommand(spokenWords, language)
     || fuzzyCommand(spokenWords, language, 0.82);
+
+  return allowedCommand(command, strict);
 }
 
 /**
@@ -1398,32 +1423,43 @@ export function parseCommandAny (text, language, options = {}) {
 }
 
 /**
- * True when the sentence only names an axis (or auto stroke) and no move was
- * understood, so the next sentence can carry the move: "surge" … "tighter".
+ * Axis (or "auto stroke") heard on its own and waiting for its move, with
+ * what it targets: { scope: 'axis', axis } or { scope: 'auto' }. A sentence
+ * that already matches a usual command is never taken as a bare prefix.
  */
-export function isPrefixOnly (text, language, options = {}) {
+export function parsePrefix (text, language, options = {}) {
   if (!options.extended || !text) {
-    return false;
+    return null;
   }
 
-  // A sentence that already matches a command is never taken as a prefix.
-  if (parseCommand(text, language, options)) {
-    return false;
+  // A sentence that is already a command is never taken as a prefix.
+  if (parseCommand(text, language, options) || parseCommand(text, language)) {
+    return null;
   }
 
   const normalized = applyAliases(normalize(text, language), language);
 
   if (!normalized) {
-    return false;
+    return null;
   }
 
   const index = extendedIndex(language);
 
   if (takePrefix(normalized, index.auto, language)) {
-    return true;
+    return { scope: 'auto' };
   }
 
-  return EXTENDED_AXES.some((axis) => Boolean(takePrefix(normalized, index.axes[axis], language)));
+  const axis = EXTENDED_AXES.find((name) => Boolean(takePrefix(normalized, index.axes[name], language)));
+
+  return axis ? { scope: 'axis', axis } : null;
+}
+
+/**
+ * True when the sentence only names an axis (or auto stroke) and no move was
+ * understood, so the next sentence can carry the move: "surge" … "tighter".
+ */
+export function isPrefixOnly (text, language, options = {}) {
+  return Boolean(parsePrefix(text, language, options));
 }
 
 /** Repetitions of the matched command inside one transcript. */

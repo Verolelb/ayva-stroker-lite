@@ -24,7 +24,7 @@ namespace AyvaStrokerLite
         const string ResourceName = "Ayva.dist.zip";
         // Change this string every time the bundled app changes, so the old
         // extracted copy is replaced on the next launch.
-        const string BuildStamp = "1.55.0-voice-reliability";
+        const string BuildStamp = "1.56.0-voice-strict-beeps";
 
         // Set in Main: closes Edge, stops the server and starts the downloaded exe.
         public static Action<string> RestartForUpdate;

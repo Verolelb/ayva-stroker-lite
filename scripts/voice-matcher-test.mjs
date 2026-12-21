@@ -18,7 +18,7 @@ const copy = path.join(os.tmpdir(), `voice-commands-${process.pid}.mjs`);
 fs.writeFileSync(copy, fs.readFileSync(source, 'utf8'));
 
 const {
-  COMMANDS, LANGUAGES, extendedExamples, isPrefixOnly, parseCommand, parseCommandAny, parseCommands,
+  COMMANDS, LANGUAGES, extendedExamples, isPrefixOnly, parseCommand, parseCommandAny, parseCommands, parsePrefix,
 } = await import(pathToFileURL(copy).href);
 
 /** [language, spoken transcript, expected command id or null] */
@@ -30,6 +30,8 @@ const CASES = [
   ['fr-FR', 'mason', 'home'],
   ['fr-FR', 'moins large', 'stroke-narrower'],
   ['fr-FR', 'plus large', 'stroke-wider'],
+  ['fr-FR', 'courses plus serrées', 'stroke-narrower'],
+  ['fr-FR', 'course plus serrée', 'stroke-narrower'],
   ['fr-FR', 'plus haut', 'stroke-up'],
   ['fr-FR', 'moins haut', 'stroke-down'],
   ['fr-FR', 'haut', 'stroke-up'],
@@ -188,15 +190,18 @@ const EXTENDED_CASES = [
   ['fr-FR', 'maître plus haut', 'master-up'],
   ['fr-FR', 'cour plus large', 'stroke-wider'],
   ['fr-FR', 'course plus bat', 'stroke-down'],
-  ['en-US', 'higher up', 'stroke-up'],
-  ['en-US', 'make it tighter', 'stroke-narrower'],
-  ['es-ES', 'más arriba', 'stroke-up'],
-  ['es-ES', 'hazlo más ancho', 'stroke-wider'],
-  ['ja-JP', 'もっと上げて', 'stroke-up'],
+  ['fr-FR', 'courses plus serrées', 'stroke-narrower'],
+  ['fr-FR', 'course plus serrée', 'stroke-narrower'],
+  // Extended mode: a move said alone does nothing (the axis must come first).
+  ['en-US', 'higher up', null],
+  ['en-US', 'make it tighter', null],
+  ['es-ES', 'más arriba', null],
+  ['es-ES', 'hazlo más ancho', null],
+  ['ja-JP', 'もっと上げて', null],
   ['ja-JP', 'ストロークもっと広げて', 'stroke-wider'],
-  ['zh-CN', '抬高一点', 'stroke-up'],
-  ['zh-CN', '扩大一点', 'stroke-wider'],
-  ['zh-CN', '放慢一点', 'bpm-slower'],
+  ['zh-CN', '抬高一点', null],
+  ['zh-CN', '扩大一点', null],
+  ['zh-CN', '放慢一点', null],
   ['en-US', 'master wider', 'master-wider'],
   ['en-US', 'all tighter', 'master-narrower'],
   ['en-US', 'auto stroke higher', 'auto-up'],
@@ -212,9 +217,11 @@ const EXTENDED_CASES = [
   ['zh-CN', '主控宽一点', 'master-wider'],
   ['zh-CN', '自动行程高一点', 'auto-up'],
   ['zh-CN', '自动行程圆一点', 'auto-rounder'],
-  ['fr-FR', 'augmente la course', 'stroke-wider'],
-  ['fr-FR', 'plus haut', 'stroke-up'],
-  ['fr-FR', 'twist plus', 'twist-more'],
+  ['fr-FR', 'augmente la course', null],
+  ['fr-FR', 'plus haut', null],
+  ['fr-FR', 'twist plus', null],
+  ['fr-FR', 'plus serré', null],
+  ['fr-FR', 'moins large', null],
   ['fr-FR', 'bonjour', null],
   // English
   ['en-US', 'stroke wider', 'stroke-wider'],
@@ -223,7 +230,7 @@ const EXTENDED_CASES = [
   ['en-US', 'roll wider', 'roll-wider'],
   ['en-US', 'pitch lower', 'pitch-down'],
   ['en-US', 'sway higher', 'sway-up'],
-  ['en-US', 'twist more', 'twist-more'],
+  ['en-US', 'twist more', null],
   ['en-US', 'auto stroke on', 'auto-on'],
   ['en-US', 'autostroke faster', 'auto-faster'],
   ['en-US', 'auto stroke larger', 'auto-larger'],
@@ -231,7 +238,8 @@ const EXTENDED_CASES = [
   ['en-US', 'auto stroke smaller', 'auto-smaller'],
   ['en-US', 'auto stroke slower', 'auto-slower'],
   ['en-US', 'go home', 'home'],
-  ['en-US', 'faster', 'bpm-faster'],
+  ['en-US', 'stop', 'stop'],
+  ['en-US', 'faster', null],
   // Español
   ['es-ES', 'carrera más ancha', 'stroke-wider'],
   ['es-ES', 'avance más estrecho', 'surge-narrower'],
@@ -254,7 +262,7 @@ const EXTENDED_CASES = [
   ['fr-FR', 'roll tighter', 'roll-narrower'],
   // "moins large" narrows, never widens
   ['fr-FR', 'course moins large', 'stroke-narrower'],
-  ['fr-FR', 'moins large', 'stroke-narrower'],
+  ['fr-FR', 'moins large', null],
   ['fr-FR', 'avance moins large', 'surge-narrower'],
   ['fr-FR', 'course moins serré', 'stroke-wider'],
   ['fr-FR', 'course moins étroit', 'stroke-wider'],
@@ -263,12 +271,15 @@ const EXTENDED_CASES = [
   // Aliases and extra phrases in every language
   ['fr-FR', 'cour plus large', 'stroke-wider'],
   ['fr-FR', 'course plus bat', 'stroke-down'],
-  ['fr-FR', 'plus basse', 'stroke-down'],
-  ['en-US', 'widda', 'stroke-wider'],
-  ['es-ES', 'más altos', 'stroke-up'],
+  ['fr-FR', 'plus basse', null],
+  ['en-US', 'widda', null],
+  ['es-ES', 'más altos', null],
   ['zh-CN', '暫停', 'stop'],
   ['zh-CN', '行程擴大一點', 'stroke-wider'],
-  ['ja-JP', 'もっとあげて', 'stroke-up'],
+  ['ja-JP', 'もっとあげて', null],
+  ['fr-FR', 't\'engages', null],
+  ['fr-FR', 'course auto plus vite', 'auto-faster'],
+  ['fr-FR', 'course plus serrée plus serrée', 'stroke-narrower'],
   // Near misses accepted for axis names and moves
   ['fr-FR', 'course plus lard', 'stroke-wider'],
   ['fr-FR', 'course moins lard', 'stroke-narrower'],
@@ -293,6 +304,8 @@ const PREFIX_CASES = [
   ['fr-FR', 'course auto', true],
   ['fr-FR', 'stroque', true],
   ['fr-FR', 'augmente la course', false],
+  ['fr-FR', 'plus serré', false],
+  ['fr-FR', 'courses plus serrées', false],
   ['fr-FR', 'bonjour', false],
   ['en-US', 'surge', true],
   ['en-US', 'auto stroke', true],
@@ -332,6 +345,26 @@ if (isPrefixOnly('course', 'fr-FR') !== false) {
   failures += 1;
   console.log('FAIL (prefix) "course" with the option off must not count as a prefix');
 }
+
+/** [language, sentence, expected prefix target] */
+const PREFIX_TARGET_CASES = [
+  ['fr-FR', 'roulis', { scope: 'axis', axis: 'roll' }],
+  ['fr-FR', "t'engages", { scope: 'axis', axis: 'pitch' }],
+  ['fr-FR', 'course auto', { scope: 'auto' }],
+  ['fr-FR', 'master', { scope: 'axis', axis: 'master' }],
+  ['en-US', 'surge', { scope: 'axis', axis: 'surge' }],
+  ['fr-FR', 'plus serré', null],
+];
+
+PREFIX_TARGET_CASES.forEach(([language, spoken, expected]) => {
+  const found = parsePrefix(spoken, language, { extended: true });
+  const same = JSON.stringify(found) === JSON.stringify(expected);
+
+  if (!same) {
+    failures += 1;
+    console.log(`FAIL (prefix target) [${language}] "${spoken}" -> ${JSON.stringify(found)} (expected ${JSON.stringify(expected)})`);
+  }
+});
 
 EXTENDED_REPEAT_CASES.forEach(([language, spoken, expected, repeats]) => {
   const { command, count } = parseCommands(spoken, language, { extended: true });
@@ -417,7 +450,8 @@ COMMANDS.forEach((command) => {
 });
 
 const total = CASES.length + CROSS_CASES.length + REPEAT_CASES.length
-  + EXTENDED_CASES.length + EXTENDED_REPEAT_CASES.length + EXTENDED_OFF_CASES.length + PREFIX_CASES.length + 1;
+  + EXTENDED_CASES.length + EXTENDED_REPEAT_CASES.length + EXTENDED_OFF_CASES.length
+  + PREFIX_CASES.length + PREFIX_TARGET_CASES.length + 1;
 
 console.log(`${total} transcripts, ${COMMANDS.length} commands, ${LANGUAGES.length} languages`);
 console.log(failures === 0 ? 'ALL OK' : `${failures} failure(s)`);

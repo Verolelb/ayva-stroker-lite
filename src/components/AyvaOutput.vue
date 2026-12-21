@@ -61,13 +61,30 @@
           </div>
         </span>
 
+        <span class="voice-extended">
+          <label class="voice-extended-toggle" :title="$t('voice.beepsHelp')">
+            <input
+              type="checkbox"
+              class="voice-extended-input"
+              :checked="voiceBeeps"
+              @change="onVoiceBeepsChange"
+            >
+            <span>{{ $t('voice.beepsShort') }}</span>
+          </label>
+        </span>
+
         <a class="voice-help-link" @click.stop="showVoiceHelp = true">{{ $t('voice.helpLink') }}</a>
+      </div>
+
+      <div v-if="voicePendingAxis" class="voice-pending">
+        <span class="voice-pending-dot" />
+        <span>{{ voicePendingText }}</span>
       </div>
 
       <template v-for="axis of axes" :key="axis">
         <div
           class="limit"
-          :class="axis"
+          :class="[axis, { 'voice-selected': voicePendingAxis === axis }]"
         >
           <div class="axis">
             {{ axisLabel(axis) }}
@@ -110,7 +127,7 @@
         <div
           v-if="axis === 'stroke'"
           class="auto-stroke"
-          :class="{ enabled: autoStroke.enabled }"
+          :class="{ enabled: autoStroke.enabled, 'voice-selected': voicePendingAxis === 'auto' }"
         >
           <div class="auto-head">
             <div class="axis auto-label">
@@ -175,7 +192,7 @@
       </template>
 
       <!-- Master sliders: one value applied to every axis at once. -->
-      <div class="limit all-limits">
+      <div class="limit all-limits" :class="{ 'voice-selected': voicePendingAxis === 'master' }">
         <div class="axis">
           {{ $t('output.all') }}
         </div>
@@ -232,13 +249,15 @@ import AyvaVoiceHelp from './AyvaVoiceHelp.vue';
 import { makeCollapsible, clamp, formatter } from '../lib/util.js';
 import Storage from '../lib/ayva-storage.js';
 import VoiceControl from '../lib/voice-control.js';
-import { LANGUAGES, isPrefixOnly, parseCommands } from '../lib/voice-commands.js';
+import { LANGUAGES, parseCommands, parsePrefix } from '../lib/voice-commands.js';
 import {
   appendVoiceLog,
   clearVoiceLog,
+  loadBeeps,
   loadExtended,
   loadSteps,
   loadVoiceLog,
+  saveBeeps,
   saveExtended,
 } from '../lib/voice-settings.js';
 import { commandLabel } from '../lib/i18n.js';
@@ -332,6 +351,9 @@ let voiceControl = null;
 const PREFIX_WAIT_MS = 8000;
 let voicePendingPrefix = null;
 let voicePrefixTimer = null;
+
+// Small audio context for the confirmation beeps (created on a user click).
+let voiceAudio = null;
 
 /*
  * The browser ends a continuous recognition session after a silence and the
@@ -480,6 +502,10 @@ export default {
       voiceSteps: loadSteps(),
       // Axis-prefixed commands ("stroke wider"): off by default.
       voiceExtended: loadExtended(),
+      // Confirmation beeps (selected function, applied move): off by default.
+      voiceBeeps: loadBeeps(),
+      // Axis (or "auto") selected by voice and waiting for its move.
+      voicePendingAxis: '',
       // Local voice report: last recognized sentences and errors.
       voiceLog: loadVoiceLog(),
       // True when the speech session takes a while to restart.
@@ -632,6 +658,21 @@ export default {
       }
 
       return this.voiceListening ? this.$t('voice.stop') : this.$t('voice.start');
+    },
+
+    /** Banner shown while an axis (or auto stroke) is selected and awaits its move. */
+    voicePendingText () {
+      if (!this.voicePendingAxis) {
+        return '';
+      }
+
+      if (this.voicePendingAxis === 'auto') {
+        return this.$t('voice.pendingAuto');
+      }
+
+      const label = this.voicePendingAxis === 'master' ? this.$t('output.all') : this.axisLabel(this.voicePendingAxis);
+
+      return this.$t('voice.pendingAxis', { axis: label });
     },
   },
 
@@ -1202,13 +1243,11 @@ export default {
 
         let usedPrefix = null;
 
-        // A prefix was heard a moment ago: try the sentence with it in front
-        // ("surge" then "tighter" -> "surge tighter").
+        // A function (axis or auto stroke) is selected: try the sentence with
+        // it in front ("roulis" then "plus serré" -> "roulis plus serré").
         if (this.voiceExtended && voicePendingPrefix) {
           const pending = voicePendingPrefix;
           const fresh = Date.now() - pending.at <= PREFIX_WAIT_MS;
-
-          this.clearVoicePendingPrefix();
 
           if (fresh && !(effective && effective.group === 'extended')) {
             const separator = this.voiceLanguage.startsWith('ja') || this.voiceLanguage.startsWith('zh') ? '' : ' ';
@@ -1231,25 +1270,52 @@ export default {
         }
 
         if (!effective) {
-          if (this.voiceExtended && isPrefixOnly(transcript || '', this.voiceLanguage, { extended: true })) {
-            this.setVoicePendingPrefix(transcript);
+          const prefix = this.voiceExtended
+            ? parsePrefix(transcript || '', this.voiceLanguage, { extended: true })
+            : null;
+
+          if (prefix) {
+            this.setVoicePendingPrefix(transcript, prefix);
             this.voiceStatus = this.$t('voice.prefixWaiting', { prefix: transcript.trim() });
             this.recordVoiceLog('prefix', {
               transcript,
               alternatives: heard,
               confidence: confidence ?? null,
+              ...(flushed ? { flushed: true } : {}),
             });
             return;
           }
 
-          this.voiceStatus = this.$t('voice.heardNoCommand', { text: transcript });
+          // Extended mode: a move said alone does nothing, so a missed axis
+          // name never moves the stroke by mistake.
+          const loose = this.voiceExtended ? parseCommands(transcript || '', this.voiceLanguage) : null;
+          const needAxis = Boolean(loose && loose.command && loose.command.group !== 'transport');
+
+          this.voiceStatus = this.$t(needAxis ? 'voice.needAxis' : 'voice.heardNoCommand', { text: transcript });
           this.recordVoiceLog('no-command', {
             transcript,
             alternatives: heard,
             confidence: confidence ?? null,
+            ...(needAxis ? { reason: 'need-axis' } : {}),
             ...(flushed ? { flushed: true } : {}),
           });
           return;
+        }
+
+        // Selected function (axis / auto stroke) and confirmation beeps.
+        if (this.voiceExtended) {
+          if (usedPrefix) {
+            // The move applies to the selected function: keep it selected.
+            this.touchVoicePendingPrefix();
+            this.playVoiceConfirm(['action']);
+          } else if (effective.group === 'extended') {
+            const { scope, axis, prefix } = effective.extended;
+
+            this.setVoicePendingPrefix(prefix || transcript, scope === 'auto' ? { scope: 'auto' } : { scope: 'axis', axis }, false);
+            this.playVoiceConfirm(['function', 'action']);
+          } else {
+            this.clearVoicePendingPrefix();
+          }
         }
 
         // One final result can hold the phrase several times ("plus haut plus
@@ -1330,8 +1396,8 @@ export default {
       this.voiceLog = clearVoiceLog();
     },
 
-    /** Keep an axis prefix (or "auto stroke") until the move is said. */
-    setVoicePendingPrefix (text) {
+    /** Keep an axis (or "auto stroke") selected until its move is said. */
+    setVoicePendingPrefix (text, target, beep = true) {
       this.clearVoicePendingPrefix();
 
       const prefix = String(text || '').trim();
@@ -1341,11 +1407,40 @@ export default {
       }
 
       voicePendingPrefix = { text: prefix, at: Date.now() };
+
+      if (target && target.scope === 'auto') {
+        this.voicePendingAxis = 'auto';
+      } else {
+        this.voicePendingAxis = target && target.axis ? target.axis : '';
+      }
+
+      if (beep) {
+        this.playVoiceConfirm(['function']);
+      }
+
+      this.armVoicePrefixTimer();
+    },
+
+    /** A move used the selected function: keep it selected a bit longer. */
+    touchVoicePendingPrefix () {
+      if (!voicePendingPrefix) {
+        return;
+      }
+
+      voicePendingPrefix.at = Date.now();
+      this.armVoicePrefixTimer();
+    },
+
+    armVoicePrefixTimer () {
+      clearTimeout(voicePrefixTimer);
       voicePrefixTimer = setTimeout(() => {
+        const prefix = voicePendingPrefix ? voicePendingPrefix.text : '';
+
         voicePendingPrefix = null;
         voicePrefixTimer = null;
+        this.voicePendingAxis = '';
 
-        if (this.voiceStatus === this.$t('voice.prefixWaiting', { prefix })) {
+        if (prefix && this.voiceStatus === this.$t('voice.prefixWaiting', { prefix })) {
           this.voiceStatus = '';
         }
       }, PREFIX_WAIT_MS + 100);
@@ -1353,10 +1448,95 @@ export default {
 
     clearVoicePendingPrefix () {
       voicePendingPrefix = null;
+      this.voicePendingAxis = '';
 
       if (voicePrefixTimer !== null) {
         clearTimeout(voicePrefixTimer);
         voicePrefixTimer = null;
+      }
+    },
+
+    /** Create or wake the small audio context used by the confirmation beeps. */
+    primeVoiceAudio () {
+      if (!this.voiceBeeps || typeof window === 'undefined') {
+        return null;
+      }
+
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+
+      if (!AudioContextClass) {
+        return null;
+      }
+
+      if (!voiceAudio) {
+        try {
+          voiceAudio = new AudioContextClass();
+        } catch (error) {
+          voiceAudio = null;
+        }
+      }
+
+      if (voiceAudio && voiceAudio.state === 'suspended') {
+        voiceAudio.resume().catch(() => {});
+      }
+
+      return voiceAudio;
+    },
+
+    /** One short tone: low for the selected function, higher for the move. */
+    playVoiceBeep (kind) {
+      if (!this.voiceBeeps) {
+        return;
+      }
+
+      const context = this.primeVoiceAudio();
+
+      if (!context) {
+        return;
+      }
+
+      const tone = kind === 'function'
+        ? { frequency: 620, duration: 0.09 }
+        : { frequency: 960, duration: 0.14 };
+      const start = context.currentTime + 0.01;
+      const end = start + tone.duration;
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(tone.frequency, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.16, start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, end);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start(start);
+      oscillator.stop(end + 0.02);
+    },
+
+    /** Play the beeps one after the other, so function and move sound different. */
+    playVoiceConfirm (steps) {
+      if (!this.voiceBeeps || !Array.isArray(steps) || !steps.length) {
+        return;
+      }
+
+      steps.forEach((kind, index) => {
+        if (index === 0) {
+          this.playVoiceBeep(kind);
+
+          return;
+        }
+
+        setTimeout(() => this.playVoiceBeep(kind), index * 210);
+      });
+    },
+
+    onVoiceBeepsChange (event) {
+      this.voiceBeeps = saveBeeps(event.target.checked);
+
+      if (this.voiceBeeps) {
+        this.primeVoiceAudio();
+        this.playVoiceBeep('action');
       }
     },
 
@@ -1372,6 +1552,8 @@ export default {
         this.voiceError = '';
         this.voiceErrorCode = '';
         this.voiceStatus = '';
+        // This click unlocks the audio context used by the confirmation beeps.
+        this.primeVoiceAudio();
         voiceControl.start();
       }
     },
@@ -2065,5 +2247,42 @@ export default {
 
 .voice-help-link:hover {
   opacity: var(--ayva-hover-opacity);
+}
+
+/* Selected function waiting for its move: banner plus row highlight. */
+.voice-pending {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px 4px;
+  padding: 4px 8px;
+  border: 1px solid var(--ayva-blue);
+  border-radius: 4px;
+  background: rgba(103, 132, 187, 0.18);
+  color: var(--ayva-text-color-off-white);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.voice-pending-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ayva-blue);
+  box-shadow: 0 0 6px var(--ayva-blue);
+  animation: voice-pending-pulse 1s ease-in-out infinite;
+}
+
+@keyframes voice-pending-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.75); }
+}
+
+.limit.voice-selected,
+.auto-stroke.voice-selected {
+  outline: 1px solid var(--ayva-blue);
+  outline-offset: -1px;
+  background-color: rgba(103, 132, 187, 0.14);
 }
 </style>
