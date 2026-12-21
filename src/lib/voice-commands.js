@@ -116,22 +116,22 @@ export const COMMANDS = [{
   group: 'range',
   label: 'Wider',
   phrases: {
-    'fr-FR': ['plus large', 'élargis', 'plus grand', 'plus ample', 'augmente la course'],
-    'en-US': ['wider', 'more range', 'increase range', 'longer stroke', 'wider range', 'make it wider', 'wider stroke', 'open wider'],
-    'es-ES': ['más ancho', 'más amplio', 'más grande', 'aumenta el recorrido', 'más ancha', 'hazlo más ancho'],
-    'ja-JP': ['もっと広く', '広く', '広げて', 'もっとひろく', 'ひろげて', 'もっと広げて', 'もっとひろげて', '広げろ', '大きくして'],
-    'zh-CN': ['宽一点', '宽一些', '再宽一点', '大一点', '更宽', '扩大一点', '加宽一点', '放大一点'],
+    'fr-FR': ['plus large', 'élargis', 'plus grand', 'plus ample', 'augmente la course', 'plus long', 'plus longue', 'plus longs', 'plus longues', 'allonge', 'allonger'],
+    'en-US': ['wider', 'more range', 'increase range', 'longer stroke', 'longer', 'longer range', 'wider range', 'make it wider', 'wider stroke', 'open wider'],
+    'es-ES': ['más ancho', 'más amplio', 'más grande', 'aumenta el recorrido', 'más ancha', 'hazlo más ancho', 'más largo', 'más larga', 'más largos', 'más largas'],
+    'ja-JP': ['もっと広く', '広く', '広げて', 'もっとひろく', 'ひろげて', 'もっと広げて', 'もっとひろげて', '広げろ', '大きくして', 'もっと長く', '長く', 'ながく'],
+    'zh-CN': ['宽一点', '宽一些', '再宽一点', '大一点', '更宽', '扩大一点', '加宽一点', '放大一点', '长一点', '更长', '长一些', '再长一点'],
   },
 }, {
   id: 'stroke-narrower',
   group: 'range',
   label: 'Narrower',
   phrases: {
-    'fr-FR': ['moins large', 'plus serré', 'serre', 'plus étroit', 'moins grand', 'réduis la course'],
-    'en-US': ['narrower', 'less range', 'decrease range', 'tighter', 'shorter stroke', 'make it tighter', 'make it narrower', 'tighter stroke', 'narrower stroke'],
-    'es-ES': ['menos ancho', 'más estrecho', 'menos amplio', 'más ajustado', 'más estrecha', 'hazlo más estrecho'],
-    'ja-JP': ['もっと狭く', '狭く', '狭めて', 'もっとせまく', 'せばめて', 'もっと狭めて', 'もっとせばめて', '狭めろ', '小さくして'],
-    'zh-CN': ['窄一点', '窄一些', '再窄一点', '小一点', '更窄', '缩小一点', '收窄一点'],
+    'fr-FR': ['moins large', 'plus serré', 'serre', 'plus étroit', 'moins grand', 'réduis la course', 'plus court', 'plus courte', 'plus courts', 'plus courtes', 'raccourcis', 'raccourci'],
+    'en-US': ['narrower', 'less range', 'decrease range', 'tighter', 'shorter stroke', 'shorter', 'shorter range', 'make it tighter', 'make it narrower', 'tighter stroke', 'narrower stroke'],
+    'es-ES': ['menos ancho', 'más estrecho', 'menos amplio', 'más ajustado', 'más estrecha', 'hazlo más estrecho', 'más corto', 'más corta', 'más cortos', 'más cortas'],
+    'ja-JP': ['もっと狭く', '狭く', '狭めて', 'もっとせまく', 'せばめて', 'もっと狭めて', 'もっとせばめて', '狭めろ', '小さくして', 'もっと短く', '短く', 'みじかく'],
+    'zh-CN': ['窄一点', '窄一些', '再窄一点', '小一点', '更窄', '缩小一点', '收窄一点', '短一点', '更短', '短一些', '再短一点'],
   },
 }, {
   id: 'twist-more',
@@ -271,12 +271,18 @@ const ACTION_COMMANDS = {
 
 const EXTRA_ACTION_WORDS = {
   up: {
-    'fr-FR': ['augmente un peu', 'un peu plus haut'],
-    'en-US': ['a little higher', 'more high'],
+    'fr-FR': ['augmente un peu', 'un peu plus haut', 'plus à droite', 'plus a droite', 'à droite', 'a droite', 'vers la droite', 'droite'],
+    'en-US': ['a little higher', 'more high', 'more right', 'to the right', 'right'],
+    'es-ES': ['más a la derecha', 'mas a la derecha', 'a la derecha', 'derecha'],
+    'ja-JP': ['もっと右', '右に', '右へ', 'みぎ'],
+    'zh-CN': ['向右', '往右', '右边一点', '右一点'],
   },
   down: {
-    'fr-FR': ['un peu plus bas', 'moins haut'],
-    'en-US': ['a little lower', 'less high'],
+    'fr-FR': ['un peu plus bas', 'moins haut', 'plus à gauche', 'plus a gauche', 'à gauche', 'a gauche', 'vers la gauche', 'gauche'],
+    'en-US': ['a little lower', 'less high', 'more left', 'to the left', 'left'],
+    'es-ES': ['más a la izquierda', 'mas a la izquierda', 'a la izquierda', 'izquierda'],
+    'ja-JP': ['もっと左', '左に', '左へ', 'ひだり'],
+    'zh-CN': ['向左', '往左', '左边一点', '左一点'],
   },
   wider: {
     'fr-FR': ['plus large', 'plus grand', 'plus grande', 'plus ample', 'moins serré', 'moins serre', 'moins étroit', 'moins etroit'],

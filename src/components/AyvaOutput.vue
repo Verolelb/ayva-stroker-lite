@@ -354,6 +354,88 @@ let voicePrefixTimer = null;
 
 // Small audio context for the confirmation beeps (created on a user click).
 let voiceAudio = null;
+let voiceUnlockBound = false;
+const voiceToneCache = new Map();
+
+/** Tiny WAV data URL for one confirmation tone (no asset file needed). */
+function voiceToneUrl (frequency, duration) {
+  const key = `${frequency}:${duration}`;
+
+  if (!voiceToneCache.has(key)) {
+    const rate = 16000;
+    const samples = Math.round(rate * duration);
+    const buffer = new ArrayBuffer(44 + samples * 2);
+    const view = new DataView(buffer);
+    const writeText = (offset, text) => {
+      for (let index = 0; index < text.length; index += 1) {
+        view.setUint8(offset + index, text.charCodeAt(index));
+      }
+    };
+
+    writeText(0, 'RIFF');
+    view.setUint32(4, 36 + samples * 2, true);
+    writeText(8, 'WAVE');
+    writeText(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, rate, true);
+    view.setUint32(28, rate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeText(36, 'data');
+    view.setUint32(40, samples * 2, true);
+
+    for (let index = 0; index < samples; index += 1) {
+      const time = index / rate;
+      const attack = Math.min(1, time / 0.012);
+      const release = Math.min(1, (duration - time) / 0.04);
+      const envelope = Math.max(0, Math.min(attack, release));
+      const wave = Math.sin(2 * Math.PI * frequency * time) + (0.35 * Math.sin(4 * Math.PI * frequency * time));
+      const value = Math.max(-1, Math.min(1, wave * envelope * 0.5));
+
+      view.setInt16(44 + index * 2, Math.round(value * 32767), true);
+    }
+
+    const bytes = new Uint8Array(buffer);
+    let binary = '';
+
+    for (let index = 0; index < bytes.length; index += 1) {
+      binary += String.fromCharCode(bytes[index]);
+    }
+
+    voiceToneCache.set(key, `data:audio/wav;base64,${btoa(binary)}`);
+  }
+
+  return voiceToneCache.get(key);
+}
+
+/** Wake the audio context on any click or key press so beeps are not blocked. */
+function unlockVoiceAudioContext () {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+
+  if (!AudioContextClass) {
+    return;
+  }
+
+  if (!voiceAudio) {
+    try {
+      voiceAudio = new AudioContextClass();
+    } catch (error) {
+      voiceAudio = null;
+
+      return;
+    }
+  }
+
+  if (voiceAudio.state === 'suspended') {
+    voiceAudio.resume().catch(() => {});
+  }
+}
 
 /*
  * The browser ends a continuous recognition session after a silence and the
@@ -1166,6 +1248,8 @@ export default {
      * ------------------------------------------------------------------- */
 
     initVoice () {
+      this.bindVoiceUnlock();
+
       const stored = voiceStorage.load('language');
       const browserLanguage = LANGUAGES.find((language) => language.code.slice(0, 2) === (navigator.language || '').slice(0, 2));
 
@@ -1315,7 +1399,11 @@ export default {
             this.playVoiceConfirm(['function', 'action']);
           } else {
             this.clearVoicePendingPrefix();
+            this.playVoiceConfirm(['action']);
           }
+        } else {
+          // Usual commands get the move beep too.
+          this.playVoiceConfirm(['action']);
         }
 
         // One final result can hold the phrase several times ("plus haut plus
@@ -1456,62 +1544,69 @@ export default {
       }
     },
 
-    /** Create or wake the small audio context used by the confirmation beeps. */
+    /** Wake the small audio context used by the fallback beeps. */
     primeVoiceAudio () {
-      if (!this.voiceBeeps || typeof window === 'undefined') {
+      if (!this.voiceBeeps) {
         return null;
       }
 
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-
-      if (!AudioContextClass) {
-        return null;
-      }
-
-      if (!voiceAudio) {
-        try {
-          voiceAudio = new AudioContextClass();
-        } catch (error) {
-          voiceAudio = null;
-        }
-      }
-
-      if (voiceAudio && voiceAudio.state === 'suspended') {
-        voiceAudio.resume().catch(() => {});
-      }
+      unlockVoiceAudioContext();
 
       return voiceAudio;
     },
 
-    /** One short tone: low for the selected function, higher for the move. */
-    playVoiceBeep (kind) {
-      if (!this.voiceBeeps) {
-        return;
-      }
-
+    /** Fallback beep through Web Audio, used if the audio element is blocked. */
+    playWebAudioBeep (tone) {
       const context = this.primeVoiceAudio();
 
-      if (!context) {
+      if (!context || context.state !== 'running') {
         return;
       }
 
-      const tone = kind === 'function'
-        ? { frequency: 620, duration: 0.09 }
-        : { frequency: 960, duration: 0.14 };
       const start = context.currentTime + 0.01;
       const end = start + tone.duration;
       const oscillator = context.createOscillator();
       const gain = context.createGain();
 
-      oscillator.type = 'sine';
+      oscillator.type = 'triangle';
       oscillator.frequency.setValueAtTime(tone.frequency, start);
       gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(0.16, start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.4, start + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0001, end);
       oscillator.connect(gain);
       gain.connect(context.destination);
       oscillator.start(start);
       oscillator.stop(end + 0.02);
+    },
+
+    /** One tone: lower and short for the function, higher and longer for the move. */
+    playVoiceBeep (kind) {
+      if (!this.voiceBeeps || typeof window === 'undefined') {
+        return;
+      }
+
+      const tone = kind === 'function'
+        ? { frequency: 600, duration: 0.15 }
+        : { frequency: 920, duration: 0.22 };
+
+      // Normal audio element first: same output as any media, works in Edge.
+      try {
+        const audio = new Audio(voiceToneUrl(tone.frequency, tone.duration));
+
+        audio.volume = 0.85;
+
+        const started = audio.play();
+
+        if (started && typeof started.catch === 'function') {
+          started.catch(() => this.playWebAudioBeep(tone));
+        }
+
+        return;
+      } catch (error) {
+        // Fall back to Web Audio below.
+      }
+
+      this.playWebAudioBeep(tone);
     },
 
     /** Play the beeps one after the other, so function and move sound different. */
@@ -1527,7 +1622,7 @@ export default {
           return;
         }
 
-        setTimeout(() => this.playVoiceBeep(kind), index * 210);
+        setTimeout(() => this.playVoiceBeep(kind), index * 260);
       });
     },
 
@@ -1538,6 +1633,17 @@ export default {
         this.primeVoiceAudio();
         this.playVoiceBeep('action');
       }
+    },
+
+    /** First click or key press unlocks the sound for the next beeps. */
+    bindVoiceUnlock () {
+      if (voiceUnlockBound) {
+        return;
+      }
+
+      voiceUnlockBound = true;
+      document.addEventListener('pointerdown', unlockVoiceAudioContext, true);
+      document.addEventListener('keydown', unlockVoiceAudioContext, true);
     },
 
     toggleVoice () {
@@ -1738,7 +1844,15 @@ export default {
 
       this.limitValues[axis] = next;
 
-      return `${this.$t(`cmd.stroke-${action}`)} (${this.axisLabel(axis)}): ${formatLimits(next)}`;
+      let labelKey = `cmd.stroke-${action}`;
+
+      if (axis === 'sway' && action === 'up') {
+        labelKey = 'cmd.sway-right';
+      } else if (axis === 'sway' && action === 'down') {
+        labelKey = 'cmd.sway-left';
+      }
+
+      return `${this.$t(labelKey)} (${this.axisLabel(axis)}): ${formatLimits(next)}`;
     },
 
     /**

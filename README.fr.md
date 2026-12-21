@@ -2,7 +2,7 @@
 
 [English](README.md) | **Français**
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.56.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.57.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Utilisation facile** : application portable en un seul fichier exe, rien à installer. Au lancement, elle propose d'installer automatiquement ce qui manque (Microsoft Edge, pilote USB-SERIAL CH340).
 
@@ -12,6 +12,10 @@ Une petite application de stroker web propulsée par [Ayva.js](https://github.co
 
 ## Quoi de neuf
 
+- 📏 Nouveaux mots pour la course : « plus long / plus longue / plus longues » et « plus court / plus courte / plus courtes » comme « plus large / plus serré ».
+- ↔️ « plus à droite » et « plus à gauche » comme « plus haut / plus bas » : avec « latéral » sélectionné, la barre affiche « Plus à droite (latéral) » ou « Plus à gauche (latéral) ». Ces mots marchent dans les cinq langues.
+- 🔔 Bips de confirmation plus forts et plus longs, joués comme un son normal (petit fichier audio intégré, avec secours Web Audio). Le bip répond aussi aux commandes habituelles quand l’option est cochée, et le son se débloque au premier clic ou touche dans la fenêtre.
+- 💬 Le pop-up « ? » et l’encart Commandes étendues disent maintenant : dites l’axe, attendez qu’il soit sélectionné, puis dites le mouvement.
 - 🎯 En mode Commandes étendues, un mouvement ne s’applique que si l’axe a été entendu avant : « roulis » puis « plus serré » sélectionne le roulis (bandeau « Axe sélectionné : roulis » et ligne surlignée), et « plus serré » dit seul ne bouge plus la course. La sélection reste active quelques secondes après chaque mouvement.
 - 🔔 Option « Bips » dans la barre vocale : un bip grave quand l’axe (ou la course auto) est sélectionné, un bip plus aigu quand le mouvement est appliqué.
 - 🗣️ « courses plus serrées » et « course plus serrée » sont reconnus (pluriels et féminins de « serré »).
@@ -178,7 +182,7 @@ mouvement » et la ligne de l’axe est surlignée ; la sélection reste active 
 secondes après chaque mouvement. Un mouvement dit sans axe sélectionné ne fait rien
 (la barre indique qu’il faut d’abord dire l’axe). L’option **Bips** de la barre vocale
 ajoute deux bips différents : un pour l’axe sélectionné, un plus aigu pour le mouvement
-appliqué. Le préfixe `master` (`tous`, `global`) déplace le slider Master lui-même, dans toutes
+appliqué. « plus long » / « plus court » remplacent « plus large » / « plus serré », et « plus à droite » / « plus à gauche » remplacent « plus haut » / « plus bas » sur l’axe latéral. Le préfixe `master` (`tous`, `global`) déplace le slider Master lui-même, dans toutes
 les langues prises en charge : les axes cochés devant le slider le suivent et les autres
 gardent leurs valeurs ; quand la course auto est activée, l'axe course reste à l'écart,
 comme lors d'un glissement.
@@ -255,7 +259,7 @@ npm run lint
 
 ### Application Windows (exe)
 
-`release/AyvaStrokerLite-v1.56.0.exe` est un lanceur Windows en un seul fichier. Il sert l'application
+`release/AyvaStrokerLite-v1.57.0.exe` est un lanceur Windows en un seul fichier. Il sert l'application
 intégrée sur `127.0.0.1` et l'ouvre dans une fenêtre d'application Microsoft Edge.
 Double-clique dessus : pas de terminal ni de Node.js. Il faut Microsoft Edge, le pilote
 USB-SERIAL CH340 (pour brancher la SR6 ou l'OSR2 en USB) et .NET Framework 4.x.
