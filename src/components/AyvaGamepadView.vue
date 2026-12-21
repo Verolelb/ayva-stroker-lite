@@ -166,7 +166,7 @@ export default {
 .gamepad-view {
   position: absolute;
   left: 10px;
-  top: 418px;
+  top: 524px;
   width: 302px;
   box-sizing: border-box;
   padding: 8px 10px 10px;
