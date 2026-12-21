@@ -441,48 +441,64 @@ button[disabled] {
   font-size: 12px;
 }
 
-.logo .site-update {
-  margin-left: 8px;
+/* Bottom-right corner: update button, version number, Buy me a coffee. */
+.bottom-right {
+  position: fixed;
+  right: 12px;
+  bottom: 10px;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.logo .site-update-button {
+.update-button {
   display: flex;
   align-items: center;
   gap: 5px;
-  height: 24px;
-  padding: 0 8px;
+  height: 30px;
+  padding: 0 10px;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, "Microsoft YaHei", "PingFang SC", sans-serif;
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--ayva-text-color-off-white);
   background-color: var(--widget-color);
   border: 1px solid var(--widget-color);
-  border-radius: 4px;
+  border-radius: 6px;
   cursor: pointer;
+  white-space: nowrap;
 }
 
-.logo .site-update-button:hover {
+.update-button:hover {
   opacity: var(--ayva-hover-opacity);
 }
 
-.logo .site-update-button.available {
+.update-button.available {
   background-color: var(--ayva-button-primary-color);
   border-color: var(--ayva-blue);
   box-shadow: 0 0 8px rgba(103, 132, 187, 0.45);
 }
 
-.logo .site-update-button.available:hover {
+.update-button.available:hover {
   background-color: var(--ayva-button-primary-color-hover);
   opacity: 1;
 }
 
-.logo .site-update-icon {
+.update-icon {
   display: inline-block;
   font-size: 13px;
   line-height: 1;
 }
 
-.logo .site-update-button.busy .site-update-icon {
+.update-button.busy .update-icon {
   animation: site-update-spin 1s linear infinite;
+}
+
+.app-version {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, "Microsoft YaHei", "PingFang SC", sans-serif;
+  font-size: 12px;
+  color: var(--ayva-text-color-light-gray);
+  white-space: nowrap;
 }
 
 @keyframes site-update-spin {
@@ -559,10 +575,6 @@ input.error {
 }
 
 .buy-coffee {
-  position: fixed;
-  right: 12px;
-  bottom: 10px;
-  z-index: 1000;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -576,6 +588,7 @@ input.error {
   border: 1px solid var(--ayva-blue);
   border-radius: 6px;
   text-decoration: none;
+  white-space: nowrap;
   box-shadow: 0 0 8px rgba(103, 132, 187, 0.45);
 }
 

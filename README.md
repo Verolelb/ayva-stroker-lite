@@ -2,7 +2,7 @@
 
 **English** | [Français](README.fr.md)
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.51.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.51.1.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Easy use**: portable app in one exe file, nothing to install. On launch, it offers to install what is missing automatically (Microsoft Edge, USB-SERIAL CH340 driver).
 
@@ -22,7 +22,7 @@ A small web based stroker app powered by [Ayva.js](https://github.com/ayvasoftwa
 - 🌀 Strokes are grouped by category with one checkbox per family, plus an "Extra strokes" section with seven themed move sets.
 - ⏱️ Pauses can last up to 160 s and the shortest pattern is now 0.5 s.
 - 🪟 `launcher.bat` installs dependencies, starts the server and opens the app in Edge on Windows.
-- ⬆️ The app checks for updates at startup. A button next to the Discord icon checks again, and the exe downloads and restarts on the new version by itself.
+- ⬆️ The app checks for updates at startup. An **Update** button at the bottom right, next to the version number, checks again, and the exe downloads and restarts on the new version by itself.
 - 🛠️ At startup, the exe checks that nothing is missing (Microsoft Edge, USB-SERIAL CH340 driver) and offers to download and install what is missing automatically.
 - 🎢 An "auto stroke" option under "stroke": the selected stroke window glides by itself between a low point and a high point, as a sine at its own BPM, with an adjustable shape (pointed to rounded).
 
@@ -211,7 +211,7 @@ npm run lint
 
 ### Windows app (exe)
 
-`release/AyvaStrokerLite-v1.51.0.exe` is a single-file Windows launcher. It serves the bundled app
+`release/AyvaStrokerLite-v1.51.1.exe` is a single-file Windows launcher. It serves the bundled app
 on `127.0.0.1` and opens it in a Microsoft Edge app window. Double-click it: no terminal and
 no Node.js needed. It needs Microsoft Edge, the USB-SERIAL CH340 driver (to connect the SR6
 or OSR2 over USB) and .NET Framework 4.x. At startup, if Microsoft Edge or the CH340

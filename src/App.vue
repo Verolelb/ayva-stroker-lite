@@ -151,32 +151,34 @@
           <discord-icon style="width: 1.25rem" />
         </a>
       </span>
-      <span class="site-update">
-        <button
-          type="button"
-          class="site-update-button"
-          :class="{ available: updateAvailable, busy: checkingUpdate || updating }"
-          :title="updateTitle"
-          :aria-label="updateTitle"
-          @click="onUpdateClick"
-        >
-          <span class="site-update-icon">⟳</span>
-          <span v-if="updateAvailable">v{{ updateInfo.latest }}</span>
-        </button>
-      </span>
     </div>
 
-    <a
-      class="buy-coffee"
-      :style="hudStyle"
-      :href="coffeeUrl"
-      target="_blank"
-      rel="noopener noreferrer"
-      :title="$t('app.buyCoffee')"
-    >
-      <span class="buy-coffee-icon">☕</span>
-      <span>{{ $t('app.buyCoffee') }}</span>
-    </a>
+    <div class="bottom-right">
+      <button
+        type="button"
+        class="update-button"
+        :class="{ available: updateAvailable, busy: checkingUpdate || updating }"
+        :title="updateTitle"
+        :aria-label="updateTitle"
+        @click="onUpdateClick"
+      >
+        <span class="update-icon">⟳</span>
+        <span>{{ updateButtonText }}</span>
+      </button>
+
+      <span class="app-version" :title="$t('update.title')">v{{ appVersion }}</span>
+
+      <a
+        class="buy-coffee"
+        :href="coffeeUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        :title="$t('app.buyCoffee')"
+      >
+        <span class="buy-coffee-icon">☕</span>
+        <span>{{ $t('app.buyCoffee') }}</span>
+      </a>
+    </div>
   </div>
 </template>
 
@@ -203,7 +205,7 @@ import AyvaUpdate from './components/AyvaUpdate.vue';
 import Storage from './lib/ayva-storage';
 import { setLocale, t, SITE_LANGUAGES } from './lib/i18n.js';
 import { startGamepadControl, stopGamepadControl } from './lib/gamepad-control.js';
-import { checkForUpdates, installNativeUpdate } from './lib/updater.js';
+import { APP_VERSION, checkForUpdates, installNativeUpdate } from './lib/updater.js';
 import PatreonIcon from './assets/icons/patreon.svg';
 import { formatter, eventMixin, triggerMouseEvent } from './lib/util.js';
 import CustomBehaviorStorage from './lib/custom-behavior-storage';
@@ -305,6 +307,8 @@ export default {
 
       updateInfo: null,
 
+      appVersion: APP_VERSION,
+
       showUpdate: false,
 
       checkingUpdate: false,
@@ -363,6 +367,12 @@ export default {
       return this.updateAvailable
         ? this.$t('update.available', { version: this.updateInfo.latest })
         : this.$t('update.check');
+    },
+
+    updateButtonText () {
+      const label = this.$t('update.button');
+
+      return this.updateAvailable ? `${label} v${this.updateInfo.latest}` : label;
     },
   },
 

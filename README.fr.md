@@ -2,7 +2,7 @@
 
 [English](README.md) | **Français**
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.51.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.51.1.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Utilisation facile** : application portable en un seul fichier exe, rien à installer. Au lancement, elle propose d'installer automatiquement ce qui manque (Microsoft Edge, pilote USB-SERIAL CH340).
 
@@ -22,7 +22,7 @@ Une petite application de stroker web propulsée par [Ayva.js](https://github.co
 - 🌀 Les mouvements sont groupés par catégorie avec une case par famille, plus une section « Mouvements extra » avec sept thèmes de mouvements.
 - ⏱️ Les pauses peuvent durer jusqu'à 160 s et le motif le plus court est maintenant de 0,5 s.
 - 🪟 `launcher.bat` installe les dépendances, démarre le serveur et ouvre l'app dans Edge sous Windows.
-- ⬆️ L'application vérifie les mises à jour au démarrage. Un bouton à côté de l'icône Discord permet de revérifier, et l'exe télécharge et redémarre tout seul sur la nouvelle version.
+- ⬆️ L'application vérifie les mises à jour au démarrage. Un bouton **Mettre à jour** en bas à droite, à côté du numéro de version, permet de revérifier, et l'exe télécharge et redémarre tout seul sur la nouvelle version.
 - 🛠️ Au démarrage, l'exe vérifie qu'il ne manque rien (Microsoft Edge, pilote USB-SERIAL CH340) et propose de télécharger et d'installer automatiquement ce qui manque.
 - 🎢 Une option « course auto » sous « course » : la fenêtre de course sélectionnée glisse d'elle-même entre un point bas et un point haut, en sinusoïde à son propre BPM, avec une forme réglable (pointue à arrondie).
 
@@ -222,7 +222,7 @@ npm run lint
 
 ### Application Windows (exe)
 
-`release/AyvaStrokerLite-v1.51.0.exe` est un lanceur Windows en un seul fichier. Il sert l'application
+`release/AyvaStrokerLite-v1.51.1.exe` est un lanceur Windows en un seul fichier. Il sert l'application
 intégrée sur `127.0.0.1` et l'ouvre dans une fenêtre d'application Microsoft Edge.
 Double-clique dessus : pas de terminal ni de Node.js. Il faut Microsoft Edge, le pilote
 USB-SERIAL CH340 (pour brancher la SR6 ou l'OSR2 en USB) et .NET Framework 4.x.
