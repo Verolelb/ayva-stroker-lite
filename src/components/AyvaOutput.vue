@@ -367,6 +367,9 @@ const autoAnim = {
 
 // The stroke slider currently registered, driven directly by the animation.
 let strokeSliderRef = null;
+// The Master limit slider: voice master commands move this very slider, so the
+// per-axis checkboxes and the auto stroke guard apply exactly as on screen.
+let masterSliderRef = null;
 // Auto stroke sliders (barriers, own BPM, shape), set through function refs.
 const autoSliders = { barrier: null, bpm: null, shape: null };
 
@@ -684,6 +687,7 @@ export default {
 
     this.stopAutoLoop();
     strokeSliderRef = null;
+    masterSliderRef = null;
 
     AXES.forEach((axis) => unregisterGamepadTarget(axis));
 
@@ -697,10 +701,18 @@ export default {
           strokeSliderRef = slider;
         }
 
+        if (target === 'master') {
+          masterSliderRef = slider;
+        }
+
         registerGamepadTarget(target, slider);
       } else {
         if (target === 'stroke') {
           strokeSliderRef = null;
+        }
+
+        if (target === 'master') {
+          masterSliderRef = null;
         }
 
         unregisterGamepadTarget(target);
@@ -1166,6 +1178,7 @@ export default {
         count,
         transcript,
         alternatives,
+        confidence,
       }) => {
         this.voiceInterim = '';
         this.voiceError = '';
@@ -1222,6 +1235,7 @@ export default {
             this.recordVoiceLog('prefix', {
               transcript,
               alternatives: heard,
+              confidence: confidence ?? null,
             });
             return;
           }
@@ -1230,6 +1244,7 @@ export default {
           this.recordVoiceLog('no-command', {
             transcript,
             alternatives: heard,
+            confidence: confidence ?? null,
           });
           return;
         }
@@ -1243,6 +1258,7 @@ export default {
         const details = {
           transcript,
           alternatives: heard,
+          confidence: confidence ?? null,
           command: effective.id,
           group: effective.group,
           count: repeats,
@@ -1635,38 +1651,40 @@ export default {
     },
 
     /**
-     * "master ...": the same move on the six limit sliders at once. While auto
-     * stroke is on, wider and narrower change the auto window length, and
-     * higher and lower leave the stroke axis alone (auto stroke owns it).
+     * "master ...": move the Master slider itself. Its own update handler then
+     * pushes the new min/max to every axis whose left checkbox is ticked, and
+     * leaves out the stroke axis while auto stroke owns it — exactly like a
+     * drag on the slider.
      */
     applyMasterVoiceAction (action) {
-      const autoOn = this.autoStroke.enabled;
-      let count = 0;
+      if (!masterSliderRef) {
+        return this.voiceStatus;
+      }
 
-      this.axes.forEach((axis) => {
-        const axisStep = axis === 'twist' ? this.voiceSteps.twistRange : this.voiceSteps.strokeRange;
+      const bounds = masterSliderRef.getWindowBounds();
 
-        if (axis === 'stroke' && autoOn) {
-          if (action === 'wider' || action === 'narrower') {
-            this.adjustAutoLength(action === 'wider' ? this.voiceSteps.strokeRange : -this.voiceSteps.strokeRange);
-            count += 1;
-          }
+      if (!bounds) {
+        return this.voiceStatus;
+      }
 
-          return;
-        }
+      const [min, max] = bounds.values;
+      const upDown = action === 'up' || action === 'down';
+      let delta;
 
-        const limits = this.currentLimits(axis);
-        let next;
+      if (upDown) {
+        delta = action === 'up' ? this.voiceSteps.strokeShift : -this.voiceSteps.strokeShift;
+      } else {
+        delta = action === 'wider' ? this.voiceSteps.strokeRange : -this.voiceSteps.strokeRange;
+      }
 
-        if (action === 'up' || action === 'down') {
-          next = shiftLimits(limits, action === 'up' ? this.voiceSteps.strokeShift : -this.voiceSteps.strokeShift);
-        } else {
-          next = scaleLimits(limits, action === 'wider' ? axisStep : -axisStep);
-        }
+      const next = upDown ? shiftLimits([min, max], delta) : scaleLimits([min, max], delta);
 
-        this.limitValues[axis] = next;
-        count += 1;
-      });
+      // set() fires the slider update event: the Master value is saved and
+      // onAllLimitsUpdate() drives the ticked axes.
+      masterSliderRef.set(next[0], next[1]);
+
+      const count = this.axes.filter((axis) => this.allLimitsEnabled[axis]
+        && !(axis === 'stroke' && this.autoStroke.enabled)).length;
 
       return `${this.$t(`cmd.stroke-${action}`)} (${this.$t('output.all')}): ${this.$t('voice.masterCount', { count })}`;
     },

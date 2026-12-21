@@ -95,10 +95,10 @@ export const COMMANDS = [{
   label: 'Higher',
   phrases: {
     'fr-FR': ['plus haut', 'monte plus haut', 'monte', 'remonte', 'un peu plus haut', 'monter'],
-    'en-US': ['higher', 'go up', 'move up', 'up', 'raise', 'a bit higher'],
-    'es-ES': ['más alto', 'arriba', 'sube un poco', 'sube', 'subir'],
-    'ja-JP': ['もっと上', '上に', '上へ', '上げて', 'もっとうえ', 'うえに', 'あげて'],
-    'zh-CN': ['高一点', '高一些', '再高一点', '往上', '抬高'],
+    'en-US': ['higher', 'go up', 'move up', 'up', 'raise', 'a bit higher', 'higher up', 'go higher', 'raise it', 'move higher'],
+    'es-ES': ['más alto', 'arriba', 'sube un poco', 'sube', 'subir', 'más arriba', 'sube más'],
+    'ja-JP': ['もっと上', '上に', '上へ', '上げて', 'もっとうえ', 'うえに', 'あげて', 'もっと上げて', 'もっとあげて', '上げろ', '上がって'],
+    'zh-CN': ['高一点', '高一些', '再高一点', '往上', '抬高', '抬高一点', '往上一点'],
   },
 }, {
   id: 'stroke-down',
@@ -106,10 +106,10 @@ export const COMMANDS = [{
   label: 'Lower',
   phrases: {
     'fr-FR': ['plus bas', 'moins haut', 'descends', 'descend', 'baisse', 'un peu plus bas', 'descendre'],
-    'en-US': ['lower', 'go down', 'move down', 'down', 'less high', 'a bit lower'],
-    'es-ES': ['más bajo', 'abajo', 'baja un poco', 'baja', 'bajar'],
-    'ja-JP': ['もっと下', '下に', '下へ', '下げて', 'もっとした', 'したに', 'さげて'],
-    'zh-CN': ['低一点', '低一些', '再低一点', '往下', '降低'],
+    'en-US': ['lower', 'go down', 'move down', 'down', 'less high', 'a bit lower', 'lower down', 'go lower', 'drop it', 'move lower'],
+    'es-ES': ['más bajo', 'abajo', 'baja un poco', 'baja', 'bajar', 'más abajo', 'baja más'],
+    'ja-JP': ['もっと下', '下に', '下へ', '下げて', 'もっとした', 'したに', 'さげて', 'もっと下げて', 'もっとさげて', '下げろ', '下がって'],
+    'zh-CN': ['低一点', '低一些', '再低一点', '往下', '降低', '降低一点', '往下一点'],
   },
 }, {
   id: 'stroke-wider',
@@ -117,10 +117,10 @@ export const COMMANDS = [{
   label: 'Wider',
   phrases: {
     'fr-FR': ['plus large', 'élargis', 'plus grand', 'plus ample', 'augmente la course'],
-    'en-US': ['wider', 'more range', 'increase range', 'longer stroke', 'wider range'],
-    'es-ES': ['más ancho', 'más amplio', 'más grande', 'aumenta el recorrido'],
-    'ja-JP': ['もっと広く', '広く', '広げて', 'もっとひろく', 'ひろげて'],
-    'zh-CN': ['宽一点', '宽一些', '再宽一点', '大一点', '更宽'],
+    'en-US': ['wider', 'more range', 'increase range', 'longer stroke', 'wider range', 'make it wider', 'wider stroke', 'open wider'],
+    'es-ES': ['más ancho', 'más amplio', 'más grande', 'aumenta el recorrido', 'más ancha', 'hazlo más ancho'],
+    'ja-JP': ['もっと広く', '広く', '広げて', 'もっとひろく', 'ひろげて', 'もっと広げて', 'もっとひろげて', '広げろ', '大きくして'],
+    'zh-CN': ['宽一点', '宽一些', '再宽一点', '大一点', '更宽', '扩大一点', '加宽一点', '放大一点'],
   },
 }, {
   id: 'stroke-narrower',
@@ -128,10 +128,10 @@ export const COMMANDS = [{
   label: 'Narrower',
   phrases: {
     'fr-FR': ['moins large', 'plus serré', 'serre', 'plus étroit', 'moins grand', 'réduis la course'],
-    'en-US': ['narrower', 'less range', 'decrease range', 'tighter', 'shorter stroke'],
-    'es-ES': ['menos ancho', 'más estrecho', 'menos amplio', 'más ajustado'],
-    'ja-JP': ['もっと狭く', '狭く', '狭めて', 'もっとせまく', 'せばめて'],
-    'zh-CN': ['窄一点', '窄一些', '再窄一点', '小一点', '更窄'],
+    'en-US': ['narrower', 'less range', 'decrease range', 'tighter', 'shorter stroke', 'make it tighter', 'make it narrower', 'tighter stroke', 'narrower stroke'],
+    'es-ES': ['menos ancho', 'más estrecho', 'menos amplio', 'más ajustado', 'más estrecha', 'hazlo más estrecho'],
+    'ja-JP': ['もっと狭く', '狭く', '狭めて', 'もっとせまく', 'せばめて', 'もっと狭めて', 'もっとせばめて', '狭めろ', '小さくして'],
+    'zh-CN': ['窄一点', '窄一些', '再窄一点', '小一点', '更窄', '缩小一点', '收窄一点'],
   },
 }, {
   id: 'twist-more',
@@ -167,7 +167,7 @@ export const COMMANDS = [{
     'en-US': ['faster', 'speed up', 'quicker', 'increase speed', 'raise the speed', 'go faster', 'more speed', 'more bpm', 'increase bpm'],
     'es-ES': ['más rápido', 'acelera', 'aumenta la velocidad', 'sube la velocidad', 'más velocidad', 'más bpm', 'aumenta el ritmo'],
     'ja-JP': ['もっと速く', '速くして', 'スピードを上げて', '速く', 'スピードアップ', '加速', 'はやく'],
-    'zh-CN': ['快一点', '快一些', '速度快一点', '再快一点', '加速', '更快', '提高速度'],
+    'zh-CN': ['快一点', '快一些', '速度快一点', '再快一点', '加速', '更快', '提高速度', '加快一点'],
   },
 }, {
   id: 'bpm-slower',
@@ -182,7 +182,7 @@ export const COMMANDS = [{
     'en-US': ['slower', 'slow down', 'slower speed', 'decrease speed', 'lower the speed', 'go slower', 'less speed', 'less bpm', 'decrease bpm'],
     'es-ES': ['más lento', 'más despacio', 'desacelera', 'baja la velocidad', 'reduce la velocidad', 'menos velocidad', 'menos bpm', 'baja el ritmo'],
     'ja-JP': ['もっと遅く', '遅くして', 'スピードを下げて', '遅く', 'スローダウン', '減速', 'おそく'],
-    'zh-CN': ['慢一点', '慢一些', '速度慢一点', '再慢一点', '减速', '更慢', '降低速度'],
+    'zh-CN': ['慢一点', '慢一些', '速度慢一点', '再慢一点', '减速', '更慢', '降低速度', '放慢一点', '慢下来'],
   },
 }];
 
@@ -460,6 +460,29 @@ const ALIASES = {
     autostrok: 'autostroke',
     ostroke: 'autostroke',
     maitre: 'master',
+    // "plus" / "moins" and short words with a silent or swallowed ending.
+    plu: 'plus',
+    moinss: 'moins',
+    moinsse: 'moins',
+    hauts: 'haut',
+    basse: 'bas',
+    bah: 'bas',
+    bat: 'bas',
+    seret: 'serre',
+    serai: 'serre',
+    serez: 'serre',
+    serrer: 'serre',
+    serres: 'serre',
+    etroite: 'etroit',
+    etroites: 'etroit',
+    vites: 'vite',
+    lentes: 'lent',
+    montes: 'monte',
+    cour: 'course',
+    avances: 'avance',
+    laterale: 'lateral',
+    latteral: 'lateral',
+    tanguage: 'tangage',
     // English "play" said with the French model.
     plaie: 'play',
     plait: 'play',
@@ -504,8 +527,32 @@ const ALIASES = {
     pitsh: 'pitch',
     autostrok: 'autostroke',
     ostroke: 'autostroke',
+    // More swallowed endings and fast-speech variants.
+    widda: 'wider',
+    wyder: 'wider',
+    widerr: 'wider',
+    narower: 'narrower',
+    norrower: 'narrower',
+    narrowa: 'narrower',
+    titer: 'tighter',
+    tighder: 'tighter',
+    slowa: 'slower',
+    surg: 'surge',
+    sweigh: 'sway',
+    swae: 'sway',
+    autostroke: 'autostroke',
   },
   'es-ES': {
+    maz: 'mas',
+    altos: 'alto',
+    bajos: 'bajo',
+    habajo: 'abajo',
+    estecho: 'estrecho',
+    carrera: 'carrera',
+    carreras: 'carrera',
+    avances: 'avance',
+    balanceio: 'balanceo',
+    automatico: 'automatica',
     mass: 'mas',
     masse: 'mas',
     ariba: 'arriba',
@@ -534,14 +581,43 @@ const ALIASES = {
     すたーと: 'スタート',
     すとっぷ: 'ストップ',
     ほーむ: 'ホーム',
+    あげろ: 'あげて',
+    さげろ: 'さげて',
+    ひろげろ: 'ひろげて',
+    せばめろ: 'せばめて',
+    もっとあげて: 'もっと上',
+    もっとさげて: 'もっと下',
+    もっとひろげて: 'もっと広く',
+    もっとせばめて: 'もっと狭く',
+    おーと: '自動',
   },
   'zh-CN': {
     挺: '停',
     庭: '停',
     開始: '开始',
+    啟動: '启动',
     歸位: '归位',
     復位: '复位',
     回原點: '回原点',
+    暫停: '暂停',
+    關閉: '关闭',
+    開啟: '开启',
+    打開: '打开',
+    擴大: '扩大',
+    加寬: '加宽',
+    縮小: '缩小',
+    一點: '一点',
+    高一點: '高一点',
+    低一點: '低一点',
+    寬一點: '宽一点',
+    窄一點: '窄一点',
+    快一點: '快一点',
+    慢一點: '慢一点',
+    更寬: '更宽',
+    轉多一點: '转多一点',
+    轉少一點: '转少一点',
+    多扭一點: '多扭一点',
+    自動: '自动',
   },
 };
 
@@ -1072,9 +1148,51 @@ function takePrefix (normalized, phrases, language) {
     || takeFuzzyPrefix(normalized, phrases, language);
 }
 
+/** A single transcript never fires more steps than this, whatever was heard. */
+const MAX_REPEATS = 5;
+
+/** How many times a run of words appears in a sentence, without overlapping. */
+function countWordRun (words, run) {
+  let count = 0;
+
+  for (let index = 0; index + run.length <= words.length;) {
+    if (run.every((word, offset) => words[index + offset] === word)) {
+      count += 1;
+      index += run.length;
+    } else {
+      index += 1;
+    }
+  }
+
+  return count;
+}
+
+/**
+ * How many times one of the action phrases was said in the sentence, so
+ * "stroke wider wider" moves twice like "higher higher" does. One at least.
+ */
+function actionRepeats (normalized, phrases, language) {
+  let best = 1;
+
+  (phrases || []).forEach((phrase) => {
+    if (!phrase) {
+      return;
+    }
+
+    if (isCjk(language)) {
+      best = Math.max(best, normalized.split(phrase).length - 1);
+    } else {
+      best = Math.max(best, countWordRun(normalized.split(' ').filter(Boolean), phrase.split(' ').filter(Boolean)));
+    }
+  });
+
+  return Math.min(Math.max(best, 1), MAX_REPEATS);
+}
+
 /**
  * Extended command: axis name first, then the move (or auto stroke + action).
  * Returns null when no axis name is heard, so the usual matcher runs next.
+ * The returned command carries how many times the move was said.
  */
 function extendedCommand (text, language) {
   const normalized = applyAliases(normalize(text, language), language);
@@ -1096,6 +1214,7 @@ function extendedCommand (text, language) {
         group: 'extended',
         label: `Auto stroke ${action}`,
         extended: { scope: 'auto', action },
+        count: actionRepeats(normalized, index.autoActions[action], language),
       };
     }
   }
@@ -1113,6 +1232,7 @@ function extendedCommand (text, language) {
         group: 'extended',
         label: `${axis} ${action}`,
         extended: { scope: axis, axis, action },
+        count: actionRepeats(normalized, index.actions[action], language),
       };
     }
   }
@@ -1299,25 +1419,6 @@ export function isPrefixOnly (text, language, options = {}) {
   return EXTENDED_AXES.some((axis) => Boolean(takePrefix(normalized, index.axes[axis], language)));
 }
 
-/** A single transcript never fires more steps than this, whatever was heard. */
-const MAX_REPEATS = 5;
-
-/** How many times a run of words appears in a sentence, without overlapping. */
-function countWordRun (words, run) {
-  let count = 0;
-
-  for (let index = 0; index + run.length <= words.length;) {
-    if (run.every((word, offset) => words[index + offset] === word)) {
-      count += 1;
-      index += run.length;
-    } else {
-      index += 1;
-    }
-  }
-
-  return count;
-}
-
 /** Repetitions of the matched command inside one transcript. */
 function repeatCount (text, command) {
   let best = 1;
@@ -1367,9 +1468,9 @@ export function parseCommands (text, language, options = {}) {
     return { command: null, count: 0 };
   }
 
-  // Extended commands move one step per sentence: they have no fixed phrase.
+  // Extended commands have no fixed phrase: the move itself was counted.
   if (command.group === 'extended') {
-    return { command, count: 1 };
+    return { command, count: Math.min(command.count || 1, MAX_REPEATS) };
   }
 
   return { command, count: repeatCount(text, command) };

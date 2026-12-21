@@ -294,6 +294,7 @@ class VoiceControl {
         this.$emit('result', {
           command,
           count,
+          confidence: typeof result[0]?.confidence === 'number' ? result[0].confidence : null,
           transcript: (alternatives[0] || '').trim(),
           alternatives: alternatives.map((alternative) => String(alternative || '').trim()).filter(Boolean),
         });
