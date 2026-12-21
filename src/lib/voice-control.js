@@ -247,6 +247,7 @@ class VoiceControl {
           command,
           count,
           transcript: (alternatives[0] || '').trim(),
+          alternatives: alternatives.map((alternative) => String(alternative || '').trim()).filter(Boolean),
         });
       } else {
         interim += result[0].transcript;

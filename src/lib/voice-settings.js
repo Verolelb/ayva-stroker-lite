@@ -109,3 +109,28 @@ export function saveExtended (enabled) {
 
   return value;
 }
+
+/** Oldest voice log entries are dropped past this count. */
+export const MAX_VOICE_LOG = 500;
+
+/** Voice log entries saved in this browser, oldest first. */
+export function loadVoiceLog () {
+  const stored = storage.load('log');
+
+  return Array.isArray(stored) ? stored : [];
+}
+
+/** Add one entry and keep only the newest ones. Returns the whole list. */
+export function appendVoiceLog (entry) {
+  const list = [...loadVoiceLog(), entry].slice(-MAX_VOICE_LOG);
+
+  storage.save('log', list);
+
+  return list;
+}
+
+export function clearVoiceLog () {
+  storage.save('log', []);
+
+  return [];
+}

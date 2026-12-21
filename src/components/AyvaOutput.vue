@@ -184,7 +184,15 @@
     </ayva-modal>
 
     <ayva-modal :show="showVoiceHelp" lil-gui>
-      <ayva-voice-help :error="voiceError" :extended="voiceExtended" @close="showVoiceHelp = false" @change="onVoiceStepsChange" @extended="onVoiceExtendedChange" />
+      <ayva-voice-help
+        :error="voiceError"
+        :extended="voiceExtended"
+        :log="voiceLog"
+        @close="showVoiceHelp = false"
+        @change="onVoiceStepsChange"
+        @extended="onVoiceExtendedChange"
+        @clear-log="onClearVoiceLog"
+      />
     </ayva-modal>
   </div>
 </template>
@@ -201,7 +209,13 @@ import { makeCollapsible, clamp, formatter } from '../lib/util.js';
 import Storage from '../lib/ayva-storage.js';
 import VoiceControl from '../lib/voice-control.js';
 import { LANGUAGES } from '../lib/voice-commands.js';
-import { loadExtended, loadSteps } from '../lib/voice-settings.js';
+import {
+  appendVoiceLog,
+  clearVoiceLog,
+  loadExtended,
+  loadSteps,
+  loadVoiceLog,
+} from '../lib/voice-settings.js';
 import { commandLabel } from '../lib/i18n.js';
 import { registerGamepadTarget, unregisterGamepadTarget } from '../lib/gamepad-control.js';
 
@@ -421,6 +435,8 @@ export default {
       voiceSteps: loadSteps(),
       // Axis-prefixed commands ("stroke wider"): off by default.
       voiceExtended: loadExtended(),
+      // Local voice report: last recognized sentences and errors.
+      voiceLog: loadVoiceLog(),
       // Last recognition problem, shown in the Voice commands window only.
       voiceError: '',
 
@@ -1054,12 +1070,21 @@ export default {
         this.voiceInterim = text;
       });
 
-      voiceControl.on('result', ({ command, count, transcript }) => {
+      voiceControl.on('result', ({
+        command,
+        count,
+        transcript,
+        alternatives,
+      }) => {
         this.voiceInterim = '';
         this.voiceError = '';
 
         if (!command) {
           this.voiceStatus = this.$t('voice.heardNoCommand', { text: transcript });
+          this.recordVoiceLog('no-command', {
+            transcript,
+            alternatives: alternatives || [],
+          });
           return;
         }
 
@@ -1070,6 +1095,15 @@ export default {
         for (let step = 0; step < repeats; step += 1) {
           this.voiceStatus = this.applyVoiceCommand(command);
         }
+
+        this.recordVoiceLog('command', {
+          transcript,
+          alternatives: alternatives || [],
+          command: command.id,
+          group: command.group,
+          count: repeats,
+          status: this.voiceStatus,
+        });
       });
 
       voiceControl.on('error', (code) => {
@@ -1087,7 +1121,31 @@ export default {
         // Nothing shows up while listening: no pop-up and no message in the
         // panel. The reason is kept for the Voice commands window.
         this.voiceError = content;
+        this.recordVoiceLog('error', { code, message: content });
       });
+    },
+
+    /**
+     * Save one line of the local voice report: what was heard, what matched,
+     * and the language settings that were active at that moment.
+     */
+    recordVoiceLog (kind, details) {
+      const entry = {
+        time: new Date().toISOString(),
+        kind,
+        speechLanguage: this.voiceLanguage,
+        uiLanguage: this.$i18n.locale,
+        extendedCommands: this.voiceExtended,
+        ...details,
+      };
+
+      this.voiceLog = appendVoiceLog(entry);
+
+      return entry;
+    },
+
+    onClearVoiceLog () {
+      this.voiceLog = clearVoiceLog();
     },
 
     toggleVoice () {

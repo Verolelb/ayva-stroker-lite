@@ -2,7 +2,7 @@
 
 [English](README.md) | **Français**
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.51.1.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.51.2.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Utilisation facile** : application portable en un seul fichier exe, rien à installer. Au lancement, elle propose d'installer automatiquement ce qui manque (Microsoft Edge, pilote USB-SERIAL CH340).
 
@@ -168,6 +168,12 @@ quatre autres vocabulaires, donc un mot anglais (`play`, `start`, `home`) marche
 soit la langue choisie, tant qu'une seule commande correspond. `npm run test:voice` rejoue
 une liste de transcriptions réelles dans les cinq langues contre le matcher.
 
+Chaque phrase reconnue est gardée dans un journal vocal local (les 500 dernières,
+enregistrées dans le navigateur) avec la phrase, les variantes entendues, la commande
+trouvée, la langue d'écoute, la langue de l'interface et l'option Commandes étendues. La
+section **Journal vocal** de la fenêtre Commandes vocales les compte et propose **Copier le
+rapport**, **Télécharger** et **Effacer**. Rien n'est envoyé.
+
 ### Manette
 
 ![Fenêtre Manette : manette connectée, menus d'assignation des sticks et aides sur les boutons](docs/fr/gamepad.png)
@@ -222,7 +228,7 @@ npm run lint
 
 ### Application Windows (exe)
 
-`release/AyvaStrokerLite-v1.51.1.exe` est un lanceur Windows en un seul fichier. Il sert l'application
+`release/AyvaStrokerLite-v1.51.2.exe` est un lanceur Windows en un seul fichier. Il sert l'application
 intégrée sur `127.0.0.1` et l'ouvre dans une fenêtre d'application Microsoft Edge.
 Double-clique dessus : pas de terminal ni de Node.js. Il faut Microsoft Edge, le pilote
 USB-SERIAL CH340 (pour brancher la SR6 ou l'OSR2 en USB) et .NET Framework 4.x.

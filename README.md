@@ -2,7 +2,7 @@
 
 **English** | [Français](README.fr.md)
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.51.1.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.51.2.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Easy use**: portable app in one exe file, nothing to install. On launch, it offers to install what is missing automatically (Microsoft Edge, USB-SERIAL CH340 driver).
 
@@ -158,6 +158,12 @@ tried against the other four vocabularies, so an English word (`play`, `start`, 
 works whatever the language picked, as long as only one command matches. `npm run
 test:voice` replays a list of real transcripts in the five languages against the matcher.
 
+Every recognized sentence is kept in a local voice log (the last 500, saved in the
+browser) with the sentence, the alternatives heard, the matching command, the listening
+language, the interface language and the Extended commands option. The **Voice log**
+section of the Voice commands window counts them and offers **Copy report**, **Download**
+and **Clear**. Nothing is sent anywhere.
+
 ### Gamepad
 
 ![Gamepad window: connected controller, stick assignment dropdowns and button hints](docs/en/gamepad.png)
@@ -211,7 +217,7 @@ npm run lint
 
 ### Windows app (exe)
 
-`release/AyvaStrokerLite-v1.51.1.exe` is a single-file Windows launcher. It serves the bundled app
+`release/AyvaStrokerLite-v1.51.2.exe` is a single-file Windows launcher. It serves the bundled app
 on `127.0.0.1` and opens it in a Microsoft Edge app window. Double-click it: no terminal and
 no Node.js needed. It needs Microsoft Edge, the USB-SERIAL CH340 driver (to connect the SR6
 or OSR2 over USB) and .NET Framework 4.x. At startup, if Microsoft Edge or the CH340

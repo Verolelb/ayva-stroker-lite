@@ -116,6 +116,43 @@
           {{ $t('vh.stepsNote') }}
         </p>
       </div>
+
+      <div class="voice-log">
+        <div class="steps-header">
+          <span class="steps-title">{{ $t('vh.logTitle') }}</span>
+          <span class="log-count">{{ $t('vh.logCount', { count: log.length }) }}</span>
+        </div>
+        <p class="steps-note">
+          {{ $t('vh.logHint') }}
+        </p>
+        <div class="log-actions">
+          <button
+            type="button"
+            class="log-button"
+            :disabled="!log.length"
+            @click="copyLog"
+          >
+            {{ $t('vh.logCopy') }}
+          </button>
+          <button
+            type="button"
+            class="log-button"
+            :disabled="!log.length"
+            @click="downloadLog"
+          >
+            {{ $t('vh.logDownload') }}
+          </button>
+          <button
+            type="button"
+            class="log-button danger"
+            :disabled="!log.length"
+            @click="clearLog"
+          >
+            {{ $t('vh.logClear') }}
+          </button>
+          <span class="log-feedback">{{ logFeedback }}</span>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -133,7 +170,6 @@ import {
   STEP_FIELDS,
   clampStep,
   defaultSteps,
-  loadExtended,
   loadSteps,
   saveExtended,
   saveSteps,
@@ -151,9 +187,19 @@ export default {
       type: String,
       default: '',
     },
+
+    extended: {
+      type: Boolean,
+      default: false,
+    },
+
+    log: {
+      type: Array,
+      default: () => [],
+    },
   },
 
-  emits: ['close', 'change', 'extended'],
+  emits: ['close', 'change', 'extended', 'clear-log'],
 
   data () {
     return {
@@ -164,7 +210,7 @@ export default {
       })),
       stepFields: STEP_FIELDS,
       steps: loadSteps(),
-      extended: loadExtended(),
+      logFeedback: '',
     };
   },
 
@@ -239,8 +285,60 @@ export default {
     },
 
     onExtendedChange (event) {
-      this.extended = saveExtended(event.target.checked);
-      this.$emit('extended', this.extended);
+      this.$emit('extended', saveExtended(event.target.checked));
+    },
+
+    logReport () {
+      return JSON.stringify(this.log, null, 2);
+    },
+
+    async copyLog () {
+      const text = this.logReport();
+      const done = this.$t('vh.logCopied', { count: this.log.length });
+      const failed = this.$t('vh.logCopyFailed');
+
+      try {
+        await navigator.clipboard.writeText(text);
+        this.logFeedback = done;
+      } catch (error) {
+        // Clipboard API may be refused in the app window: use a text area.
+        const area = document.createElement('textarea');
+
+        area.value = text;
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+
+        let copied = false;
+
+        try {
+          copied = document.execCommand('copy');
+        } catch (copyError) {
+          copied = false;
+        }
+
+        area.remove();
+        this.logFeedback = copied ? done : failed;
+      }
+    },
+
+    downloadLog () {
+      const blob = new Blob([this.logReport()], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+
+      link.href = url;
+      link.download = `voice-log-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    },
+
+    clearLog () {
+      this.logFeedback = '';
+      this.$emit('clear-log');
     },
   },
 };
@@ -433,5 +531,51 @@ td.action {
   color: var(--ayva-text-color-light-gray);
   font-size: 11px;
   line-height: 1.45;
+}
+
+.voice-log {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgb(44, 44, 44);
+}
+
+.log-count {
+  color: var(--ayva-text-color-light-gray);
+  font-size: 11px;
+}
+
+.log-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.log-button {
+  height: 24px;
+  padding: 0 10px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, "Microsoft YaHei", "PingFang SC", sans-serif;
+  font-size: 11px;
+  color: var(--ayva-text-color-off-white);
+  background-color: var(--widget-color);
+  border: 1px solid var(--widget-color);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.log-button:hover {
+  opacity: var(--ayva-hover-opacity);
+}
+
+.log-button.danger {
+  background-color: transparent;
+  border-color: rgb(90, 90, 90);
+  color: #e06a5a;
+}
+
+.log-feedback {
+  color: var(--ayva-text-color-light-gray);
+  font-size: 11px;
 }
 </style>
