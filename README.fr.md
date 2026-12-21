@@ -2,7 +2,7 @@
 
 [English](README.md) | **Français**
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.50.2.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.51.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Utilisation facile** : application portable en un seul fichier exe, rien à installer. Au lancement, elle propose d'installer automatiquement ce qui manque (Microsoft Edge, pilote USB-SERIAL CH340).
 
@@ -18,6 +18,7 @@ Une petite application de stroker web propulsée par [Ayva.js](https://github.co
 - 🎮 Toute manette fonctionne : le stick gauche pilote la course, le stick droit la plage de BPM, A/Croix lance ou arrête, X/Carré revient à la position initiale.
 - 🕹️ Un dessin animé de la manette à l'écran montre les sticks et les boutons en temps réel.
 - 🎤 Les commandes vocales déplacent les sliders et contrôlent la lecture en cinq langues.
+- 🗣️ Une option « Commandes étendues » dans la fenêtre Commandes vocales : dites d'abord le nom de l'axe, puis le mouvement (`course plus large`, `avance plus serré`, `roulis plus haut`…), plus `course auto active / désactive`, `plus vite / moins vite`, `plus large / plus serré`.
 - 🌀 Les mouvements sont groupés par catégorie avec une case par famille, plus une section « Mouvements extra » avec sept thèmes de mouvements.
 - ⏱️ Les pauses peuvent durer jusqu'à 160 s et le motif le plus court est maintenant de 0,5 s.
 - 🪟 `launcher.bat` installe les dépendances, démarre le serveur et ouvre l'app dans Edge sous Windows.
@@ -86,7 +87,8 @@ constante, demi-tour plus net), au centre la sinusoïde simple, à droite plus *
 (la fenêtre ralentit plus longtemps au contact des barrières). Tout est mémorisé. Quand
 « course auto » est cochée, les poignées de `course` sont pilotées automatiquement (le
 slider est verrouillé, le slider Master laisse la course tranquille) et les commandes
-vocales de course sont ignorées ; décochée, la course manuelle fonctionne comme avant.
+vocales de course sont ignorées (sauf les commandes étendues « course auto… » quand cette
+option est cochée) ; décochée, la course manuelle fonctionne comme avant.
 Le bouton **Stop** met la sinusoïde en pause à sa position ; **Play** reprend exactement
 au même point.
 
@@ -143,6 +145,16 @@ course (0,05 de la plage 0–1 par défaut), largeur de course et de torsion (0,
 chacune) et BPM (5). La nouvelle valeur s'applique à la commande suivante, est bornée à des
 limites raisonnables et est mémorisée dans le navigateur ; **Réinitialiser** remet les
 valeurs d'origine.
+
+**Commandes étendues (option).** Dans la fenêtre Commandes vocales, cochez *Commandes
+étendues* pour piloter les six axes de sortie et la course auto par leur nom. Dites
+d'abord l'axe, puis le mouvement : `course plus large`, `avance plus serré`, `roulis plus
+haut`, `tangage plus bas`, `torsion plus vite` (BPM)… Cela marche dans chaque langue avec
+les noms d'axes traduits (`stroke wider`, `surge tighter`, `roll higher`…). Course auto :
+`course auto active`, `course auto désactive`, `course auto plus vite`, `course auto plus
+lent`, `course auto plus large`, `course auto plus serré`. L'option est désactivée par
+défaut et mémorisée dans le navigateur ; désactivée, les commandes habituelles marchent
+exactement comme avant.
 
 La reconnaissance est volontairement tolérante pour improviser : accents, majuscules et
 ponctuation sont ignorés, chaque langue comprend de nombreuses variantes de la même
@@ -210,7 +222,7 @@ npm run lint
 
 ### Application Windows (exe)
 
-`release/AyvaStrokerLite-v1.50.2.exe` est un lanceur Windows en un seul fichier. Il sert l'application
+`release/AyvaStrokerLite-v1.51.0.exe` est un lanceur Windows en un seul fichier. Il sert l'application
 intégrée sur `127.0.0.1` et l'ouvre dans une fenêtre d'application Microsoft Edge.
 Double-clique dessus : pas de terminal ni de Node.js. Il faut Microsoft Edge, le pilote
 USB-SERIAL CH340 (pour brancher la SR6 ou l'OSR2 en USB) et .NET Framework 4.x.

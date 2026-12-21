@@ -186,6 +186,125 @@ export const COMMANDS = [{
   },
 }];
 
+/*
+ * Extended commands (optional, off by default)
+ *
+ * Put the axis name first, then the move: "stroke wider", "surge tighter",
+ * "roll higher", "auto stroke on", "auto stroke faster". They are only tried
+ * when the option is on, and only when an axis name (or the auto stroke name)
+ * is heard, so every existing command keeps working as before.
+ */
+
+export const EXTENDED_AXES = ['stroke', 'surge', 'sway', 'twist', 'roll', 'pitch'];
+
+/** Words that name each axis of the Output panel, in each language. */
+const AXIS_WORDS = {
+  stroke: {
+    'fr-FR': ['course', 'stroke'],
+    'en-US': ['stroke'],
+    'es-ES': ['carrera', 'stroke'],
+    'ja-JP': ['ストローク', '行程'],
+    'zh-CN': ['行程', 'stroke'],
+  },
+  surge: {
+    'fr-FR': ['avance', 'surge'],
+    'en-US': ['surge', 'forward'],
+    'es-ES': ['avance', 'surge'],
+    'ja-JP': ['サージ', '前後'],
+    'zh-CN': ['前后', 'surge'],
+  },
+  sway: {
+    'fr-FR': ['latéral', 'sway'],
+    'en-US': ['sway', 'side'],
+    'es-ES': ['lateral', 'sway'],
+    'ja-JP': ['スウェイ', '左右'],
+    'zh-CN': ['左右', 'sway'],
+  },
+  twist: {
+    'fr-FR': ['torsion', 'twist'],
+    'en-US': ['twist'],
+    'es-ES': ['giro', 'twist'],
+    'ja-JP': ['ツイスト', 'ひねり'],
+    'zh-CN': ['扭转', 'twist'],
+  },
+  roll: {
+    'fr-FR': ['roulis', 'roll'],
+    'en-US': ['roll'],
+    'es-ES': ['balanceo', 'roll'],
+    'ja-JP': ['ロール'],
+    'zh-CN': ['翻滚', 'roll'],
+  },
+  pitch: {
+    'fr-FR': ['tangage', 'pitch'],
+    'en-US': ['pitch'],
+    'es-ES': ['inclinación', 'pitch'],
+    'ja-JP': ['ピッチ'],
+    'zh-CN': ['俯仰', 'pitch'],
+  },
+};
+
+/** Ways to say "auto stroke" before the action word. */
+const AUTO_WORDS = {
+  'fr-FR': ['course auto', 'auto course', 'autostroke', 'auto'],
+  'en-US': ['auto stroke', 'autostroke', 'auto'],
+  'es-ES': ['carrera automática', 'auto carrera', 'autostroke', 'auto'],
+  'ja-JP': ['自動ストローク', 'オートストローク', '自動行程', '自動'],
+  'zh-CN': ['自动行程', 'auto stroke', 'stroke auto', '自动'],
+};
+
+/** Action word lists are built from the existing commands, plus these extras. */
+const ACTION_COMMANDS = {
+  up: 'stroke-up',
+  down: 'stroke-down',
+  wider: 'stroke-wider',
+  narrower: 'stroke-narrower',
+  faster: 'bpm-faster',
+  slower: 'bpm-slower',
+};
+
+const EXTRA_ACTION_WORDS = {
+  up: {
+    'fr-FR': ['augmente un peu', 'un peu plus haut'],
+    'en-US': ['a little higher', 'more high'],
+  },
+  down: {
+    'fr-FR': ['un peu plus bas', 'moins haut'],
+    'en-US': ['a little lower', 'less high'],
+  },
+  wider: {
+    'fr-FR': ['plus large', 'large', 'plus grand', 'plus grande', 'plus ample'],
+    'en-US': ['larger', 'large', 'bigger'],
+    'es-ES': ['más grande', 'mas grande', 'grande', 'más amplio', 'mas amplio'],
+    'ja-JP': ['もっと大きく', '大きく'],
+    'zh-CN': ['大一点', '更大', '更宽', '大一些'],
+  },
+  narrower: {
+    'fr-FR': ['plus serré', 'plus serre', 'plus étroit', 'plus etroit', 'plus petit', 'plus petite', 'moins grand', 'moins grande', 'réduis', 'reduis'],
+    'en-US': ['smaller', 'short', 'shorter', 'tight', 'tighter'],
+    'es-ES': ['más pequeño', 'mas pequeno', 'pequeño', 'pequeno', 'menos grande', 'más ajustado', 'mas ajustado', 'ajustado'],
+    'ja-JP': ['もっと小さく', '小さく', '狭く'],
+    'zh-CN': ['小一点', '更小', '更窄', '小一些'],
+  },
+};
+
+/** On / off words for auto stroke. */
+const AUTO_ON_OFF = {
+  on: {
+    'fr-FR': ['active', 'activer', 'activé', 'allume', 'allumer', 'démarre', 'demarre', 'marche', 'oui', 'on'],
+    'en-US': ['on', 'start', 'enable', 'turn on', 'activate', 'yes'],
+    'es-ES': ['activar', 'activa', 'encender', 'enciende', 'encendido', 'on', 'sí', 'si'],
+    'ja-JP': ['オン', 'つけて', '入れて', 'スタート', '開始'],
+    'zh-CN': ['开', '开启', '打开', '启动'],
+  },
+  off: {
+    'fr-FR': ['off', 'désactive', 'desactive', 'désactivé', 'desactive', 'coupe', 'couper', 'arrête', 'arrete', 'éteins', 'eteins', 'non'],
+    'en-US': ['off', 'stop', 'disable', 'turn off', 'deactivate', 'no'],
+    'es-ES': ['off', 'desactivar', 'desactiva', 'apagar', 'apaga', 'quitar', 'no'],
+    'ja-JP': ['オフ', '消して', '止めて', 'とめて'],
+    'zh-CN': ['关', '关闭', '关掉', '停'],
+  },
+};
+
 const isCjk = (language) => language === 'ja-JP' || language === 'zh-CN';
 
 /**
@@ -637,6 +756,155 @@ function fuzzyCjkCommand (normalized, language) {
   return best.command;
 }
 
+/** Per-language index of the extended command words, longest phrase first. */
+const extendedIndexes = new Map();
+
+function extendedIndex (language) {
+  if (!extendedIndexes.has(language)) {
+    const prepare = (list) => [...new Set((list || []).map((phrase) => normalize(phrase, language)).filter(Boolean))]
+      .sort((a, b) => b.length - a.length);
+
+    const actions = {};
+
+    Object.entries(ACTION_COMMANDS).forEach(([action, id]) => {
+      const base = (COMMANDS.find((command) => command.id === id)?.phrases[language]) || [];
+      const extra = EXTRA_ACTION_WORDS[action]?.[language] || [];
+
+      actions[action] = prepare([...base, ...extra]);
+    });
+
+    const axes = {};
+
+    EXTENDED_AXES.forEach((axis) => {
+      axes[axis] = prepare(AXIS_WORDS[axis][language]);
+    });
+
+    extendedIndexes.set(language, {
+      axes,
+      actions,
+      auto: prepare(AUTO_WORDS[language]),
+      autoActions: {
+        on: prepare(AUTO_ON_OFF.on[language]),
+        off: prepare(AUTO_ON_OFF.off[language]),
+        faster: actions.faster,
+        slower: actions.slower,
+        larger: actions.wider,
+        smaller: actions.narrower,
+      },
+    });
+  }
+
+  return extendedIndexes.get(language);
+}
+
+/** Find the longest phrase present in the text and return the rest of the sentence. */
+function takePhrase (text, phrases, language) {
+  if (!text || !phrases || !phrases.length) {
+    return null;
+  }
+
+  if (isCjk(language)) {
+    const found = phrases.find((phrase) => text.includes(phrase));
+
+    return found ? { phrase: found, rest: text.split(found).join(' ') } : null;
+  }
+
+  const padded = ` ${text} `;
+  const found = phrases.find((phrase) => padded.includes(` ${phrase} `));
+
+  if (!found) {
+    return null;
+  }
+
+  return {
+    phrase: found,
+    rest: padded.replace(` ${found} `, ' ').replace(/\s+/g, ' ').trim(),
+  };
+}
+
+/** First action whose phrase is heard in the rest of the sentence. */
+function takeAction (text, actions, language, order) {
+  for (const action of order) {
+    const found = takePhrase(text, actions[action], language);
+
+    if (found) {
+      return action;
+    }
+  }
+
+  return null;
+}
+
+const ACTION_ORDER = ['faster', 'slower', 'up', 'down', 'wider', 'narrower'];
+const AUTO_ACTION_ORDER = ['on', 'off', 'faster', 'slower', 'larger', 'smaller'];
+
+/**
+ * Extended command: axis name first, then the move (or auto stroke + action).
+ * Returns null when no axis name is heard, so the usual matcher runs next.
+ */
+function extendedCommand (text, language) {
+  const normalized = applyAliases(normalize(text, language), language);
+
+  if (!normalized) {
+    return null;
+  }
+
+  const index = extendedIndex(language);
+  const auto = takePhrase(normalized, index.auto, language);
+
+  if (auto) {
+    const action = takeAction(auto.rest, index.autoActions, language, AUTO_ACTION_ORDER);
+
+    if (action) {
+      return {
+        id: `auto-${action}`,
+        group: 'extended',
+        label: `Auto stroke ${action}`,
+        extended: { scope: 'auto', action },
+      };
+    }
+  }
+
+  for (const axis of EXTENDED_AXES) {
+    const taken = takePhrase(normalized, index.axes[axis], language);
+    const action = taken ? takeAction(taken.rest, index.actions, language, ACTION_ORDER) : null;
+
+    if (action) {
+      return {
+        id: `${axis}-${action}`,
+        group: 'extended',
+        label: `${axis} ${action}`,
+        extended: { scope: axis, axis, action },
+      };
+    }
+  }
+
+  return null;
+}
+
+/** Example sentences for the extended commands table of the help window. */
+export function extendedExamples (language) {
+  const first = (list) => (list || [])[0] || '';
+  const join = (left, right) => (isCjk(language) ? `${left}${right}` : `${left} ${right}`);
+  const action = (name) => first(COMMANDS.find((command) => command.id === ACTION_COMMANDS[name])?.phrases[language]);
+  const axis = first(AXIS_WORDS.stroke[language]);
+  const auto = first(AUTO_WORDS[language]);
+
+  return {
+    axes: EXTENDED_AXES.map((name) => first(AXIS_WORDS[name][language])).join(', '),
+    up: join(axis, action('up')),
+    down: join(axis, action('down')),
+    wider: join(axis, action('wider')),
+    narrower: join(axis, action('narrower')),
+    autoOn: join(auto, first(AUTO_ON_OFF.on[language])),
+    autoOff: join(auto, first(AUTO_ON_OFF.off[language])),
+    autoFaster: join(auto, action('faster')),
+    autoSlower: join(auto, action('slower')),
+    autoLarger: join(auto, first(EXTRA_ACTION_WORDS.wider[language])),
+    autoSmaller: join(auto, first(EXTRA_ACTION_WORDS.narrower[language])),
+  };
+}
+
 function improvisedCommand (words, language) {
   const entry = keywordIndex(language).find((candidate) => candidate.words.every((word) => words.includes(word)));
 
@@ -673,9 +941,10 @@ function fuzzyKeywordCommand (words, language) {
  *
  * @param {string} text transcript returned by the speech recognizer.
  * @param {string} language BCP 47 code, one of LANGUAGES.
+ * @param {object} [options] { extended: true } turns on the axis-prefixed commands.
  * @returns the matching command, or null.
  */
-export function parseCommand (text, language) {
+export function parseCommand (text, language, options = {}) {
   if (!text) {
     return null;
   }
@@ -684,6 +953,14 @@ export function parseCommand (text, language) {
 
   if (!normalized) {
     return null;
+  }
+
+  if (options.extended) {
+    const extended = extendedCommand(text, language);
+
+    if (extended) {
+      return extended;
+    }
   }
 
   if (isCjk(language)) {
@@ -722,10 +999,11 @@ export function parseCommand (text, language) {
  *
  * @param {string} text transcript returned by the speech recognizer.
  * @param {string} language BCP 47 code, the one selected in the app.
+ * @param {object} [options] passed to parseCommand.
  * @returns the matching command, or null.
  */
-export function parseCommandAny (text, language) {
-  const direct = parseCommand(text, language);
+export function parseCommandAny (text, language, options = {}) {
+  const direct = parseCommand(text, language, options);
 
   if (direct) {
     return direct;
@@ -738,7 +1016,7 @@ export function parseCommandAny (text, language) {
       return;
     }
 
-    const command = parseCommand(text, candidate.code);
+    const command = parseCommand(text, candidate.code, options);
 
     if (command) {
       found.set(command.id, command);
@@ -806,13 +1084,19 @@ function repeatCount (text, command) {
  *
  * @param {string} text transcript returned by the speech recognizer.
  * @param {string} language BCP 47 code, the one selected in the app.
+ * @param {object} [options] passed to parseCommand.
  * @returns {{ command: object|null, count: number }}
  */
-export function parseCommands (text, language) {
-  const command = parseCommandAny(text, language);
+export function parseCommands (text, language, options = {}) {
+  const command = parseCommandAny(text, language, options);
 
   if (!command) {
     return { command: null, count: 0 };
+  }
+
+  // Extended commands move one step per sentence: they have no fixed phrase.
+  if (command.group === 'extended') {
+    return { command, count: 1 };
   }
 
   return { command, count: repeatCount(text, command) };

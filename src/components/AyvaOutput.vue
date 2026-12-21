@@ -184,7 +184,7 @@
     </ayva-modal>
 
     <ayva-modal :show="showVoiceHelp" lil-gui>
-      <ayva-voice-help :error="voiceError" @close="showVoiceHelp = false" @change="onVoiceStepsChange" />
+      <ayva-voice-help :error="voiceError" :extended="voiceExtended" @close="showVoiceHelp = false" @change="onVoiceStepsChange" @extended="onVoiceExtendedChange" />
     </ayva-modal>
   </div>
 </template>
@@ -201,7 +201,7 @@ import { makeCollapsible, clamp, formatter } from '../lib/util.js';
 import Storage from '../lib/ayva-storage.js';
 import VoiceControl from '../lib/voice-control.js';
 import { LANGUAGES } from '../lib/voice-commands.js';
-import { loadSteps } from '../lib/voice-settings.js';
+import { loadExtended, loadSteps } from '../lib/voice-settings.js';
 import { commandLabel } from '../lib/i18n.js';
 import { registerGamepadTarget, unregisterGamepadTarget } from '../lib/gamepad-control.js';
 
@@ -291,8 +291,9 @@ let voiceControl = null;
  *
  * The stroke window keeps the length selected on the "stroke" slider and
  * glides between two barriers (low point, high point), shaped as a wave at
- * its own BPM. Not linked to voice commands: while it is on, stroke voice
- * commands are ignored and the stroke slider is locked.
+ * its own BPM. Plain stroke voice commands are ignored while it is on and
+ * the stroke slider is locked. Its own commands ("auto stroke on", "auto
+ * stroke faster", ...) only work when the extended commands option is on.
  */
 const AUTO_MIN_STEP = 0.01;
 const AUTO_BPM_MIN = 1;
@@ -418,6 +419,8 @@ export default {
       voiceStatus: '',
       // Size of one command step, editable from the Voice Commands window.
       voiceSteps: loadSteps(),
+      // Axis-prefixed commands ("stroke wider"): off by default.
+      voiceExtended: loadExtended(),
       // Last recognition problem, shown in the Voice commands window only.
       voiceError: '',
 
@@ -1037,6 +1040,7 @@ export default {
       this.voiceLanguage = stored || (browserLanguage ? browserLanguage.code : 'en-US');
 
       voiceControl = new VoiceControl({ language: this.voiceLanguage });
+      voiceControl.setExtended(this.voiceExtended);
 
       voiceControl.on('listening', (listening) => {
         this.voiceListening = listening;
@@ -1115,6 +1119,15 @@ export default {
       this.voiceSteps = steps;
     },
 
+    /** The Voice Commands window turns the extended (axis-prefixed) commands on or off. */
+    onVoiceExtendedChange (extended) {
+      this.voiceExtended = extended;
+
+      if (voiceControl) {
+        voiceControl.setExtended(extended);
+      }
+    },
+
     /** Current [min, max] of an axis limit slider. */
     currentLimits (axis) {
       const values = this.limitValues[axis] ?? sliderStorage.load(`${axis}-limit`) ?? this.sliderOptions.start;
@@ -1128,6 +1141,10 @@ export default {
      * limits to the device.
      */
     applyVoiceCommand (command) {
+      if (command.group === 'extended') {
+        return this.applyExtendedVoiceCommand(command);
+      }
+
       if (command.id === 'start' || command.id === 'stop' || command.id === 'home') {
         // Playback commands: the app owns the controller and the device.
         this.$emit('voice-action', command.id);
@@ -1187,6 +1204,126 @@ export default {
       this.limitValues[axis] = next;
 
       return `${commandLabel(command)} (${this.axisLabel(axis)}): ${formatLimits(next)}`;
+    },
+
+    /**
+     * Extended commands, only available when the option is on: "<axis> +
+     * move" for the six limit sliders, "<axis> faster / slower" for the BPM,
+     * and "auto stroke + action" for the auto stroke block.
+     */
+    applyExtendedVoiceCommand (command) {
+      const { scope, axis, action } = command.extended;
+
+      if (scope === 'auto') {
+        return this.applyAutoVoiceAction(action);
+      }
+
+      // "stroke faster", "roll slower"…: the speed lives in the BPM range.
+      if (action === 'faster' || action === 'slower') {
+        const direction = action === 'faster' ? 1 : -1;
+
+        this.$emit('voice-bpm', direction * this.voiceSteps.bpm);
+
+        return `${this.$t(`cmd.bpm-${action}`)}: ${formatBpm(this.parameters.bpm)}`;
+      }
+
+      // Plain stroke commands must not fight the auto stroke animation.
+      if (axis === 'stroke' && this.autoStroke.enabled) {
+        return this.$t('voice.autoStrokeLocked');
+      }
+
+      const limits = this.currentLimits(axis);
+      const rangeStep = axis === 'twist' ? this.voiceSteps.twistRange : this.voiceSteps.strokeRange;
+      let next;
+
+      switch (action) {
+        case 'up':
+          next = shiftLimits(limits, this.voiceSteps.strokeShift);
+          break;
+
+        case 'down':
+          next = shiftLimits(limits, -this.voiceSteps.strokeShift);
+          break;
+
+        case 'wider':
+          next = scaleLimits(limits, rangeStep);
+          break;
+
+        case 'narrower':
+          next = scaleLimits(limits, -rangeStep);
+          break;
+
+        default:
+          return this.voiceStatus;
+      }
+
+      this.limitValues[axis] = next;
+
+      return `${this.$t(`cmd.stroke-${action}`)} (${this.axisLabel(axis)}): ${formatLimits(next)}`;
+    },
+
+    /** Auto stroke voice actions: on, off, faster, slower, larger, smaller. */
+    applyAutoVoiceAction (action) {
+      if (!this.autoReady) {
+        return this.voiceStatus;
+      }
+
+      const label = () => this.$t(`cmd.auto-${action}`);
+
+      if (action === 'on' || action === 'off') {
+        const enable = action === 'on';
+
+        if (this.autoStroke.enabled !== enable) {
+          this.autoStroke.enabled = enable;
+
+          if (enable) {
+            this.enableAutoStroke();
+          } else {
+            this.disableAutoStroke();
+          }
+        }
+
+        return label();
+      }
+
+      // Changing the auto BPM also works while auto stroke is off.
+      if (action === 'faster' || action === 'slower') {
+        const direction = action === 'faster' ? 1 : -1;
+        const bpm = clamp(Math.round(this.autoStroke.bpm + direction * this.voiceSteps.bpm), AUTO_BPM_MIN, AUTO_BPM_MAX);
+
+        this.autoStroke.bpm = bpm;
+
+        if (autoSliders.bpm) {
+          autoSliders.bpm.set(bpm);
+        }
+
+        return `${label()}: ${bpm} BPM`;
+      }
+
+      if (!this.autoStroke.enabled) {
+        return this.$t('voice.autoStrokeOff');
+      }
+
+      const { low, high } = this.autoStroke;
+      const gap = high - low;
+      const delta = action === 'larger' ? this.voiceSteps.strokeRange : -this.voiceSteps.strokeRange;
+      const maxLen = Math.max(AUTO_MIN_STEP, Math.min(1, gap));
+      const len = Math.round(clamp(this.autoStroke.len + delta, AUTO_MIN_STEP, maxLen) * 1000) / 1000;
+
+      if (len !== this.autoStroke.len) {
+        this.autoStroke.len = len;
+        sliderStorage.save('free-play-auto-stroke-length', len);
+
+        // Keep the window where it is, then show the new length right away.
+        const cMin = low + len / 2;
+        const cMax = Math.max(cMin, high - len / 2);
+
+        autoAnim.center = clamp(autoAnim.center, cMin, cMax);
+        this.syncAutoPhase(autoAnim.center);
+        this.renderAutoStroke();
+      }
+
+      return `${label()}: ${Math.round(len * 100)} %`;
     },
   },
 };

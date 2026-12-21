@@ -51,6 +51,41 @@
         <li v-html="$t('vh.note4')" />
       </ul>
 
+      <div class="extended">
+        <label class="extended-toggle">
+          <input
+            class="extended-input"
+            type="checkbox"
+            :checked="extended"
+            @change="onExtendedChange"
+          >
+          <span class="steps-title">{{ $t('voice.extended') }}</span>
+        </label>
+        <p class="extended-hint" v-html="$t('vh.ext.hint')" />
+        <table v-if="extended" class="extended-table">
+          <thead>
+            <tr>
+              <th class="action">
+                {{ $t('vh.action') }}
+              </th>
+              <th v-for="language of languages" :key="language.code">
+                {{ language.label }}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row of extendedRows" :key="row.key">
+              <td class="action">
+                {{ row.label }}
+              </td>
+              <td v-for="language of languages" :key="language.code" :lang="language.code">
+                {{ row.examples[language.code] }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
       <p v-if="error" class="voice-error">
         {{ $t('vh.lastProblem', { error }) }}
       </p>
@@ -90,6 +125,7 @@ import {
   COMMANDS,
   GROUPS,
   LANGUAGES,
+  extendedExamples,
   helpPhrases,
 } from '../lib/voice-commands.js';
 import { commandLabel } from '../lib/i18n.js';
@@ -97,9 +133,17 @@ import {
   STEP_FIELDS,
   clampStep,
   defaultSteps,
+  loadExtended,
   loadSteps,
+  saveExtended,
   saveSteps,
 } from '../lib/voice-settings.js';
+
+/** Rows of the extended commands table: label key, then one example per language. */
+const EXTENDED_ROWS = [
+  'axes', 'up', 'down', 'wider', 'narrower',
+  'autoOn', 'autoOff', 'autoFaster', 'autoSlower', 'autoLarger', 'autoSmaller',
+];
 
 export default {
   props: {
@@ -109,7 +153,7 @@ export default {
     },
   },
 
-  emits: ['close', 'change'],
+  emits: ['close', 'change', 'extended'],
 
   data () {
     return {
@@ -120,12 +164,30 @@ export default {
       })),
       stepFields: STEP_FIELDS,
       steps: loadSteps(),
+      extended: loadExtended(),
     };
   },
 
   computed: {
     stepsAreDefault () {
       return STEP_FIELDS.every((field) => this.steps[field.key] === field.fallback);
+    },
+
+    extendedRows () {
+      const examples = LANGUAGES.map((language) => ({
+        code: language.code,
+        values: extendedExamples(language.code),
+      }));
+
+      return EXTENDED_ROWS.map((key) => ({
+        key,
+        label: this.$t(`vh.ext.${key}`),
+        examples: examples.reduce((map, language) => {
+          map[language.code] = language.values[key];
+
+          return map;
+        }, {}),
+      }));
     },
   },
 
@@ -174,6 +236,11 @@ export default {
     persistSteps () {
       saveSteps(this.steps);
       this.$emit('change', { ...this.steps });
+    },
+
+    onExtendedChange (event) {
+      this.extended = saveExtended(event.target.checked);
+      this.$emit('extended', this.extended);
     },
   },
 };
@@ -262,6 +329,35 @@ td.action {
   margin: 10px 0 0;
   color: #e06a5a;
   font-size: 12px;
+}
+
+.extended {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgb(44, 44, 44);
+}
+
+.extended-toggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.extended-input {
+  margin: 0;
+  accent-color: var(--ayva-blue);
+  cursor: pointer;
+}
+
+.extended-hint {
+  margin: 8px 0 0;
+  line-height: 1.5;
+  color: var(--ayva-text-color-light-gray);
+}
+
+.extended-table {
+  margin-top: 10px;
 }
 
 .steps {

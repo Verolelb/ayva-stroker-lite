@@ -96,3 +96,16 @@ export function saveSteps (steps) {
 
   return saved;
 }
+
+/** Extended commands (axis name first, then the move): off by default. */
+export function loadExtended () {
+  return Boolean(storage.load('extended'));
+}
+
+export function saveExtended (enabled) {
+  const value = Boolean(enabled);
+
+  storage.save('extended', value);
+
+  return value;
+}

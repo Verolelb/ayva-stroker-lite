@@ -18,7 +18,7 @@ const copy = path.join(os.tmpdir(), `voice-commands-${process.pid}.mjs`);
 fs.writeFileSync(copy, fs.readFileSync(source, 'utf8'));
 
 const {
-  COMMANDS, LANGUAGES, parseCommand, parseCommandAny, parseCommands,
+  COMMANDS, LANGUAGES, extendedExamples, parseCommand, parseCommandAny, parseCommands,
 } = await import(pathToFileURL(copy).href);
 
 /** [language, spoken transcript, expected command id or null] */
@@ -137,7 +137,108 @@ const REPEAT_CASES = [
   ['fr-FR', 'bonjour bonjour', null, 0],
 ];
 
+/** [language, spoken transcript, expected command id or null], option ON. */
+const EXTENDED_CASES = [
+  // Français
+  ['fr-FR', 'course plus large', 'stroke-wider'],
+  ['fr-FR', 'course plus haut', 'stroke-up'],
+  ['fr-FR', 'course plus bas', 'stroke-down'],
+  ['fr-FR', 'avance plus serré', 'surge-narrower'],
+  ['fr-FR', 'roulis plus haut', 'roll-up'],
+  ['fr-FR', 'latéral plus bas', 'sway-down'],
+  ['fr-FR', 'tangage plus large', 'pitch-wider'],
+  ['fr-FR', 'torsion plus bas', 'twist-down'],
+  ['fr-FR', 'course plus vite', 'stroke-faster'],
+  ['fr-FR', 'roulis moins vite', 'roll-slower'],
+  ['fr-FR', 'course auto active', 'auto-on'],
+  ['fr-FR', 'course auto désactive', 'auto-off'],
+  ['fr-FR', 'course auto plus vite', 'auto-faster'],
+  ['fr-FR', 'course auto plus lent', 'auto-slower'],
+  ['fr-FR', 'course auto plus large', 'auto-larger'],
+  ['fr-FR', 'course auto plus serré', 'auto-smaller'],
+  ['fr-FR', 'augmente la course', 'stroke-wider'],
+  ['fr-FR', 'plus haut', 'stroke-up'],
+  ['fr-FR', 'twist plus', 'twist-more'],
+  ['fr-FR', 'bonjour', null],
+  // English
+  ['en-US', 'stroke wider', 'stroke-wider'],
+  ['en-US', 'stroke faster', 'stroke-faster'],
+  ['en-US', 'surge tighter', 'surge-narrower'],
+  ['en-US', 'roll wider', 'roll-wider'],
+  ['en-US', 'pitch lower', 'pitch-down'],
+  ['en-US', 'sway higher', 'sway-up'],
+  ['en-US', 'twist more', 'twist-more'],
+  ['en-US', 'auto stroke on', 'auto-on'],
+  ['en-US', 'autostroke faster', 'auto-faster'],
+  ['en-US', 'auto stroke larger', 'auto-larger'],
+  ['en-US', 'auto stroke off', 'auto-off'],
+  ['en-US', 'auto stroke smaller', 'auto-smaller'],
+  ['en-US', 'auto stroke slower', 'auto-slower'],
+  ['en-US', 'go home', 'home'],
+  ['en-US', 'faster', 'bpm-faster'],
+  // Español
+  ['es-ES', 'carrera más ancha', 'stroke-wider'],
+  ['es-ES', 'avance más estrecho', 'surge-narrower'],
+  ['es-ES', 'balanceo más alto', 'roll-up'],
+  ['es-ES', 'carrera automática más rápido', 'auto-faster'],
+  ['es-ES', 'carrera automática activar', 'auto-on'],
+  // 日本語
+  ['ja-JP', 'ストロークもっと広く', 'stroke-wider'],
+  ['ja-JP', 'ロールもっと上', 'roll-up'],
+  ['ja-JP', '自動ストロークオン', 'auto-on'],
+  ['ja-JP', '自動ストロークもっと速く', 'auto-faster'],
+  // 中文
+  ['zh-CN', '行程宽一点', 'stroke-wider'],
+  ['zh-CN', '翻滚高一点', 'roll-up'],
+  ['zh-CN', '前后低一点', 'surge-down'],
+  ['zh-CN', '自动行程开', 'auto-on'],
+  ['zh-CN', '自动行程快一点', 'auto-faster'],
+  // Cross-language (axis said in the language selected, or in English)
+  ['fr-FR', 'stroke wider', 'stroke-wider'],
+  ['fr-FR', 'roll tighter', 'roll-narrower'],
+];
+
+/** Same sentences with the option OFF: only the usual commands, never an axis prefix. */
+const EXTENDED_OFF_CASES = [
+  ['en-US', 'surge tighter', 'stroke-narrower'],
+  ['en-US', 'auto stroke faster', 'bpm-faster'],
+  ['fr-FR', 'course plus large', 'stroke-wider'],
+  ['fr-FR', 'course auto plus vite', 'bpm-faster'],
+  ['en-US', 'stroke wider', 'stroke-wider'],
+];
+
 let failures = 0;
+
+EXTENDED_CASES.forEach(([language, spoken, expected]) => {
+  const { command } = parseCommands(spoken, language, { extended: true });
+  const found = command ? command.id : null;
+
+  if (found !== expected) {
+    failures += 1;
+    console.log(`FAIL (extended) [${language}] "${spoken}" -> ${found} (expected ${expected})`);
+  }
+});
+
+EXTENDED_OFF_CASES.forEach(([language, spoken, expected]) => {
+  const { command } = parseCommands(spoken, language);
+  const found = command ? command.id : null;
+
+  if (found !== expected) {
+    failures += 1;
+    console.log(`FAIL (extended off) [${language}] "${spoken}" -> ${found} (expected ${expected})`);
+  }
+});
+
+LANGUAGES.forEach(({ code }) => {
+  const examples = extendedExamples(code);
+
+  Object.entries(examples).forEach(([key, value]) => {
+    if (!value) {
+      failures += 1;
+      console.log(`FAIL extendedExamples(${code}).${key} is empty`);
+    }
+  });
+});
 
 CASES.forEach(([language, spoken, expected]) => {
   const command = parseCommand(spoken, language);
@@ -181,7 +282,8 @@ COMMANDS.forEach((command) => {
   });
 });
 
-const total = CASES.length + CROSS_CASES.length + REPEAT_CASES.length;
+const total = CASES.length + CROSS_CASES.length + REPEAT_CASES.length
+  + EXTENDED_CASES.length + EXTENDED_OFF_CASES.length;
 
 console.log(`${total} transcripts, ${COMMANDS.length} commands, ${LANGUAGES.length} languages`);
 console.log(failures === 0 ? 'ALL OK' : `${failures} failure(s)`);

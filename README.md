@@ -2,7 +2,7 @@
 
 **English** | [Français](README.fr.md)
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.50.2.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.51.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Easy use**: portable app in one exe file, nothing to install. On launch, it offers to install what is missing automatically (Microsoft Edge, USB-SERIAL CH340 driver).
 
@@ -18,6 +18,7 @@ A small web based stroker app powered by [Ayva.js](https://github.com/ayvasoftwa
 - 🎮 Any gamepad works: left stick drives the stroke, right stick drives the BPM range, A/Cross is play/stop, X/Square goes home.
 - 🕹️ A live gamepad drawing on screen shows your sticks and buttons in real time.
 - 🎤 Voice commands move the sliders and control playback in five languages.
+- 🗣️ An optional "Extended commands" mode in the Voice Commands window: say an axis name first, then the move (`stroke wider`, `surge tighter`, `roll higher`…), plus `auto stroke on / off`, `faster / slower`, `larger / smaller`.
 - 🌀 Strokes are grouped by category with one checkbox per family, plus an "Extra strokes" section with seven themed move sets.
 - ⏱️ Pauses can last up to 160 s and the shortest pattern is now 0.5 s.
 - 🪟 `launcher.bat` installs dependencies, starts the server and opens the app in Edge on Windows.
@@ -85,8 +86,9 @@ The **shape** slider tunes the sine: to the left more **pointed** (more constant
 sharper turn), in the centre the plain sine, to the right more **rounded** (the window
 slows down longer at the barriers). Everything is remembered. While "auto stroke" is on,
 the `stroke` handles are driven automatically (the slider is locked, the Master slider
-leaves stroke alone) and stroke voice commands are ignored; unchecked, manual stroke works
-as before. **Stop** pauses the wave where it is; **Play** resumes from the same point.
+leaves stroke alone) and stroke voice commands are ignored (except the extended
+`auto stroke…` commands when that option is on); unchecked, manual stroke works as before.
+**Stop** pauses the wave where it is; **Play** resumes from the same point.
 
 ### Free play
 
@@ -135,6 +137,15 @@ How far one command moves things is adjustable at the bottom of the Voice comman
 stroke height (0.05 of the 0–1 travel by default), stroke range and twist range (0.10 of
 width each) and BPM (5). The new value applies to the next command, is clamped to sensible
 bounds and is saved in the browser; **Reset to defaults** brings the shipped values back.
+
+**Extended commands (optional).** In the Voice Commands window, tick *Extended commands*
+to drive the six output axes and auto stroke by name. Say the axis first, then the move:
+`stroke wider`, `surge tighter`, `roll higher`, `pitch lower`, `twist faster` (BPM)… It
+works in every language with the localized axis names (`course plus large`, `avance plus
+serré`, `roulis plus haut`…). Auto stroke: `auto stroke on`, `auto stroke off`, `auto
+stroke faster`, `auto stroke slower`, `auto stroke larger`, `auto stroke smaller`. The
+option is off by default and remembered in the browser; when it is off, the usual
+commands work exactly as before.
 
 Matching is deliberately forgiving so commands can be improvised: accents, capitals and
 punctuation are ignored, each language understands many variants of the same command, and
@@ -200,7 +211,7 @@ npm run lint
 
 ### Windows app (exe)
 
-`release/AyvaStrokerLite-v1.50.2.exe` is a single-file Windows launcher. It serves the bundled app
+`release/AyvaStrokerLite-v1.51.0.exe` is a single-file Windows launcher. It serves the bundled app
 on `127.0.0.1` and opens it in a Microsoft Edge app window. Double-click it: no terminal and
 no Node.js needed. It needs Microsoft Edge, the USB-SERIAL CH340 driver (to connect the SR6
 or OSR2 over USB) and .NET Framework 4.x. At startup, if Microsoft Edge or the CH340

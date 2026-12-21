@@ -47,6 +47,9 @@ class VoiceControl {
 
   #retryDelay = RESTART_DELAY;
 
+  // Axis-prefixed commands ("stroke wider"): off unless the option is on.
+  #extended = false;
+
   // Errors already reported, so a flapping connection only warns once.
   #reportedErrors = new Set();
 
@@ -69,6 +72,10 @@ class VoiceControl {
   /** True while the user wants to listen, including during a reconnect. */
   get active () {
     return this.#shouldListen;
+  }
+
+  setExtended (extended) {
+    this.#extended = Boolean(extended);
   }
 
   setLanguage (language) {
@@ -232,7 +239,7 @@ class VoiceControl {
         // selected language comes first, the other four as a fallback.
         const alternatives = Array.from(result).map((alternative) => alternative.transcript);
         const { command, count } = alternatives.reduce(
-          (found, transcript) => (found.command ? found : parseCommands(transcript, this.#language)),
+          (found, transcript) => (found.command ? found : parseCommands(transcript, this.#language, { extended: this.#extended })),
           { command: null, count: 0 },
         );
 
