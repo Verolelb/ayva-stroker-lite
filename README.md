@@ -2,7 +2,7 @@
 
 **English** | [Français](README.fr.md)
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.62.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.63.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Easy use**: portable app in one exe file, nothing to install. On launch, it offers to install what is missing automatically (Microsoft Edge, USB-SERIAL CH340 driver).
 
@@ -12,6 +12,7 @@ A small web based stroker app powered by [Ayva.js](https://github.com/ayvasoftwa
 
 ## What's new
 
+- ⚡ **Faster SR6 connection in the exe**: the exe finds and opens the USB-SERIAL CH340 port by itself. The Edge “Searching for devices…” window no longer appears for the SR6 or OSR2: one click connects. Other serial ports (or the hosted site) still use the usual Edge window.
 - ↔️ “more right” / “more left” (“plus à droite” / “plus à gauche”) now work in normal mode too, like “higher” / “lower”. In extended mode they still move the sway axis when it is selected.
 - ♻️ **Reset Settings** in the settings menu (gear icon): after a confirmation, clears all preferences, voice settings and custom data, then reloads the app as on a first launch.
 - 📂 **Open Settings Folder** in the settings menu (gear icon): opens the folder where the app keeps its preferences (the Edge profile used by the exe).

@@ -5,11 +5,13 @@ using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
+using System.IO.Ports;
 using System.Management;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Web.Script.Serialization;
@@ -24,7 +26,7 @@ namespace AyvaStrokerLite
         const string ResourceName = "Ayva.dist.zip";
         // Change this string every time the bundled app changes, so the old
         // extracted copy is replaced on the next launch.
-        const string BuildStamp = "1.62.0-normal-left-right";
+        const string BuildStamp = "1.63.0-launcher-serial";
 
         // Set in Main: closes Edge, stops the server and starts the downloaded exe.
         public static Action<string> RestartForUpdate;
@@ -1282,6 +1284,250 @@ namespace AyvaStrokerLite
         }
     }
 
+    // Finds the SR6 / OSR2 serial port (CH340 USB adapter) and exposes it to the
+    // app through a WebSocket, so the app connects without the slow Edge serial
+    // port search dialog. Falls back to Web Serial in the page when no port is
+    // found or the port cannot be opened.
+    static class SerialBridge
+    {
+        public const int BaudRate = 115200;
+
+        public static string FindDevicePort()
+        {
+            string usbCandidate = null;
+            try
+            {
+                using (ManagementObjectSearcher searcher = new ManagementObjectSearcher(
+                    "SELECT Name, PNPDeviceID FROM Win32_PnPEntity WHERE Name LIKE '%(COM%)'"))
+                {
+                    foreach (ManagementObject item in searcher.Get())
+                    {
+                        try
+                        {
+                            string name = Convert.ToString(item["Name"]);
+                            string pnp = Convert.ToString(item["PNPDeviceID"]);
+                            string port = ExtractComPort(name);
+                            if (port == null) continue;
+                            if (name.IndexOf("CH340", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                name.IndexOf("CH341", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                pnp.IndexOf("VID_1A86", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                return port;
+                            }
+                            if (usbCandidate == null &&
+                                ((pnp != null && pnp.StartsWith("USB", StringComparison.OrdinalIgnoreCase)) ||
+                                 name.IndexOf("USB-SERIAL", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                 name.IndexOf("USB Serial", StringComparison.OrdinalIgnoreCase) >= 0))
+                            {
+                                usbCandidate = port;
+                            }
+                        }
+                        catch
+                        {
+                        }
+                        finally
+                        {
+                            try { item.Dispose(); } catch { }
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+            if (usbCandidate != null) return usbCandidate;
+            try
+            {
+                string[] ports = SerialPort.GetPortNames();
+                if (ports != null && ports.Length == 1)
+                {
+                    return ports[0].Trim().ToUpperInvariant();
+                }
+            }
+            catch
+            {
+            }
+            return null;
+        }
+
+        static string ExtractComPort(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            int start = name.LastIndexOf("(COM", StringComparison.OrdinalIgnoreCase);
+            if (start < 0) return null;
+            int end = name.IndexOf(')', start);
+            if (end < 0) return null;
+            string port = name.Substring(start + 1, end - start - 1).Trim();
+            if (port.Length < 4) return null;
+            for (int i = 3; i < port.Length; i++)
+            {
+                if (!char.IsDigit(port[i])) return null;
+            }
+            return port.ToUpperInvariant();
+        }
+
+        public static string StatusJson()
+        {
+            string port = FindDevicePort();
+            if (port == null) return "{\"available\":false}";
+            return "{\"available\":true,\"port\":\"" + port + "\"}";
+        }
+
+        public static SerialPort OpenDevicePort()
+        {
+            string port = FindDevicePort();
+            if (port == null) return null;
+            SerialPort serial = null;
+            try
+            {
+                serial = new SerialPort(port, BaudRate, Parity.None, 8, StopBits.One);
+                serial.Handshake = Handshake.None;
+                serial.DtrEnable = true;
+                serial.RtsEnable = true;
+                serial.ReadTimeout = 500;
+                serial.WriteTimeout = 1000;
+                serial.Open();
+                return serial;
+            }
+            catch
+            {
+                if (serial != null)
+                {
+                    try { serial.Dispose(); } catch { }
+                }
+                return null;
+            }
+        }
+
+        public static void AcceptWebSocket(NetworkStream stream, string key)
+        {
+            string accept = Convert.ToBase64String(SHA1.Create().ComputeHash(
+                Encoding.ASCII.GetBytes(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")));
+            string response =
+                "HTTP/1.1 101 Switching Protocols\r\n" +
+                "Upgrade: websocket\r\n" +
+                "Connection: Upgrade\r\n" +
+                "Sec-WebSocket-Accept: " + accept + "\r\n" +
+                "\r\n";
+            byte[] bytes = Encoding.ASCII.GetBytes(response);
+            stream.Write(bytes, 0, bytes.Length);
+        }
+
+        // Reads masked client text frames and passes their text to writeText.
+        public static void PumpWebSocket(Stream stream, Action<string> writeText)
+        {
+            StringBuilder message = new StringBuilder();
+            byte[] header = new byte[2];
+            while (true)
+            {
+                if (!ReadExact(stream, header, 2)) break;
+                bool fin = (header[0] & 0x80) != 0;
+                int opcode = header[0] & 0x0F;
+                bool masked = (header[1] & 0x80) != 0;
+                long length = header[1] & 0x7F;
+                if (length == 126)
+                {
+                    byte[] ext = new byte[2];
+                    if (!ReadExact(stream, ext, 2)) break;
+                    length = (ext[0] << 8) | ext[1];
+                }
+                else if (length == 127)
+                {
+                    byte[] ext = new byte[8];
+                    if (!ReadExact(stream, ext, 8)) break;
+                    length = 0;
+                    for (int i = 0; i < 8; i++) length = (length << 8) | ext[i];
+                }
+                if (length < 0 || length > 65536) break;
+                byte[] mask = new byte[4];
+                if (masked && !ReadExact(stream, mask, 4)) break;
+                byte[] payload = new byte[length];
+                if (length > 0 && !ReadExact(stream, payload, (int)length)) break;
+                if (masked)
+                {
+                    for (int i = 0; i < payload.Length; i++) payload[i] = (byte)(payload[i] ^ mask[i % 4]);
+                }
+
+                if (opcode == 0x8)
+                {
+                    SendFrame(stream, 0x8, new byte[0]);
+                    break;
+                }
+                if (opcode == 0x9)
+                {
+                    SendFrame(stream, 0xA, payload);
+                    continue;
+                }
+                if (opcode == 0xA) continue;
+                if (opcode == 0x1 || opcode == 0x0)
+                {
+                    message.Append(Encoding.UTF8.GetString(payload));
+                    if (!fin) continue;
+                    string text = message.ToString();
+                    message.Length = 0;
+                    if (text.Length == 0) continue;
+                    try
+                    {
+                        writeText(text);
+                    }
+                    catch
+                    {
+                        SendFrame(stream, 0x8, new byte[0]);
+                        break;
+                    }
+                }
+            }
+        }
+
+        static bool ReadExact(Stream stream, byte[] buffer, int count)
+        {
+            int offset = 0;
+            while (offset < count)
+            {
+                int read;
+                try
+                {
+                    read = stream.Read(buffer, offset, count - offset);
+                }
+                catch
+                {
+                    return false;
+                }
+                if (read <= 0) return false;
+                offset += read;
+            }
+            return true;
+        }
+
+        static void SendFrame(Stream stream, int opcode, byte[] payload)
+        {
+            try
+            {
+                byte[] frame;
+                if (payload.Length < 126)
+                {
+                    frame = new byte[2 + payload.Length];
+                    frame[0] = (byte)(0x80 | opcode);
+                    frame[1] = (byte)payload.Length;
+                    Buffer.BlockCopy(payload, 0, frame, 2, payload.Length);
+                }
+                else
+                {
+                    frame = new byte[4 + payload.Length];
+                    frame[0] = (byte)(0x80 | opcode);
+                    frame[1] = 126;
+                    frame[2] = (byte)((payload.Length >> 8) & 0xFF);
+                    frame[3] = (byte)(payload.Length & 0xFF);
+                    Buffer.BlockCopy(payload, 0, frame, 4, payload.Length);
+                }
+                stream.Write(frame, 0, frame.Length);
+            }
+            catch
+            {
+            }
+        }
+    }
+
     sealed class StaticServer
     {
         readonly string root;
@@ -1363,8 +1609,11 @@ namespace AyvaStrokerLite
                 using (client)
                 using (NetworkStream stream = client.GetStream())
                 {
-                    string requestLine = ReadRequestHead(stream);
-                    if (requestLine == null) return;
+                    string head = ReadRequestHead(stream);
+                    if (head == null) return;
+
+                    int firstLineEnd = head.IndexOf("\r\n");
+                    string requestLine = firstLineEnd >= 0 ? head.Substring(0, firstLineEnd) : head;
 
                     string[] parts = requestLine.Split(' ');
                     if (parts.Length < 2)
@@ -1414,6 +1663,64 @@ namespace AyvaStrokerLite
                         catch
                         {
                             WriteText(stream, 500, "Internal Server Error", "application/json", "{\"ok\":false}");
+                        }
+                        return;
+                    }
+                    if (path == "/api/serial/status")
+                    {
+                        if (method != "GET" && method != "HEAD")
+                        {
+                            WriteText(stream, 405, "Method Not Allowed", "text/plain", "Method not allowed");
+                            return;
+                        }
+                        WriteText(stream, 200, "OK", "application/json", SerialBridge.StatusJson());
+                        return;
+                    }
+                    if (path == "/api/serial")
+                    {
+                        if (method != "GET")
+                        {
+                            WriteText(stream, 405, "Method Not Allowed", "text/plain", "Method not allowed");
+                            return;
+                        }
+                        string upgrade = GetHeader(head, "Upgrade");
+                        if (upgrade == null || !string.Equals(upgrade, "websocket", StringComparison.OrdinalIgnoreCase))
+                        {
+                            WriteText(stream, 400, "Bad Request", "application/json", "{\"ok\":false}");
+                            return;
+                        }
+                        if (!IsSameOrigin(head))
+                        {
+                            WriteText(stream, 403, "Forbidden", "application/json", "{\"ok\":false}");
+                            return;
+                        }
+                        string wsKey = GetHeader(head, "Sec-WebSocket-Key");
+                        if (string.IsNullOrEmpty(wsKey))
+                        {
+                            WriteText(stream, 400, "Bad Request", "application/json", "{\"ok\":false}");
+                            return;
+                        }
+                        SerialPort serial = SerialBridge.OpenDevicePort();
+                        if (serial == null)
+                        {
+                            WriteText(stream, 503, "Service Unavailable", "application/json", "{\"ok\":false}");
+                            return;
+                        }
+                        try
+                        {
+                            SerialBridge.AcceptWebSocket(stream, wsKey);
+                            client.ReceiveTimeout = 0;
+                            client.SendTimeout = 0;
+                            SerialBridge.PumpWebSocket(stream, delegate(string text)
+                            {
+                                byte[] data = Encoding.ASCII.GetBytes(text);
+                                serial.Write(data, 0, data.Length);
+                            });
+                        }
+                        finally
+                        {
+                            try { if (serial.IsOpen) serial.Close(); } catch { }
+                            try { serial.Dispose(); } catch { }
                         }
                         return;
                     }
@@ -1486,7 +1793,7 @@ namespace AyvaStrokerLite
 
         // Reads the whole request head (request line + headers) so the receive
         // buffer is empty when the socket closes; otherwise Windows sends a RST
-        // and Chromium may drop the response. Returns the request line only.
+        // and Chromium may drop the response.
         static string ReadRequestHead(Stream stream)
         {
             MemoryStream buffer = new MemoryStream();
@@ -1505,9 +1812,32 @@ namespace AyvaStrokerLite
             }
             if (buffer.Length == 0) return null;
             string head = Encoding.ASCII.GetString(buffer.ToArray());
-            int lineEnd = head.IndexOf("\r\n");
-            if (lineEnd >= 0) head = head.Substring(0, lineEnd);
             return head.Length == 0 ? null : head;
+        }
+
+        static string GetHeader(string head, string name)
+        {
+            string[] lines = head.Split(new string[] { "\r\n" }, StringSplitOptions.None);
+            for (int i = 1; i < lines.Length; i++)
+            {
+                int colon = lines[i].IndexOf(':');
+                if (colon <= 0) continue;
+                if (string.Equals(lines[i].Substring(0, colon).Trim(), name, StringComparison.OrdinalIgnoreCase))
+                {
+                    return lines[i].Substring(colon + 1).Trim();
+                }
+            }
+            return null;
+        }
+
+        // Only the app page served by this launcher may use the serial bridge.
+        static bool IsSameOrigin(string head)
+        {
+            string origin = GetHeader(head, "Origin");
+            string host = GetHeader(head, "Host");
+            if (string.IsNullOrEmpty(origin) || string.IsNullOrEmpty(host)) return false;
+            if (!origin.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) return false;
+            return string.Equals(origin.Substring(7), host, StringComparison.OrdinalIgnoreCase);
         }
 
         static void WriteText(NetworkStream stream, int code, string reason, string contentType, string body)

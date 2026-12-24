@@ -2,7 +2,7 @@
 
 [English](README.md) | **Français**
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.62.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.63.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Utilisation facile** : application portable en un seul fichier exe, rien à installer. Au lancement, elle propose d'installer automatiquement ce qui manque (Microsoft Edge, pilote USB-SERIAL CH340).
 
@@ -12,6 +12,7 @@ Une petite application de stroker web propulsée par [Ayva.js](https://github.co
 
 ## Quoi de neuf
 
+- ⚡ **Connexion SR6 plus rapide dans l'exe** : l'exe trouve et ouvre lui-même le port USB-SERIAL CH340. La fenêtre Edge « Recherche en cours d'appareils… » n'apparaît plus pour la SR6 ou l'OSR2 : un clic suffit pour se connecter. Les autres ports série (ou le site en ligne) utilisent toujours la fenêtre Edge habituelle.
 - ↔️ « plus à droite » / « plus à gauche » fonctionnent maintenant aussi en mode normal, comme « plus haut » / « plus bas ». En mode étendu, ils déplacent toujours l’axe latéral quand il est sélectionné.
 - ♻️ **Réinitialiser les réglages** dans le menu des réglages (icône engrenage) : après confirmation, efface toutes les préférences, les réglages vocaux et les données personnalisées, puis recharge l’application comme à la première utilisation.
 - 📂 **Ouvrir le dossier des réglages** dans le menu des réglages (icône engrenage) : ouvre le dossier où l’application garde ses préférences (le profil Edge utilisé par l’exe).

@@ -185,7 +185,7 @@
 <script>
 import OSREmulator from 'osr-emu';
 import {
-  Ayva, WebSerialDevice, WebSocketDevice, ConsoleDevice, BLEDevice
+  Ayva, WebSocketDevice, ConsoleDevice, BLEDevice
 } from 'ayvajs';
 import { computed, h } from 'vue';
 import { useNotification, useDialog } from 'naive-ui';
@@ -211,6 +211,7 @@ import { formatter, eventMixin, triggerMouseEvent } from './lib/util.js';
 import CustomBehaviorStorage from './lib/custom-behavior-storage';
 import settingsStorage from './lib/settings-storage';
 import RubjoyBLEDevice from './lib/rubjoy-ble-device.js';
+import LauncherSerialDevice from './lib/launcher-serial-device.js';
 
 // These need to be "globals" so they aren't proxied by Vue... because issues with private members :(
 const ayva = createAyva();
@@ -289,7 +290,7 @@ export default {
         format: formatter(),
       },
 
-      device: new WebSerialDevice(),
+      device: new LauncherSerialDevice(),
 
       deviceType: null,
 
@@ -852,7 +853,7 @@ export default {
       } else if (connectionType === 'ble') {
         this.device = new BLEDevice();
       } else {
-        this.device = new WebSerialDevice();
+        this.device = new LauncherSerialDevice();
       }
 
       this.deviceType = deviceType;
