@@ -2,7 +2,7 @@
 
 **English** | [Français](README.fr.md)
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.63.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.64.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Easy use**: portable app in one exe file, nothing to install. On launch, it offers to install what is missing automatically (Microsoft Edge, USB-SERIAL CH340 driver).
 
@@ -12,6 +12,7 @@ A small web based stroker app powered by [Ayva.js](https://github.com/ayvasoftwa
 
 ## What's new
 
+- 🎚️ **Auto stroke BPM** now has two handles, a low bound and a high bound, that can be brought as close as 0.1 BPM: on each round trip, the speed is drawn between the two bounds. You can also drag the middle bar to move both handles together, like on the other sliders. “auto stroke faster / slower” shifts both bounds.
 - ⚡ **Faster SR6 connection in the exe**: the exe finds and opens the USB-SERIAL CH340 port by itself. The Edge “Searching for devices…” window no longer appears for the SR6 or OSR2: one click connects. Other serial ports (or the hosted site) still use the usual Edge window.
 - ↔️ “more right” / “more left” (“plus à droite” / “plus à gauche”) now work in normal mode too, like “higher” / “lower”. In extended mode they still move the sway axis when it is selected.
 - ♻️ **Reset Settings** in the settings menu (gear icon): after a confirmation, clears all preferences, voice settings and custom data, then reloads the app as on a first launch.
@@ -98,7 +99,11 @@ scripts reading `parameters.maxAmplitude` keep working.
 
 Under the `stroke` row, an **auto stroke** checkbox makes the selected stroke window
 glide left and right without changing its length. The motion is a simple sine whose
-**auto BPM** is independent from the BPM range in the Parameters panel. Two barriers,
+**auto BPM** is independent from the BPM range in the Parameters panel.
+**Auto BPM** has two handles, a **low bound** and a **high bound** (from 1 to 120 BPM,
+minimum gap 0.1 BPM): on each round trip, the speed is drawn between the two bounds
+(equal or nearly equal, the speed stays fixed). The bar between the handles moves both
+bounds together, like on the other sliders. Two barriers,
 **low point** and **high point** (instead of "max stroke" on this row), bound the
 window travel: it slows down at the barrier, then goes back.
 
@@ -109,7 +114,7 @@ the `stroke` handles are driven automatically (the slider is locked, the Master 
 leaves stroke alone). Stroke voice commands still reshape the auto window: `plus large` /
 `moins large` (`stroke wider` / `stroke narrower`) change its length inside the barriers,
 while `higher` / `lower` do not apply and answer with a short hint. With extended commands
-on, `auto stroke…` drives the block itself: `on` / `off`, `faster` / `slower` (BPM),
+on, `auto stroke…` drives the block itself: `on` / `off`, `faster` / `slower` (shifts both auto BPM bounds),
 `larger` / `smaller` and `higher` / `lower` (barrier slider), `rounder` / `pointier`
 (shape slider); unchecked, manual stroke works as before.
 **Stop** pauses the wave where it is; **Play** resumes from the same point.

@@ -160,7 +160,10 @@
             </div>
           </div>
           <div class="auto-line">
-            <div class="axis">{{ $t('auto.bpm') }}</div>
+            <div class="axis auto-bpm-label">
+              <span>{{ $t('auto.bpm') }}</span>
+              <span class="auto-bpm-bounds">{{ autoBpmBounds }}</span>
+            </div>
             <div class="auto-line-content">
               <ayva-slider
                 :ref="(el) => setAutoSlider('bpm', el)"
@@ -458,6 +461,54 @@ let voiceReconnectTimer = null;
 const AUTO_MIN_STEP = 0.01;
 const AUTO_BPM_MIN = 1;
 const AUTO_BPM_MAX = 120;
+// Smallest gap between the two auto BPM handles, and slider step.
+const AUTO_BPM_GAP = 0.1;
+const AUTO_BPM_DEFAULT_LOW = 20;
+const AUTO_BPM_DEFAULT_HIGH = 40;
+
+const roundBpm = (value) => Math.round(value * 10) / 10;
+
+/** Keep an auto BPM range inside 1..120, ordered, with at least 0.1 between handles. */
+function clampAutoBpmRange (first, second) {
+  let low = Number(first);
+  let high = Number(second);
+
+  if (!Number.isFinite(low)) {
+    low = AUTO_BPM_DEFAULT_LOW;
+  }
+
+  if (!Number.isFinite(high)) {
+    high = low + AUTO_BPM_GAP;
+  }
+
+  if (low > high) {
+    [low, high] = [high, low];
+  }
+
+  low = clamp(roundBpm(low), AUTO_BPM_MIN, AUTO_BPM_MAX);
+  high = clamp(roundBpm(high), AUTO_BPM_MIN, AUTO_BPM_MAX);
+
+  if (high - low < AUTO_BPM_GAP - 1e-9) {
+    high = roundBpm(Math.min(AUTO_BPM_MAX, low + AUTO_BPM_GAP));
+
+    if (high - low < AUTO_BPM_GAP - 1e-9) {
+      low = roundBpm(Math.max(AUTO_BPM_MIN, high - AUTO_BPM_GAP));
+    }
+  }
+
+  return [low, high];
+}
+
+/** One-decimal BPM label, without a trailing ".0". */
+const formatBpmValue = (value) => String(roundBpm(value)).replace('.', ',');
+
+/** Random BPM inside the low/high bounds, for one round trip. */
+function randomAutoBpm (low, high) {
+  const min = Math.min(low, high);
+  const max = Math.max(low, high);
+
+  return min === max ? min : min + Math.random() * (max - min);
+}
 
 // Kept out of Vue's data: updated every frame, nothing renders from it.
 const autoAnim = {
@@ -466,6 +517,7 @@ const autoAnim = {
   timer: null,
   lastTime: 0,
   phase: 0,
+  bpm: AUTO_BPM_DEFAULT_LOW,
   center: 0.5,
 };
 
@@ -605,7 +657,8 @@ export default {
         len: 0.6,
         low: 0.1,
         high: 0.9,
-        bpm: 30,
+        bpmLow: AUTO_BPM_DEFAULT_LOW,
+        bpmHigh: AUTO_BPM_DEFAULT_HIGH,
         shape: 50,
       },
       autoReady: false,
@@ -620,11 +673,13 @@ export default {
         format: formatter(2),
       },
       autoBpmOptions: {
-        start: [30],
-        step: 1,
+        start: [AUTO_BPM_DEFAULT_LOW, AUTO_BPM_DEFAULT_HIGH],
+        step: AUTO_BPM_GAP,
+        margin: AUTO_BPM_GAP,
         connect: true,
-        range: { min: 1, max: 120 },
-        format: formatter(0, ' BPM'),
+        behaviour: 'drag-all tap',
+        range: { min: AUTO_BPM_MIN, max: AUTO_BPM_MAX },
+        format: formatter(1, ' BPM'),
       },
       shapeOptions: {
         start: [50],
@@ -675,8 +730,18 @@ export default {
       return Math.round(this.autoStroke.high * 100);
     },
 
+    autoBpmBounds () {
+      const low = formatBpmValue(this.autoStroke.bpmLow);
+      const high = formatBpmValue(this.autoStroke.bpmHigh);
+
+      return `${low} – ${high} BPM`;
+    },
+
     autoCycleNote () {
-      const seconds = (60 / this.autoStroke.bpm).toFixed(1).replace('.', ',');
+      const { bpmLow, bpmHigh } = this.autoStroke;
+      const slowest = (60 / Math.min(bpmLow, bpmHigh)).toFixed(1).replace('.', ',');
+      const fastest = (60 / Math.max(bpmLow, bpmHigh)).toFixed(1).replace('.', ',');
+      const seconds = fastest === slowest ? slowest : `${fastest}–${slowest}`;
 
       return this.$t('auto.cycle', { seconds });
     },
@@ -771,6 +836,30 @@ export default {
         this.startAutoLoop();
       }
     },
+  },
+
+  beforeMount () {
+    // Older versions saved a single auto BPM value; turn it into a two-handle
+    // range before the BPM slider restores its stored value.
+    const stored = sliderStorage.load('free-play-auto-stroke-bpm');
+
+    if (stored === null || stored === undefined || stored === '') {
+      return;
+    }
+
+    const list = Array.isArray(stored) ? stored : [stored];
+
+    if (list.length >= 2) {
+      return;
+    }
+
+    const first = Number(list[0]);
+
+    if (Number.isFinite(first)) {
+      const [low, high] = clampAutoBpmRange(first, first + AUTO_BPM_GAP);
+
+      sliderStorage.save('free-play-auto-stroke-bpm', [low, high]);
+    }
   },
 
   mounted () {
@@ -982,14 +1071,30 @@ export default {
         high = low + len;
       }
 
-      const bpm = clamp(Math.round(storedNumber('free-play-auto-stroke-bpm', 30)), AUTO_BPM_MIN, AUTO_BPM_MAX);
+      const storedBpm = sliderStorage.load('free-play-auto-stroke-bpm');
+      let bpmLow = AUTO_BPM_DEFAULT_LOW;
+      let bpmHigh = AUTO_BPM_DEFAULT_HIGH;
+
+      if (storedBpm !== null && storedBpm !== undefined && storedBpm !== '') {
+        // Older versions stored one fixed value: turn it into a very narrow range.
+        const list = Array.isArray(storedBpm) ? storedBpm : [storedBpm];
+        const first = Number(list[0]);
+        const second = list.length > 1 ? Number(list[1]) : first + AUTO_BPM_GAP;
+
+        if (Number.isFinite(first) && Number.isFinite(second)) {
+          [bpmLow, bpmHigh] = clampAutoBpmRange(first, second);
+        }
+      }
+
       const shape = clamp(Math.round(storedNumber('free-play-auto-stroke-shape', 50)), 0, 100);
 
       this.autoStroke.len = len;
       this.autoStroke.low = low;
       this.autoStroke.high = high;
-      this.autoStroke.bpm = bpm;
+      this.autoStroke.bpmLow = bpmLow;
+      this.autoStroke.bpmHigh = bpmHigh;
       this.autoStroke.shape = shape;
+      autoAnim.bpm = randomAutoBpm(bpmLow, bpmHigh);
 
       this.autoReady = true;
 
@@ -997,7 +1102,7 @@ export default {
         autoSliders.barrier.set(low, high);
       }
       if (autoSliders.bpm) {
-        autoSliders.bpm.set(bpm);
+        autoSliders.bpm.set(bpmLow, bpmHigh);
       }
       if (autoSliders.shape) {
         autoSliders.shape.set(shape);
@@ -1036,6 +1141,7 @@ export default {
 
       autoAnim.center = center;
       autoAnim.lastTime = 0;
+      autoAnim.bpm = randomAutoBpm(this.autoStroke.bpmLow, this.autoStroke.bpmHigh);
       this.syncAutoPhase(center);
       this.renderAutoStroke();
 
@@ -1156,21 +1262,36 @@ export default {
       }
 
       const dt = clamp((now - last) / 1000, 0, 5);
+      const previous = autoAnim.phase;
 
-      autoAnim.phase += (dt * this.autoStroke.bpm) / 60;
+      autoAnim.phase += (dt * autoAnim.bpm) / 60;
+
+      // A round trip just ended: draw the speed of the next one between the bounds.
+      if (Math.floor(autoAnim.phase) > Math.floor(previous)) {
+        autoAnim.bpm = randomAutoBpm(this.autoStroke.bpmLow, this.autoStroke.bpmHigh);
+      }
+
       this.renderAutoStroke();
     },
 
-    onAutoBpmUpdate (value) {
+    onAutoBpmUpdate (values) {
       if (!this.autoReady) {
         return;
       }
 
-      const bpm = Number(Array.isArray(value) ? value[0] : value);
+      const list = Array.isArray(values) ? values : [values, Number(values) + AUTO_BPM_GAP];
+      const first = Number(list[0]);
+      const second = Number(list[1]);
 
-      if (Number.isFinite(bpm)) {
-        this.autoStroke.bpm = clamp(Math.round(bpm), AUTO_BPM_MIN, AUTO_BPM_MAX);
+      if (!Number.isFinite(first) || !Number.isFinite(second)) {
+        return;
       }
+
+      const [low, high] = clampAutoBpmRange(first, second);
+
+      this.autoStroke.bpmLow = low;
+      this.autoStroke.bpmHigh = high;
+      autoAnim.bpm = clamp(autoAnim.bpm, low, high);
     },
 
     onShapeUpdate (value) {
@@ -1998,6 +2119,31 @@ export default {
       return `${this.$t(`cmd.stroke-${action}`)} (${this.$t('output.all')}): ${this.$t('voice.masterCount', { count })}`;
     },
 
+    /** Shift both auto BPM bounds by one voice step, keeping their gap. */
+    stepAutoBpm (direction) {
+      const gap = this.autoStroke.bpmHigh - this.autoStroke.bpmLow;
+      const low = clamp(
+        roundBpm(this.autoStroke.bpmLow + direction * this.voiceSteps.bpm),
+        AUTO_BPM_MIN,
+        roundBpm(AUTO_BPM_MAX - gap),
+      );
+      const [nextLow, nextHigh] = clampAutoBpmRange(low, roundBpm(low + gap));
+
+      if (autoSliders.bpm) {
+        // Moving the slider fires its update event: onAutoBpmUpdate() stores
+        // the new bounds and the slider saves them.
+        autoSliders.bpm.set(nextLow, nextHigh);
+      } else {
+        this.autoStroke.bpmLow = nextLow;
+        this.autoStroke.bpmHigh = nextHigh;
+        sliderStorage.save('free-play-auto-stroke-bpm', [nextLow, nextHigh]);
+      }
+
+      autoAnim.bpm = clamp(autoAnim.bpm, nextLow, nextHigh);
+
+      return [nextLow, nextHigh];
+    },
+
     /**
      * Auto stroke voice actions. Each one drives the slider it makes sense for:
      * on/off for the block, faster/slower for its BPM, larger/smaller and
@@ -2028,16 +2174,9 @@ export default {
 
       // BPM, barriers and shape can be prepared while auto stroke is off.
       if (action === 'faster' || action === 'slower') {
-        const direction = action === 'faster' ? 1 : -1;
-        const bpm = clamp(Math.round(this.autoStroke.bpm + direction * this.voiceSteps.bpm), AUTO_BPM_MIN, AUTO_BPM_MAX);
+        const [low, high] = this.stepAutoBpm(action === 'faster' ? 1 : -1);
 
-        this.autoStroke.bpm = bpm;
-
-        if (autoSliders.bpm) {
-          autoSliders.bpm.set(bpm);
-        }
-
-        return `${label()}: ${bpm} BPM`;
+        return `${label()}: ${formatBpmValue(low)} – ${formatBpmValue(high)} BPM`;
       }
 
       if (action === 'larger' || action === 'smaller') {
@@ -2183,6 +2322,19 @@ export default {
 .auto-line-content .auto-slider {
   flex: 1 1 auto;
   min-width: 60px;
+}
+
+.auto-bpm-label {
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}
+
+.auto-bpm-bounds {
+  font-size: 9px;
+  color: var(--auto-gold);
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .auto-note {
