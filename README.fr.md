@@ -2,7 +2,7 @@
 
 [English](README.md) | **Français**
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.65.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.66.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Utilisation facile** : application portable en un seul fichier exe, rien à installer. Au lancement, elle propose d'installer automatiquement ce qui manque (Microsoft Edge, pilote USB-SERIAL CH340).
 
@@ -12,6 +12,7 @@ Une petite application de stroker web propulsée par [Ayva.js](https://github.co
 
 ## Quoi de neuf
 
+- 🌀 **BPM torsion indépendant** : juste sous la ligne `torsion`, un slider **BPM torsion** règle la vitesse de la torsion indépendamment du BPM principal. Deux poignées, borne basse et borne haute (1 à 120 BPM, écart minimum 0,1) : à chaque aller-retour de torsion, la vitesse est tirée entre les deux bornes ; la barre du milieu déplace les deux poignées ensemble. La torsion garde sa plage, sa phase et son excentricité (torsion par défaut ou mouvement).
 - 🎢 **Avance auto et latéral auto** : les axes avance et latéral ont maintenant le même bloc automatique que la course auto (barrières, BPM auto à deux bornes, forme), avec les commandes vocales « avance auto… » et « latéral auto… ». Les blocs course auto, avance auto et latéral auto sont repliables : repliés, ils tiennent sur une seule ligne avec leur case à cocher ; dépliés, ils montrent toutes les options. L'état replié/déplié est mémorisé.
 - 🎚️ Le **BPM de la course auto** a maintenant deux poignées, une borne basse et une borne haute, que l'on peut rapprocher jusqu'à 0,1 BPM : à chaque aller-retour, la vitesse est tirée entre les deux bornes. On peut aussi saisir la barre du milieu pour déplacer les deux poignées ensemble, comme sur les autres sliders. « course auto plus vite / moins vite » décale les deux bornes.
 - ⚡ **Connexion SR6 plus rapide dans l'exe** : l'exe trouve et ouvre lui-même le port USB-SERIAL CH340. La fenêtre Edge « Recherche en cours d'appareils… » n'apparaît plus pour la SR6 ou l'OSR2 : un clic suffit pour se connecter. Les autres ports série (ou le site en ligne) utilisent toujours la fenêtre Edge habituelle.
@@ -128,6 +129,16 @@ le latéral : « avance auto active », « latéral auto plus vite », « avance
 arrondie »…
 Le bouton **Stop** met la sinusoïde en pause à sa position ; **Play** reprend exactement
 au même point.
+
+#### BPM torsion
+
+Sous la ligne `torsion` du panneau Sortie, le slider **BPM torsion** règle la vitesse de la
+torsion de manière indépendante du BPM principal. Il a deux poignées, **borne basse** et
+**borne haute** (de 1 à 120 BPM, écart minimum 0,1 BPM) : à chaque aller-retour, la vitesse
+est tirée entre les deux bornes (égales ou presque, la vitesse reste fixe), et la barre
+entre les poignées déplace les deux bornes ensemble. La torsion garde sa plage, sa phase
+et son excentricité (torsion par défaut ou mouvement qui tourne) ; un mouvement sans
+torsion reste sans torsion. Le réglage est mémorisé.
 
 ### Jeu libre
 

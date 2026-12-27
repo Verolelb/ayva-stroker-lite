@@ -119,6 +119,43 @@ class Controller extends GeneratorBehavior {
     }
   }
 
+  /**
+   * Current twist (R0) motion of the playing stroke. App.vue uses it to drive
+   * the twist axis at its own BPM when the stroke actually twists.
+   */
+  getTwistState () {
+    const behavior = this.#currentBehavior;
+
+    if (!behavior || !behavior.axes || this.#pauseState !== 'NONE') {
+      return null;
+    }
+
+    const axis = behavior.axes.R0 || behavior.axes.twist;
+
+    if (!axis) {
+      return null;
+    }
+
+    const current = axis.$current || {};
+    const baseFrom = Number(axis.from);
+    const baseTo = Number(axis.to);
+    const from = Number(current.from ?? baseFrom);
+    const to = Number(current.to ?? baseTo);
+
+    if (!Number.isFinite(from) || !Number.isFinite(to)) {
+      return null;
+    }
+
+    return {
+      from,
+      to,
+      phase: Number(axis.phase) || 0,
+      ecc: Number(axis.ecc) || 0,
+      shift: Number(axis.shift) || 0,
+      moving: Math.abs(baseTo - baseFrom) > 1e-4,
+    };
+  }
+
   #computeState (ayva) {
     if (this.#manualBehavior) {
       return STATE.TRANSITION_MANUAL;

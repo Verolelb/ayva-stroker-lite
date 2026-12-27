@@ -208,6 +208,28 @@
             <div class="auto-hint">{{ autoHint(axis) }}</div>
           </template>
         </div>
+
+        <!-- Independent twist BPM: drives the twist axis at its own speed. -->
+        <div
+          v-if="axis === 'twist'"
+          class="auto-block twist-bpm-block"
+        >
+          <div class="auto-line twist-bpm-line">
+            <div class="axis auto-bpm-label">
+              <span>{{ $t('twist.bpm') }}</span>
+              <span class="auto-bpm-bounds">{{ twistBpmBounds() }}</span>
+            </div>
+            <div class="auto-line-content">
+              <ayva-slider
+                class="auto-slider"
+                :options="twistBpmOptions"
+                storage-key="free-play-twist-bpm"
+                @update="onTwistBpmUpdate"
+              />
+              <span class="auto-note">{{ twistCycleNote() }}</span>
+            </div>
+          </div>
+        </div>
       </template>
 
       <!-- Master sliders: one value applied to every axis at once. -->
@@ -280,6 +302,7 @@ import {
   saveExtended,
 } from '../lib/voice-settings.js';
 import { commandLabel } from '../lib/i18n.js';
+import { setTwistBpmRange } from '../lib/twist-bpm.js';
 import { registerGamepadTarget, unregisterGamepadTarget } from '../lib/gamepad-control.js';
 
 const sliderStorage = new Storage('slider-value');
@@ -728,6 +751,17 @@ export default {
         range: { min: AUTO_BPM_MIN, max: AUTO_BPM_MAX },
         format: formatter(1, ' BPM'),
       },
+      twistBpmLow: AUTO_BPM_DEFAULT_LOW,
+      twistBpmHigh: AUTO_BPM_DEFAULT_HIGH,
+      twistBpmOptions: {
+        start: [AUTO_BPM_DEFAULT_LOW, AUTO_BPM_DEFAULT_HIGH],
+        step: AUTO_BPM_GAP,
+        margin: AUTO_BPM_GAP,
+        connect: true,
+        behaviour: 'drag-all tap',
+        range: { min: AUTO_BPM_MIN, max: AUTO_BPM_MAX },
+        format: formatter(1, ' BPM'),
+      },
       shapeOptions: {
         start: [50],
         step: 1,
@@ -1131,6 +1165,21 @@ export default {
       return `${this.autoLengthPct(axis)} % · ${this.autoLowPct(axis)}–${this.autoHighPct(axis)} % · ${this.autoBpmBounds(axis)}`;
     },
 
+    twistBpmBounds () {
+      const low = formatBpmValue(this.twistBpmLow);
+      const high = formatBpmValue(this.twistBpmHigh);
+
+      return `${low} – ${high} BPM`;
+    },
+
+    twistCycleNote () {
+      const slowest = (60 / Math.min(this.twistBpmLow, this.twistBpmHigh)).toFixed(1).replace('.', ',');
+      const fastest = (60 / Math.max(this.twistBpmLow, this.twistBpmHigh)).toFixed(1).replace('.', ',');
+      const seconds = fastest === slowest ? slowest : `${fastest}–${slowest}`;
+
+      return this.$t('auto.cycle', { seconds });
+    },
+
     setAutoSlider (axis, name, slider) {
       if (autoSliders[axis]) {
         autoSliders[axis][name] = slider;
@@ -1410,6 +1459,22 @@ export default {
       state.bpmLow = low;
       state.bpmHigh = high;
       autoAnims[axis].bpm = clamp(autoAnims[axis].bpm, low, high);
+    },
+
+    onTwistBpmUpdate (values) {
+      const list = Array.isArray(values) ? values : [values, Number(values) + AUTO_BPM_GAP];
+      const first = Number(list[0]);
+      const second = Number(list[1]);
+
+      if (!Number.isFinite(first) || !Number.isFinite(second)) {
+        return;
+      }
+
+      const [low, high] = clampAutoBpmRange(first, second);
+
+      this.twistBpmLow = low;
+      this.twistBpmHigh = high;
+      setTwistBpmRange(low, high);
     },
 
     onShapeUpdate (axis, value) {
@@ -2489,6 +2554,15 @@ export default {
   column-gap: 10px;
   align-items: center;
   padding-top: 16px;
+}
+
+.twist-bpm-block .twist-bpm-line {
+  padding-top: 0;
+}
+
+.twist-bpm-block :deep(.noUi-connect),
+.twist-bpm-block :deep(.noUi-handle) {
+  background: var(--auto-gold);
 }
 
 .auto-line-content {

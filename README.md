@@ -2,7 +2,7 @@
 
 **English** | [Français](README.fr.md)
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.65.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.66.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Easy use**: portable app in one exe file, nothing to install. On launch, it offers to install what is missing automatically (Microsoft Edge, USB-SERIAL CH340 driver).
 
@@ -12,6 +12,7 @@ A small web based stroker app powered by [Ayva.js](https://github.com/ayvasoftwa
 
 ## What's new
 
+- 🌀 **Independent twist BPM**: just below the `twist` row, a **twist BPM** slider sets the twist speed independently from the main BPM. Two handles, low bound and high bound (1 to 120 BPM, minimum gap 0.1): on each twist round trip, the speed is drawn between the two bounds; the middle bar moves both handles together. The twist keeps its range, phase and eccentricity (default twist or a twisting stroke).
 - 🎢 **Auto surge and auto sway**: the surge and sway axes now have the same automatic block as auto stroke (barriers, two-bound auto BPM, shape), with the voice commands “auto surge…” and “auto sway…”. The auto stroke, auto surge and auto sway blocks fold: collapsed, they take one line with their checkbox; expanded, they show all options. The open/collapsed state is remembered.
 - 🎚️ **Auto stroke BPM** now has two handles, a low bound and a high bound, that can be brought as close as 0.1 BPM: on each round trip, the speed is drawn between the two bounds. You can also drag the middle bar to move both handles together, like on the other sliders. “auto stroke faster / slower” shifts both bounds.
 - ⚡ **Faster SR6 connection in the exe**: the exe finds and opens the USB-SERIAL CH340 port by itself. The Edge “Searching for devices…” window no longer appears for the SR6 or OSR2: one click connects. Other serial ports (or the hosted site) still use the usual Edge window.
@@ -123,6 +124,16 @@ on, `auto stroke…` drives the block itself: `on` / `off`, `faster` / `slower` 
 (shape slider); unchecked, manual stroke works as before. The same commands exist for
 surge and sway: “auto surge on”, “auto sway faster”, “auto surge rounder”…
 **Stop** pauses the wave where it is; **Play** resumes from the same point.
+
+#### Twist BPM
+
+Under the `twist` row of the Output panel, the **twist BPM** slider sets the twist speed
+independently from the main BPM. It has two handles, a **low bound** and a **high bound**
+(from 1 to 120 BPM, minimum gap 0.1 BPM): on each round trip, the speed is drawn between
+the two bounds (equal or nearly equal, the speed stays fixed), and the bar between the
+handles moves both bounds together. The twist keeps its range, phase and eccentricity
+(default twist or a twisting stroke); a stroke without twist stays without twist. The
+setting is remembered.
 
 ### Free play
 

@@ -207,7 +207,8 @@ import { setLocale, t, SITE_LANGUAGES } from './lib/i18n.js';
 import { startGamepadControl, stopGamepadControl } from './lib/gamepad-control.js';
 import { APP_VERSION, checkForUpdates, installNativeUpdate } from './lib/updater.js';
 import PatreonIcon from './assets/icons/patreon.svg';
-import { formatter, eventMixin, triggerMouseEvent } from './lib/util.js';
+import { clamp, formatter, eventMixin, triggerMouseEvent } from './lib/util.js';
+import { drawTwistBpm, getTwistBpmRange } from './lib/twist-bpm.js';
 import CustomBehaviorStorage from './lib/custom-behavior-storage';
 import settingsStorage from './lib/settings-storage';
 import RubjoyBLEDevice from './lib/rubjoy-ble-device.js';
@@ -423,6 +424,75 @@ export default {
       // TODO: Remove this once Ayva supports on stop events.
       ayvaStop();
       this.onAyvaStop();
+    };
+
+    // Independent twist BPM: while the playing stroke twists, drive R0 with
+    // its own oscillator so the twist speed does not follow the stroke BPM.
+    const twistOsc = {
+      angle: 0,
+      lastTime: 0,
+      bpm: 20,
+      started: false,
+    };
+    const ayvaSetValues = ayva.setValues.bind(ayva);
+
+    ayva.setValues = (values) => {
+      const state = controller ? controller.getTwistState() : null;
+
+      if (!state || !state.moving) {
+        twistOsc.lastTime = 0;
+
+        return ayvaSetValues(values);
+      }
+
+      const hasR0 = Object.prototype.hasOwnProperty.call(values, 'R0');
+      const hasTwist = Object.prototype.hasOwnProperty.call(values, 'twist');
+
+      if (!hasR0 && !hasTwist) {
+        return ayvaSetValues(values);
+      }
+
+      const now = performance.now();
+      const p = 0.5 * (state.to + state.from);
+      const u = 0.5 * (state.to - state.from);
+
+      if (!twistOsc.lastTime) {
+        twistOsc.lastTime = now;
+        twistOsc.angle = u > 1e-6
+          ? Math.acos(clamp((p - Number(values.R0 ?? values.twist)) / u, -1, 1))
+            - 0.5 * Math.PI * state.phase - state.shift
+          : 0;
+
+        if (!twistOsc.started) {
+          twistOsc.bpm = drawTwistBpm();
+          twistOsc.started = true;
+        }
+      } else {
+        const { low, high } = getTwistBpmRange();
+        const before = Math.floor(twistOsc.angle / (2 * Math.PI));
+        const dt = clamp((now - twistOsc.lastTime) / 1000, 0, 5);
+
+        twistOsc.bpm = clamp(twistOsc.bpm, low, high);
+        twistOsc.angle += ((2 * Math.PI * twistOsc.bpm) / 60) * dt;
+        twistOsc.lastTime = now;
+
+        if (Math.floor(twistOsc.angle / (2 * Math.PI)) > before) {
+          twistOsc.bpm = drawTwistBpm();
+        }
+      }
+
+      const r = twistOsc.angle + 0.5 * Math.PI * state.phase + state.shift;
+      const value = clamp(p - u * Math.cos(r + state.ecc * Math.sin(r)), 0, 1);
+      const next = { ...values };
+
+      if (hasR0) {
+        next.R0 = value;
+      }
+      if (hasTwist) {
+        next.twist = value;
+      }
+
+      return ayvaSetValues(next);
     };
   },
 
