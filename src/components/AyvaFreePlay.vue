@@ -184,6 +184,35 @@
           </n-dropdown></span>
       </div>
       <div class="limits lil-gui children" style="padding-top: 0;">
+        <div class="twist-mode">
+          <div class="limit twist">
+            <div class="axis">{{ $t('fp.twistModeActive') }}</div>
+            <div>
+              <ayva-checkbox
+                :model-value="twistMode === 'active'"
+                @update:model-value="setTwistMode('active')"
+              />
+            </div>
+          </div>
+          <div class="limit twist">
+            <div class="axis">{{ $t('fp.twistModeInactive') }}</div>
+            <div>
+              <ayva-checkbox
+                :model-value="twistMode === 'inactive'"
+                @update:model-value="setTwistMode('inactive')"
+              />
+            </div>
+          </div>
+          <div class="limit twist">
+            <div class="axis">{{ $t('fp.twistModeRandom') }}</div>
+            <div>
+              <ayva-checkbox
+                :model-value="twistMode === 'random'"
+                @update:model-value="setTwistMode('random')"
+              />
+            </div>
+          </div>
+        </div>
         <div ref="tempestStrokeContainer" class="tempest-stroke-container">
           <div class="tempest-stroke">
             <div class="checkbox">
@@ -314,6 +343,14 @@ const customBehaviorStorage = new CustomBehaviorStorage();
 // Same storage as the checkbox widget, so existing selections are kept.
 const strokeStorage = new Storage('checkbox-value');
 const strokeStorageKey = (name) => `free-play-pattern-${name}`;
+const TWIST_MODE_KEY = 'free-play-twist-mode';
+const TWIST_MODES = ['random', 'active', 'inactive'];
+
+function loadTwistMode () {
+  const stored = strokeStorage.load(TWIST_MODE_KEY);
+
+  return TWIST_MODES.includes(stored) ? stored : 'random';
+}
 
 // Ref name of each Parameters slider the gamepad can drive.
 const GAMEPAD_SLIDER_REFS = {
@@ -458,6 +495,7 @@ export default {
 
       bpmMode: 'transition',
       bpmSmooth: isBpmSmooth(),
+      twistMode: loadTwistMode(),
 
     };
   },
@@ -620,6 +658,13 @@ export default {
       },
     },
 
+    twistMode: {
+      immediate: true,
+      handler (value) {
+        this.fireUpdateParameter('twist-mode', value);
+      },
+    },
+
     strokes: {
       immediate: true,
       handler () {
@@ -724,6 +769,16 @@ export default {
     /** Smooth BPM changes option: shared by the main BPM, the auto blocks and the twist. */
     onBpmSmoothChange (enabled) {
       setBpmSmooth(enabled ?? this.bpmSmooth);
+    },
+
+    /** Exclusive twist choice of the Mouvements panel: active, inactive or random. */
+    setTwistMode (mode) {
+      if (!TWIST_MODES.includes(mode)) {
+        return;
+      }
+
+      this.twistMode = mode;
+      strokeStorage.save(TWIST_MODE_KEY, mode);
     },
 
     /** Enables or disables every stroke of one category, leaving the others as is. */
@@ -962,4 +1017,6 @@ export default {
 .tempest-stroke button { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 10px; }
 .guide { margin-left: auto; padding-left: 25px; }
 .guide a { color: var(--ayva-blue); }
+.twist-mode { padding-bottom: 6px; }
+.twist-mode .limit { padding: 5px 21px 5px 4px; align-items: center; }
 </style>

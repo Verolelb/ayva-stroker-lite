@@ -2,7 +2,7 @@
 
 **English** | [Français](README.fr.md)
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.71.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.72.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Easy use**: portable app in one exe file, nothing to install. On launch, it offers to install what is missing automatically (Microsoft Edge, USB-SERIAL CH340 driver).
 
@@ -12,6 +12,7 @@ A small web based stroker app powered by [Ayva.js](https://github.com/ayvasoftwa
 
 ## What's new
 
+- 🌀 **Twist filter in Strokes**: three exclusive checkboxes at the top of the Strokes panel (bottom right). “Twist always on” only picks strokes with twist, “Twist always off” only picks strokes without twist (twist forced to rest, even if “Default Twist” is checked), “Random twist” picks among all strokes. The choice is saved. If no stroke of the wanted kind is enabled, the app uses the active strokes (twist added in always-on mode, removed in always-off mode).
 - 🛡️ **Safer SR6 connection**: on connect, the device no longer jumps to the home position. A slow TCode speed command (0.12 axis per second) glides it to the home position (about 4 s for half a stroke) from its current position; live outputs are enabled only when that move is over, and Play / Home are blocked during it.
 - 🎚️ **Smoother BPM changes**: new checkbox under “BPM Range” in the right panel. When checked, every BPM change follows an S curve (duration proportional to the gap, 0.7 to 2.5 s): main BPM between two strokes, auto stroke/surge/sway BPM and twist BPM. When unchecked, changes stay immediate.
 - 🎤 **Auto block voice commands without the extended option**: “auto stroke on” / “off”, “auto surge on” / “off” and “auto sway on” / “off” work directly, with or without the extended option.

@@ -79,7 +79,7 @@ class Controller extends GeneratorBehavior {
         break;
 
       case STATE.TRANSITION_FREE_PLAY:
-        yield* this.#createTransition(ayva, _.sample(this.strokes));
+        yield* this.#createTransition(ayva, this.#pickFreePlayStroke());
         break;
 
       case STATE.STROKING:
@@ -361,23 +361,99 @@ class Controller extends GeneratorBehavior {
     this.resetTimer();
   }
 
+  /** True when a TempestStroke config has a real twist motion on R0. */
+  #strokeHasTwist (config) {
+    const twist = config && (config.twist || config.R0);
+
+    if (!twist) {
+      return false;
+    }
+
+    const from = Number(twist.from ?? 0.5);
+    const to = Number(twist.to ?? 0.5);
+
+    return Number.isFinite(from) && Number.isFinite(to) && Math.abs(to - from) > 1e-4;
+  }
+
+  /**
+   * Twist state of a named stroke: true (twist motion), false (no twist), or
+   * null when it cannot be classified (scripts).
+   */
+  #strokeTwistState (name) {
+    const customBehaviorLibrary = this.#customBehaviorStorage.load();
+    const custom = customBehaviorLibrary[name];
+
+    if (custom && custom.type === 'ayvascript') {
+      return null;
+    }
+
+    const config = custom?.data || TempestStroke.library[name];
+
+    if (!config) {
+      return null;
+    }
+
+    return this.#strokeHasTwist(config);
+  }
+
+  /** Pick the next Free Play stroke according to the twist mode of the Mouvements panel. */
+  #pickFreePlayStroke () {
+    const strokes = this.strokes || [];
+
+    if (!strokes.length) {
+      return undefined;
+    }
+
+    const mode = this.parameters['twist-mode'] || 'random';
+
+    if (mode !== 'active' && mode !== 'inactive') {
+      return _.sample(strokes);
+    }
+
+    const wantTwist = mode === 'active';
+    const matching = strokes.filter((name) => this.#strokeTwistState(name) === wantTwist);
+
+    // Never stop playback when no stroke of the wanted kind is enabled.
+    return _.sample(matching.length ? matching : strokes);
+  }
+
   #createStrokeConfig (stroke) {
     if (typeof stroke === 'string') {
       const customBehaviorLibrary = this.#customBehaviorStorage.load();
       const config = customBehaviorLibrary[stroke]?.data || TempestStroke.library[stroke];
-
       const clonedConfig = _.cloneDeep(config);
+      const twistMode = this.#freePlay ? (this.parameters['twist-mode'] || 'random') : 'random';
       const existingTwist = clonedConfig.twist || clonedConfig.R0;
       const noTwist = !existingTwist || (existingTwist.from === 0.5 && existingTwist.to === 0.5);
 
-      if (this.parameters.twist && noTwist) {
+      // "Twist always off": force the twist axis to rest, even when the
+      // default twist option is checked or a twist preset was used as fallback.
+      if (twistMode === 'inactive') {
+        if (clonedConfig.R0) {
+          clonedConfig.R0 = { from: 0.5, to: 0.5, phase: 0, ecc: 0 };
+        }
+        if (clonedConfig.twist) {
+          clonedConfig.twist = { from: 0.5, to: 0.5, phase: 0, ecc: 0 };
+        }
+
+        return clonedConfig;
+      }
+
+      const addDefaultTwist = twistMode === 'active' || Boolean(this.parameters.twist);
+
+      if (addDefaultTwist && noTwist) {
         const [from, to] = this.parameters['twist-range'];
         const phase = this.parameters['twist-phase'];
         const ecc = this.parameters['twist-ecc'];
-
-        clonedConfig.R0 = {
+        const twistConfig = {
           from, to, phase, ecc,
         };
+
+        if (existingTwist && clonedConfig.twist) {
+          clonedConfig.twist = twistConfig;
+        } else {
+          clonedConfig.R0 = twistConfig;
+        }
       }
 
       return clonedConfig;
