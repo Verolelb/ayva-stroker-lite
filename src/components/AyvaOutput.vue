@@ -13,6 +13,16 @@
         :disabled="mode !== 'Stopped' || device.connected ? '' : null" class="settings icon"
         @click.stop="mode != 'Stopped' || device.connected ? '' : (showSettings=true)"
       />
+
+      <button
+        type="button"
+        class="advanced-mode-button"
+        :class="{ active: advancedMode }"
+        :aria-pressed="advancedMode ? 'true' : 'false'"
+        @click.stop="toggleAdvancedMode"
+      >
+        {{ $t('output.advancedMode') }}
+      </button>
     </div>
     <div class="limits lil-gui children">
       <!-- Voice commands: they move the stroke and twist limit sliders below. -->
@@ -125,7 +135,7 @@
         </div>
 
         <div
-          v-if="autoAxes.includes(axis)"
+          v-if="advancedMode && autoAxes.includes(axis)"
           class="auto-block"
           :class="{ enabled: autoActive(axis), open: autoOpen(axis), 'voice-selected': voicePendingAxis === 'auto:' + axis }"
         >
@@ -605,6 +615,13 @@ const axisSliderRefs = { stroke: null, surge: null, sway: null };
 // per-axis checkboxes and the auto guards apply exactly as on screen.
 let masterSliderRef = null;
 const autoPanelStorage = new Storage('auto-panel-open');
+const checkboxStorage = new Storage('checkbox-value');
+const advancedModeStorage = checkboxStorage;
+const ADVANCED_MODE_KEY = 'free-play-auto-advanced';
+
+function loadAdvancedMode () {
+  return advancedModeStorage.load(ADVANCED_MODE_KEY) === true;
+}
 
 function storedNumber (key, fallback) {
   const raw = sliderStorage.load(key);
@@ -728,7 +745,9 @@ export default {
       // Last recognition problem, shown in the Voice commands window only.
       voiceError: '',
 
-      // Auto blocks (stroke, surge, sway): length, barriers, BPM and wave shape.
+      // Auto blocks (stroke, surge, sway): hidden and disabled until the
+      // advanced mode button is turned on.
+      advancedMode: loadAdvancedMode(),
       autoAxes: AUTO_AXES,
       autos: AUTO_AXES.reduce((map, axis) => {
         map[axis] = createAutoState();
@@ -1084,7 +1103,47 @@ export default {
      * ------------------------------------------------------------------- */
 
     autoActive (axis) {
-      return Boolean(this.autos[axis] && this.autos[axis].enabled);
+      return this.advancedMode && Boolean(this.autos[axis] && this.autos[axis].enabled);
+    },
+
+    toggleAdvancedMode () {
+      this.setAdvancedMode(!this.advancedMode);
+    },
+
+    setAdvancedMode (enabled) {
+      const next = Boolean(enabled);
+
+      if (next === this.advancedMode) {
+        return;
+      }
+
+      this.advancedMode = next;
+      advancedModeStorage.save(ADVANCED_MODE_KEY, next);
+
+      if (next) {
+        // Advanced mode starts with the three auto blocks collapsed.
+        AUTO_AXES.forEach((axis) => {
+          this.autos[axis].open = false;
+          autoPanelStorage.save(axis, false);
+        });
+        return;
+      }
+
+      // Leaving advanced mode turns every auto block off completely.
+      AUTO_AXES.forEach((axis) => {
+        this.stopAutoLoop(axis);
+        setAutoAxisOverride(axis, null);
+        checkboxStorage.save(autoKey(axis, 'enabled'), false);
+
+        if (this.autos[axis].enabled) {
+          this.autos[axis].enabled = false;
+          this.disableAuto(axis);
+        }
+      });
+
+      if (this.voicePendingAxis.startsWith('auto:')) {
+        this.clearVoicePendingPrefix();
+      }
     },
 
     autoOpen (axis) {
@@ -1238,6 +1297,11 @@ export default {
         state.bpmHigh = bpmHigh;
         state.shape = shape;
         state.open = open;
+        // Without advanced mode the auto block is off, whatever was saved.
+        state.enabled = this.advancedMode ? Boolean(state.enabled) : false;
+        if (!this.advancedMode) {
+          checkboxStorage.save(autoKey(axis, 'enabled'), false);
+        }
 
         // When the auto block starts enabled, the window must fit between the barriers.
         if (state.enabled && high - low < len) {
@@ -1279,6 +1343,11 @@ export default {
         return;
       }
 
+      if (!this.advancedMode) {
+        this.autos[axis].enabled = false;
+        return;
+      }
+
       if (checked) {
         this.enableAuto(axis);
       } else {
@@ -1287,6 +1356,11 @@ export default {
     },
 
     enableAuto (axis) {
+      if (!this.advancedMode) {
+        this.autos[axis].enabled = false;
+        return;
+      }
+
       const state = this.autos[axis];
       const anim = autoAnims[axis];
       const current = this.currentLimits(axis);
@@ -1685,9 +1759,30 @@ export default {
           }
         }
 
+        const isAutoCommand = Boolean(effective
+          && effective.group === 'extended'
+          && effective.extended
+          && effective.extended.scope === 'auto');
+
+        // Advanced mode off: ignore every auto block voice command.
+        if (isAutoCommand && !this.advancedMode) {
+          this.voiceStatus = this.$t('voice.heardNoCommand', { text: transcript || '' });
+          this.recordVoiceLog('no-command', {
+            transcript,
+            alternatives: heard,
+            confidence: confidence ?? null,
+            reason: 'advanced-off',
+            ...(flushed ? { flushed: true } : {}),
+          });
+          return;
+        }
+
         if (!effective) {
-          const prefix = this.voiceExtended
+          const prefixCandidate = this.voiceExtended
             ? parsePrefix(transcript || '', this.voiceLanguage, { extended: true })
+            : null;
+          const prefix = prefixCandidate && (this.advancedMode || prefixCandidate.scope !== 'auto')
+            ? prefixCandidate
             : null;
 
           if (prefix) {
@@ -2377,7 +2472,7 @@ export default {
      * higher/lower for the barrier slider, rounder/pointier for the shape.
      */
     applyAutoVoiceAction (axis, action) {
-      if (!this.autoReady) {
+      if (!this.autoReady || !this.advancedMode) {
         return this.voiceStatus;
       }
 
@@ -2671,6 +2766,38 @@ export default {
 .title {
   display: flex;
   align-items: flex-start;
+}
+
+.advanced-mode-button {
+  flex: none;
+  width: auto;
+  margin-left: auto;
+  align-self: center;
+  height: 22px;
+  padding: 0 10px;
+  border: 1px solid var(--widget-color, #444);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ayva-text-color-light-gray, #aaa);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.advanced-mode-button:hover {
+  color: var(--ayva-text-color-off-white, #fff);
+}
+
+.advanced-mode-button.active {
+  background: var(--ayva-button-primary-color);
+  border-color: var(--ayva-button-primary-color);
+  color: var(--ayva-text-color-off-white, #fff);
+}
+
+.advanced-mode-button.active:hover {
+  background: var(--ayva-button-primary-color-hover);
 }
 
 /* Voice command bar, above the axis rows. */

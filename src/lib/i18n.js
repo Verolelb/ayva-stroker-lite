@@ -74,6 +74,7 @@ const MESSAGES = {
     'update.restarting': 'Update installed. The app is restarting…',
 
     'output.title': 'Output',
+    'output.advancedMode': 'Advanced mode',
     'connected.yes': 'Connected',
     'connected.no': 'Disconnected',
 
@@ -400,6 +401,7 @@ const MESSAGES = {
     'update.restarting': 'Mise à jour installée. L’application redémarre…',
 
     'output.title': 'Sortie',
+    'output.advancedMode': 'Mode avancé',
     'connected.yes': 'Connecté',
     'connected.no': 'Déconnecté',
 
@@ -726,6 +728,7 @@ const MESSAGES = {
     'update.restarting': 'Actualización instalada. La aplicación se está reiniciando…',
 
     'output.title': 'Salida',
+    'output.advancedMode': 'Modo avanzado',
     'connected.yes': 'Conectado',
     'connected.no': 'Desconectado',
 
@@ -1052,6 +1055,7 @@ const MESSAGES = {
     'update.restarting': '已安装更新。应用正在重新启动…',
 
     'output.title': '输出',
+    'output.advancedMode': '高级模式',
     'connected.yes': '已连接',
     'connected.no': '未连接',
 
