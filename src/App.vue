@@ -42,6 +42,7 @@
 
       <button
         id="home"
+        :disabled="homing"
         @click="home()"
       >
         {{ $t('app.home') }}
@@ -49,7 +50,7 @@
 
       <button
         id="start-free-play"
-        :disabled="mode === 'Free Play' || !strokes.length"
+        :disabled="mode === 'Free Play' || !strokes.length || homing"
         @click="freePlay()"
       >
         <span>{{ $t('app.freePlay') }}</span> <span style="font-size: 12px">(Space)</span>
@@ -221,6 +222,13 @@ const ayva = createAyva();
 
 let controller;
 let emulator;
+let connectHomingTimer = null;
+let connectHomingDevice = null;
+
+// Slow TCode speed command for the first move after connecting: 120 means
+// 0.12 axis length per second, so half a stroke takes a little over 4 s.
+const CONNECT_HOME_SPEED = 120;
+const CONNECT_HOME_MARGIN_MS = 350;
 
 export default {
 
@@ -271,6 +279,7 @@ export default {
       stopped: true,
       disconnectInterval: null,
       mode: 'Stopped',
+      homing: false,
       strokes: [],
       parameters: {},
       bpmSliderActive: false,
@@ -390,12 +399,8 @@ export default {
 
   watch: {
     'device.connected' (connected) {
-      if (connected) {
-        for (const axis in ayva.$) { // eslint-disable-line guard-for-in
-          // Insta home....
-          ayva.$[axis].value = ayva.$[axis].defaultValue;
-        }
-      } else {
+      if (!connected) {
+        this.cancelConnectHoming();
         ayva.removeOutput(this.device);
         ayva.stop();
       }
@@ -862,12 +867,20 @@ export default {
     },
 
     selectStroke (stroke) {
+      if (this.homing) {
+        return;
+      }
+
       this.startController();
       controller.startManualMode(stroke);
       this.mode = 'Manual';
     },
 
     freePlay () {
+      if (this.homing) {
+        return;
+      }
+
       this.startController();
       controller.startFreePlayMode();
       this.mode = 'Free Play';
@@ -947,6 +960,10 @@ export default {
     },
 
     home () {
+      if (this.homing) {
+        return;
+      }
+
       ayva.stop();
       ayva.home();
     },
@@ -963,9 +980,108 @@ export default {
       this.clearBpmAnimation();
     },
 
+    /**
+     * TCode line that moves all axes slowly to their home position. Linear and
+     * rotation axes ramp from the device's current position with a speed
+     * command (S); auxiliary outputs switch off at once.
+     */
+    buildConnectHomeCommand () {
+      const pieces = [];
+      let farthest = 0;
+
+      ayva.getAxes().forEach((axis) => {
+        const normalized = Math.min(1, Math.max(0, Number(axis.defaultValue) * 0.9999));
+        const scaled = (axis.max - axis.min) * normalized + axis.min;
+        const magnitude = Math.min(9999, Math.max(0, Math.round(scaled * 10000)));
+        const text = String(magnitude).padStart(4, '0');
+
+        if (axis.type === 'linear' || axis.type === 'rotation') {
+          pieces.push(`${axis.name}${text}S${CONNECT_HOME_SPEED}`);
+          farthest = Math.max(farthest, magnitude / 10000, 1 - magnitude / 10000);
+        } else {
+          pieces.push(`${axis.name}${text}`);
+        }
+      });
+
+      return {
+        line: pieces.length ? `${pieces.join(' ')}\n` : '',
+        seconds: farthest / (CONNECT_HOME_SPEED / 1000),
+      };
+    },
+
+    /**
+     * First move after connecting: the device goes to its home position slowly.
+     * The TCode speed command is written directly (the firmware ramps from its
+     * own current position), the app axis values and emulator follow the same
+     * target, and the device is only added to Ayva's outputs once the slow move
+     * is over. Playback and Home are blocked during that move.
+     */
+    startConnectHoming () {
+      if (!this.device || !this.device.connected) {
+        return;
+      }
+
+      if (connectHomingDevice === this.device) {
+        return;
+      }
+
+      this.cancelConnectHoming();
+      connectHomingDevice = this.device;
+
+      // Rubjoy centers itself during its own connection handshake.
+      if (this.deviceType === 'RUBJOY') {
+        for (const axis in ayva.$) { // eslint-disable-line guard-for-in
+          ayva.$[axis].value = ayva.$[axis].defaultValue;
+        }
+        ayva.addOutput(this.device);
+        return;
+      }
+
+      const home = this.buildConnectHomeCommand();
+
+      try {
+        if (home.line) {
+          this.device.write(home.line);
+        }
+      } catch (error) {
+        console.warn(error); // eslint-disable-line no-console
+      }
+
+      for (const axis in ayva.$) { // eslint-disable-line guard-for-in
+        ayva.$[axis].value = ayva.$[axis].defaultValue;
+      }
+
+      this.homing = true;
+      const wait = Math.ceil(home.seconds * 1000) + CONNECT_HOME_MARGIN_MS;
+
+      connectHomingTimer = setTimeout(() => {
+        connectHomingTimer = null;
+
+        if (connectHomingDevice !== this.device) {
+          return;
+        }
+
+        this.homing = false;
+
+        if (this.device && this.device.connected) {
+          ayva.addOutput(this.device);
+        }
+      }, wait);
+    },
+
+    cancelConnectHoming () {
+      if (connectHomingTimer !== null) {
+        clearTimeout(connectHomingTimer);
+        connectHomingTimer = null;
+      }
+
+      connectHomingDevice = null;
+      this.homing = false;
+    },
+
     requestConnection () {
       const promise = this.device.requestConnection().then(() => {
-        ayva.addOutput(this.device);
+        this.startConnectHoming();
       }).catch((error) => {
         if (error instanceof DOMException) {
           /* For serial connections, do nothing if no port was selected. */
@@ -981,6 +1097,7 @@ export default {
     },
 
     disconnect () {
+      this.cancelConnectHoming();
       ayva.removeOutput(this.device);
       this.device.disconnect();
     },
@@ -995,6 +1112,8 @@ export default {
       const connectionType = outputSettingsStorage.load('connectionType') || 'serial';
 
       ayva.frequency = frequency;
+
+      this.cancelConnectHoming();
 
       // TODO: This shouldn't happen, but maybe handle case where device is currently connected.
       if (deviceType === 'RUBJOY') {
