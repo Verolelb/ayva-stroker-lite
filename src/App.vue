@@ -230,6 +230,256 @@ let connectHomingDevice = null;
 const CONNECT_HOME_SPEED = 120;
 const CONNECT_HOME_MARGIN_MS = 350;
 
+// Auto surge and auto sway own their TCode axis on every outgoing line, so
+// stroke transitions and start moves cannot take the axis away from the auto
+// wave. Only active while a controller is playing (stop and home stay free).
+const AUTO_AXIS_TOKENS = [
+  { key: 'surge', name: 'L1', pattern: /(^|\s)L1(\d{4})(?=\s|$)/ },
+  { key: 'sway', name: 'L2', pattern: /(^|\s)L2(\d{4})(?=\s|$)/ },
+];
+
+const rewriteAutoAxes = (command) => {
+  if (typeof command !== 'string' || !controller) {
+    return command;
+  }
+
+  let next = command;
+
+  AUTO_AXIS_TOKENS.forEach(({ key, name, pattern }) => {
+    const override = getAutoAxisOverride(key);
+
+    if (override === null || !pattern.test(next)) {
+      return;
+    }
+
+    const axis = ayva.getAxis(name);
+    const min = Number(axis?.min ?? 0);
+    const max = Number(axis?.max ?? 1);
+    const span = max - min;
+
+    if (!Number.isFinite(span) || span <= 1e-6) {
+      return;
+    }
+
+    const code = String(clamp(Math.round((span * override * 0.9999 + min) * 10000), 0, 9999)).padStart(4, '0');
+    next = next.replace(pattern, `$1${name}${code}`);
+  });
+
+  return next;
+};
+
+// Independent twist BPM: rewrite the R0 TCode of every outgoing line
+// (stroke ticks, transitions, start moves) with our own oscillator, so the
+// twist speed never follows the stroke BPM or the transition speed.
+const twistOsc = {
+  angle: 0,
+  lastTime: 0,
+  bpm: 20,
+  targetBpm: 20,
+  smoother: createBpmSmoother(),
+  started: false,
+  params: null,
+  transition: null,
+};
+const twistToken = /(^|\s)R0(\d{4})(?=\s|$)/;
+
+const twistParamsFromState = (state) => {
+  const from = Number(state.from ?? 0.5);
+  const to = Number(state.to ?? 0.5);
+
+  if (!state.moving) {
+    const rest = 0.5 * (from + to);
+
+    return { from: rest, to: rest, phase: 0, ecc: 0, shift: 0 };
+  }
+
+  return {
+    from,
+    to,
+    phase: Number(state.phase) || 0,
+    ecc: Number(state.ecc) || 0,
+    shift: Number(state.shift) || 0,
+  };
+};
+
+const twistValue = (params, angle) => {
+  const p = 0.5 * (params.to + params.from);
+  const u = 0.5 * (params.to - params.from);
+  const r = angle + 0.5 * Math.PI * params.phase + params.shift;
+
+  return clamp(p - u * Math.cos(r + params.ecc * Math.sin(r)), 0, 1);
+};
+
+const twistDerivative = (params, angle) => {
+  const u = 0.5 * (params.to - params.from);
+  const r = angle + 0.5 * Math.PI * params.phase + params.shift;
+  const y = r + params.ecc * Math.sin(r);
+
+  return u * Math.sin(y) * (1 + params.ecc * Math.cos(r));
+};
+
+const sameTwistParams = (a, b) => ['from', 'to', 'phase', 'ecc', 'shift']
+  .every((key) => Math.abs(a[key] - b[key]) < 1e-6);
+
+const blendTwistParams = (a, b, progress) => {
+  const k = progress * progress * (3 - 2 * progress);
+  const mix = (key) => a[key] + (b[key] - a[key]) * k;
+
+  return {
+    from: mix('from'),
+    to: mix('to'),
+    phase: mix('phase'),
+    ecc: mix('ecc'),
+    shift: mix('shift'),
+  };
+};
+
+// Find an oscillator angle that gives targetValue with these parameters.
+// If oldDerivative is set, keep the current direction of motion.
+const alignTwistAngle = (params, targetValue, oldAngle, oldDerivative, strict) => {
+  const p = 0.5 * (params.to + params.from);
+  const u = 0.5 * (params.to - params.from);
+
+  if (Math.abs(u) < 1e-6) {
+    return null;
+  }
+
+  const c = clamp((p - targetValue) / u, -1, 1);
+  const acosC = Math.acos(c);
+  const offset = 0.5 * Math.PI * params.phase + params.shift;
+  const wantSign = Math.sign(oldDerivative);
+  let best = null;
+
+  [acosC, -acosC].forEach((y) => {
+    let r = y;
+
+    for (let i = 0; i < 8; i++) {
+      r = y - params.ecc * Math.sin(r);
+    }
+
+    const derivative = u * Math.sin(y) * (1 + params.ecc * Math.cos(r));
+    let angle = r - offset;
+
+    angle += 2 * Math.PI * Math.round((oldAngle - angle) / (2 * Math.PI));
+
+    const distance = Math.abs(angle - oldAngle);
+    const matches = strict && Math.abs(oldDerivative) > 1e-6
+      ? Math.sign(derivative) === wantSign
+      : false;
+
+    if (!best || (matches && !best.matches)
+      || (matches === best.matches && distance < best.distance)) {
+      best = { angle, distance, matches };
+    }
+  });
+
+  return best ? best.angle : null;
+};
+
+const syncTwistAngle = (params, raw) => {
+  const angle = alignTwistAngle(params, raw, twistOsc.angle, 0, false);
+
+  if (angle !== null) {
+    twistOsc.angle = angle;
+  }
+};
+
+const rewriteTwistCommand = (command) => {
+  if (typeof command !== 'string' || !twistToken.test(command)) {
+    return command;
+  }
+
+  const state = controller ? controller.getTwistState() : null;
+
+  if (!state) {
+    twistOsc.lastTime = 0;
+
+    return command;
+  }
+
+  const axis = ayva.getAxis('R0');
+  const min = Number(axis?.min ?? 0);
+  const max = Number(axis?.max ?? 1);
+  const span = max - min;
+
+  if (!Number.isFinite(span) || span <= 1e-6) {
+    return command;
+  }
+
+  const match = command.match(twistToken);
+  const currentRaw = clamp((Number(match[2]) / 9999 - min) / span, 0, 1);
+  const now = performance.now();
+  const target = twistParamsFromState(state);
+  let params = target;
+  let blending = false;
+  const transition = twistOsc.transition;
+
+  // Blend the twist settings from the previous stroke to the new one during
+  // the movement transition, so center, amplitude and phase never jump.
+  if (transition && transition.from) {
+    const progress = clamp((now - transition.start) / (transition.duration * 1000), 0, 1);
+
+    if (progress < 1) {
+      params = blendTwistParams(transition.from, target, progress);
+      blending = true;
+    } else {
+      twistOsc.transition = null;
+    }
+  }
+
+  const elapsed = twistOsc.lastTime ? (now - twistOsc.lastTime) / 1000 : Infinity;
+
+  // First tick or long gap (start, resume): match the current position
+  // instead of catching up many turns at once.
+  if (!twistOsc.lastTime || elapsed > 0.5 || elapsed < 0) {
+    twistOsc.lastTime = now;
+    syncTwistAngle(params, currentRaw);
+
+    if (!twistOsc.started) {
+      twistOsc.bpm = drawTwistBpm();
+      twistOsc.targetBpm = twistOsc.bpm;
+      resetBpmSmoother(twistOsc.smoother, twistOsc.bpm);
+      twistOsc.started = true;
+    } else {
+      // Resume after a gap: restart the ramp from the current speed so the
+      // twist does not jump to a new speed.
+      resetBpmSmoother(twistOsc.smoother, twistOsc.bpm);
+    }
+  } else {
+    const dt = clamp(elapsed, 0, 0.25);
+    const { low, high } = getTwistBpmRange();
+    const before = Math.floor(twistOsc.angle / (2 * Math.PI));
+
+    twistOsc.targetBpm = clamp(twistOsc.targetBpm, low, high);
+    twistOsc.bpm = stepBpmSmoother(twistOsc.smoother, twistOsc.targetBpm, now);
+    twistOsc.angle += ((2 * Math.PI * twistOsc.bpm) / 60) * dt;
+    twistOsc.lastTime = now;
+
+    if (Math.floor(twistOsc.angle / (2 * Math.PI)) > before) {
+      twistOsc.targetBpm = drawTwistBpm();
+    }
+
+    // Safety net if the twist settings change without a transition event
+    // (for example a noisy stroke): keep the displayed position continuous.
+    if (!blending && twistOsc.params && !sameTwistParams(twistOsc.params, params)) {
+      const oldValue = twistValue(twistOsc.params, twistOsc.angle);
+      const oldDerivative = twistDerivative(twistOsc.params, twistOsc.angle);
+      const angle = alignTwistAngle(params, oldValue, twistOsc.angle, oldDerivative, true);
+
+      if (angle !== null) {
+        twistOsc.angle = angle;
+      }
+    }
+  }
+
+  const value = twistValue(params, twistOsc.angle);
+  const code = String(clamp(Math.round((span * value * 0.9999 + min) * 10000), 0, 9999)).padStart(4, '0');
+
+  twistOsc.params = { ...params };
+
+  return command.replace(twistToken, `$1R0${code}`);
+};
+
 export default {
 
   components: {
@@ -433,131 +683,6 @@ export default {
       this.onAyvaStop();
     };
 
-    const ayvaSetValues = ayva.setValues.bind(ayva);
-
-    ayva.setValues = (values) => {
-      let next = values;
-      const surge = getAutoAxisOverride('surge');
-      const sway = getAutoAxisOverride('sway');
-
-      // Auto surge and auto sway own their axis inside the gliding window.
-      if (surge !== null || sway !== null) {
-        const copy = { ...next };
-        let changed = false;
-        const writeAxis = (override, name, alias) => {
-          if (override === null) {
-            return;
-          }
-          if (Object.prototype.hasOwnProperty.call(copy, alias)) {
-            copy[alias] = override;
-            changed = true;
-          }
-          if (Object.prototype.hasOwnProperty.call(copy, name)) {
-            copy[name] = override;
-            changed = true;
-          }
-        };
-
-        writeAxis(surge, 'L1', 'surge');
-        writeAxis(sway, 'L2', 'sway');
-
-        if (changed) {
-          next = copy;
-        }
-      }
-
-      return ayvaSetValues(next);
-    };
-
-    // Independent twist BPM: rewrite the R0 TCode of every outgoing line
-    // (stroke ticks, transitions, start moves) with our own oscillator, so the
-    // twist speed never follows the stroke BPM or the transition speed.
-    const twistOsc = {
-      angle: 0,
-      lastTime: 0,
-      bpm: 20,
-      targetBpm: 20,
-      smoother: createBpmSmoother(),
-      started: false,
-    };
-    const twistToken = /(^|\s)R0(\d{4})(?=\s|$)/;
-
-    const syncTwistAngle = (state, raw) => {
-      const p = 0.5 * (state.to + state.from);
-      const u = 0.5 * (state.to - state.from);
-
-      twistOsc.angle = u > 1e-6
-        ? Math.acos(clamp((p - raw) / u, -1, 1)) - 0.5 * Math.PI * state.phase - state.shift
-        : 0;
-    };
-
-    const rewriteTwistCommand = (command) => {
-      if (typeof command !== 'string' || !twistToken.test(command)) {
-        return command;
-      }
-
-      const state = controller ? controller.getTwistState() : null;
-
-      if (!state || !state.moving) {
-        twistOsc.lastTime = 0;
-
-        return command;
-      }
-
-      const axis = ayva.getAxis('R0');
-      const min = Number(axis?.min ?? 0);
-      const max = Number(axis?.max ?? 1);
-      const span = max - min;
-
-      if (!Number.isFinite(span) || span <= 1e-6) {
-        return command;
-      }
-
-      const match = command.match(twistToken);
-      const currentRaw = clamp((Number(match[2]) / 9999 - min) / span, 0, 1);
-      const now = performance.now();
-      const p = 0.5 * (state.to + state.from);
-      const u = 0.5 * (state.to - state.from);
-      const elapsed = twistOsc.lastTime ? (now - twistOsc.lastTime) / 1000 : Infinity;
-
-      // First tick or long gap (start, resume): match the current position
-      // instead of catching up many turns at once.
-      if (!twistOsc.lastTime || elapsed > 0.5 || elapsed < 0) {
-        twistOsc.lastTime = now;
-        syncTwistAngle(state, currentRaw);
-
-        if (!twistOsc.started) {
-          twistOsc.bpm = drawTwistBpm();
-          twistOsc.targetBpm = twistOsc.bpm;
-          resetBpmSmoother(twistOsc.smoother, twistOsc.bpm);
-          twistOsc.started = true;
-        } else {
-          // Resume after a gap: restart the ramp from the current speed so the
-          // twist does not jump to a new speed.
-          resetBpmSmoother(twistOsc.smoother, twistOsc.bpm);
-        }
-      } else {
-        const dt = clamp(elapsed, 0, 0.25);
-        const { low, high } = getTwistBpmRange();
-        const before = Math.floor(twistOsc.angle / (2 * Math.PI));
-
-        twistOsc.targetBpm = clamp(twistOsc.targetBpm, low, high);
-        twistOsc.bpm = stepBpmSmoother(twistOsc.smoother, twistOsc.targetBpm, now);
-        twistOsc.angle += ((2 * Math.PI * twistOsc.bpm) / 60) * dt;
-        twistOsc.lastTime = now;
-
-        if (Math.floor(twistOsc.angle / (2 * Math.PI)) > before) {
-          twistOsc.targetBpm = drawTwistBpm();
-        }
-      }
-
-      const r = twistOsc.angle + 0.5 * Math.PI * state.phase + state.shift;
-      const value = clamp(p - u * Math.cos(r + state.ecc * Math.sin(r)), 0, 1);
-      const code = String(clamp(Math.round((span * value * 0.9999 + min) * 10000), 0, 9999)).padStart(4, '0');
-
-      return command.replace(twistToken, `$1R0${code}`);
-    };
-
     const wrappedOutputs = new WeakMap();
     const wrapOutput = (output) => {
       if (!output || typeof output.write !== 'function') {
@@ -569,7 +694,7 @@ export default {
       }
 
       const wrapper = {
-        write: (command) => output.write(rewriteTwistCommand(command)),
+        write: (command) => output.write(rewriteTwistCommand(rewriteAutoAxes(command))),
       };
 
       wrappedOutputs.set(output, wrapper);
@@ -918,6 +1043,12 @@ export default {
       if (!controller) {
         controller = new AyvaController();
         controller.on('transition-start', (duration, targetBpm) => {
+          twistOsc.transition = {
+            start: performance.now(),
+            duration: Math.max(0.05, Number(duration) || 1),
+            from: twistOsc.params ? { ...twistOsc.params } : null,
+          };
+
           if (!isBpmSmooth()) {
             this.createBpmAnimation(duration, targetBpm);
           }
@@ -926,6 +1057,7 @@ export default {
         });
 
         controller.on('transition-end', (stroke, bpm) => {
+          twistOsc.transition = null;
           this.currentStrokeName = typeof stroke === 'string' ? stroke : 'Custom';
           this.bpmDisabled = false;
           this.clearBpmAnimation();
@@ -974,6 +1106,9 @@ export default {
 
     onAyvaStop () {
       controller = null;
+      twistOsc.lastTime = 0;
+      twistOsc.params = null;
+      twistOsc.transition = null;
       this.mode = 'Stopped';
       this.currentStrokeName = 'None';
       this.bpmDisabled = false;

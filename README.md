@@ -2,7 +2,7 @@
 
 **English** | [Français](README.fr.md)
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.74.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.75.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Easy use**: portable app in one exe file, nothing to install. On launch, it offers to install what is missing automatically (Microsoft Edge, USB-SERIAL CH340 driver).
 
@@ -12,6 +12,8 @@ A small web based stroker app powered by [Ayva.js](https://github.com/ayvasoftwa
 
 ## What's new
 
+- 🎯 **No more position jumps when the stroke changes**: the twist no longer restarts from another point when a stroke changes (its settings glide during the transition); auto surge and auto sway stay driven by their wave during transitions and start moves, without very fast position changes.
+- 🎤 **“twist faster” / “twist slower”**: these voice commands (Extended option on) move both handles of the twist BPM slider to the right or left, without touching the main BPM.
 - 🧩 **“Advanced mode” button**: at the top right of the Output panel. Off by default, it hides the three auto blocks (stroke, surge, sway), turns them off completely and ignores their voice commands. When on, it shows the three blocks collapsed; you can then expand, adjust and control them by voice. The choice is saved.
 - 🎚️ **Smoother auto and twist speeds**: when “Smoother BPM changes” is checked, a new BPM drawn during a transition (auto surge, auto sway, auto stroke or twist) now restarts from the current speed instead of jumping at once. No more speed jerks in auto surge and twist.
 - 🌀 **Twist filter in Strokes**: three exclusive checkboxes at the top of the Strokes panel (bottom right). “Twist always on” only picks strokes with twist, “Twist always off” only picks strokes without twist (twist forced to rest, even if “Default Twist” is checked), “Random twist” picks among all strokes. The choice is saved. If no stroke of the wanted kind is enabled, the app uses the active strokes (twist added in always-on mode, removed in always-off mode).

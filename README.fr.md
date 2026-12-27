@@ -2,7 +2,7 @@
 
 [English](README.md) | **Français**
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.74.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.75.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Utilisation facile** : application portable en un seul fichier exe, rien à installer. Au lancement, elle propose d'installer automatiquement ce qui manque (Microsoft Edge, pilote USB-SERIAL CH340).
 
@@ -12,6 +12,8 @@ Une petite application de stroker web propulsée par [Ayva.js](https://github.co
 
 ## Quoi de neuf
 
+- 🎯 **Plus de sauts de position au changement de mouvement** : la torsion ne repart plus d'un autre point quand un mouvement change (ses réglages glissent pendant la transition) ; l'avance auto et le latéral auto restent pilotés par leur vague pendant les transitions et le démarrage, sans changements de position hyper rapides.
+- 🎤 **« torsion plus vite » / « torsion moins vite »** : ces commandes vocales (option Étendues) déplacent les deux poignées du slider BPM torsion vers la droite ou la gauche, sans toucher au BPM principal.
 - 🧩 **Bouton « Mode avancé »** : en haut à droite de la zone Sortie. Désactivé par défaut, il masque les trois blocs auto (course, avance, latéral), les désactive complètement et ignore leurs commandes vocales. Activé, il affiche les trois blocs repliés ; on peut ensuite les déplier, les régler et les piloter à la voix. Le choix est mémorisé.
 - 🎚️ **Vitesses auto et torsion plus régulières** : quand « Changement de BPM plus doux » est coché, un nouveau BPM tiré pendant une transition (avance auto, latéral auto, course auto ou torsion) repart maintenant de la vitesse en cours au lieu de sauter d'un coup. Fini les à-coups de vitesse dans l'avance auto et la torsion.
 - 🌀 **Filtre de torsion dans Mouvements** : trois cases exclusives en tête de la zone Mouvements (en bas à droite). « Torsion toujours active » ne tire au sort que les mouvements avec torsion, « Torsion toujours inactive » que les mouvements sans torsion (torsion forcée au repos, même si « Torsion par défaut » est cochée), « Torsion aléatoire » tire parmi tous les mouvements. Le choix est mémorisé. Si aucun mouvement du type demandé n'est activé, l'app reprend les mouvements actifs (torsion ajoutée en mode actif, retirée en mode inactif).

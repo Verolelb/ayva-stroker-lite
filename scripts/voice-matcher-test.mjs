@@ -199,6 +199,8 @@ const EXTENDED_CASES = [
   ['fr-FR', 'tengages plus haut', 'pitch-up'],
   ['fr-FR', 'tengages plus serré', 'pitch-narrower'],
   ['fr-FR', 'torsion plus bas', 'twist-down'],
+  ['fr-FR', 'torsion plus vite', 'twist-faster'],
+  ['fr-FR', 'torsion moins vite', 'twist-slower'],
   ['fr-FR', 'course plus vite', 'stroke-faster'],
   ['fr-FR', 'roulis moins vite', 'roll-slower'],
   ['fr-FR', 'course auto active', 'auto-on'],

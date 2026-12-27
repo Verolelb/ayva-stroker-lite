@@ -231,6 +231,7 @@
             </div>
             <div class="auto-line-content">
               <ayva-slider
+                :ref="(el) => setTwistBpmSlider(el)"
                 class="auto-slider"
                 :options="twistBpmOptions"
                 storage-key="free-play-twist-bpm"
@@ -603,6 +604,8 @@ function createAutoAnim () {
 const autoAnims = {};
 // Auto sliders per axis (barriers, own BPM, shape), set through function refs.
 const autoSliders = {};
+// Twist BPM slider (inside the axis template loop, so a function ref is needed).
+let twistBpmSlider = null;
 
 AUTO_AXES.forEach((axis) => {
   autoAnims[axis] = createAutoAnim();
@@ -2219,8 +2222,15 @@ export default {
       }
 
       // "stroke faster", "roll slower"…: the speed lives in the BPM range.
+      // For twist, move the twist BPM slider instead of the main BPM.
       if (action === 'faster' || action === 'slower') {
         const direction = action === 'faster' ? 1 : -1;
+
+        if (axis === 'twist') {
+          const [low, high] = this.stepTwistBpm(direction);
+
+          return `${this.$t('twist.bpm')}: ${formatBpmValue(low)} – ${formatBpmValue(high)} BPM`;
+        }
 
         this.$emit('voice-bpm', direction * this.voiceSteps.bpm);
 
@@ -2461,6 +2471,33 @@ export default {
       if (!isBpmSmooth()) {
         anim.bpm = clamp(anim.bpm, nextLow, nextHigh);
         resetBpmSmoother(anim.smoother, anim.bpm);
+      }
+
+      return [nextLow, nextHigh];
+    },
+
+    setTwistBpmSlider (slider) {
+      twistBpmSlider = slider;
+    },
+
+    /** Shift both twist BPM bounds by one voice step, keeping their gap. */
+    stepTwistBpm (direction) {
+      const gap = this.twistBpmHigh - this.twistBpmLow;
+      const low = clamp(
+        roundBpm(this.twistBpmLow + direction * this.voiceSteps.bpm),
+        AUTO_BPM_MIN,
+        roundBpm(AUTO_BPM_MAX - gap),
+      );
+      const [nextLow, nextHigh] = clampAutoBpmRange(low, roundBpm(low + gap));
+      const slider = twistBpmSlider;
+
+      if (slider && typeof slider.set === 'function') {
+        slider.set(nextLow, nextHigh);
+      } else {
+        this.twistBpmLow = nextLow;
+        this.twistBpmHigh = nextHigh;
+        setTwistBpmRange(nextLow, nextHigh);
+        sliderStorage.save('free-play-twist-bpm', [nextLow, nextHigh]);
       }
 
       return [nextLow, nextHigh];
