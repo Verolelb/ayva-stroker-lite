@@ -2,7 +2,7 @@
 
 [English](README.md) | **Français**
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.69.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.70.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Utilisation facile** : application portable en un seul fichier exe, rien à installer. Au lancement, elle propose d'installer automatiquement ce qui manque (Microsoft Edge, pilote USB-SERIAL CH340).
 
@@ -12,6 +12,7 @@ Une petite application de stroker web propulsée par [Ayva.js](https://github.co
 
 ## Quoi de neuf
 
+- 🎚️ **Changement de BPM plus doux** : nouvelle case sous « Plage BPM » dans la zone de droite. Cochée, chaque changement de BPM passe par une courbe en S (durée proportionnelle à l'écart, 0,7 à 2,5 s) : BPM principal entre deux mouvements, BPM des trois blocs auto et BPM torsion. Décochée, les changements restent immédiats.
 - 🎤 **Commandes vocales des blocs auto sans option Étendues** : « course auto active » / « course auto désactive », « avance auto active » / « avance auto désactive » et « latéral auto active » / « latéral auto désactive » fonctionnent directement, avec ou sans l'option Étendues.
 - 🌀 **BPM torsion vraiment indépendant** : la torsion est pilotée à son propre rythme pendant toute la lecture, transitions et démarrages compris, sans suivre le BPM du mouvement ni les à-coups de transition. Les bornes enregistrées sont reprises dès le lancement.
 - ↔️ **Avance auto et latéral auto agissent maintenant sur leurs axes** : l'avance et le latéral sont pilotés directement par leur bloc auto. L'axe parcourt la fenêtre qui glisse entre les barrières, au rythme du BPM auto, au lieu de seulement déplacer les limites.

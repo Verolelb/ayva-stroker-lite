@@ -303,6 +303,7 @@ import {
 } from '../lib/voice-settings.js';
 import { commandLabel } from '../lib/i18n.js';
 import { setTwistBpmRange } from '../lib/twist-bpm.js';
+import { createBpmSmoother, isBpmSmooth, resetBpmSmoother, stepBpmSmoother } from '../lib/bpm-smooth.js';
 import { setAutoAxisOverride } from '../lib/auto-axes.js';
 import { registerGamepadTarget, unregisterGamepadTarget } from '../lib/gamepad-control.js';
 
@@ -583,6 +584,8 @@ function createAutoAnim () {
     lastTime: 0,
     phase: 0,
     bpm: AUTO_BPM_DEFAULT_LOW,
+    targetBpm: AUTO_BPM_DEFAULT_LOW,
+    smoother: createBpmSmoother(),
     center: 0.5,
   };
 }
@@ -1242,7 +1245,11 @@ export default {
           state.high = state.low + len;
         }
 
-        autoAnims[axis].bpm = randomAutoBpm(bpmLow, bpmHigh);
+        const anim = autoAnims[axis];
+        const initialBpm = randomAutoBpm(bpmLow, bpmHigh);
+        anim.bpm = initialBpm;
+        anim.targetBpm = initialBpm;
+        resetBpmSmoother(anim.smoother, initialBpm);
       });
 
       this.autoReady = true;
@@ -1298,6 +1305,8 @@ export default {
       anim.center = center;
       anim.lastTime = 0;
       anim.bpm = randomAutoBpm(state.bpmLow, state.bpmHigh);
+      anim.targetBpm = anim.bpm;
+      resetBpmSmoother(anim.smoother, anim.bpm);
       this.syncAutoPhase(axis, center);
       this.renderAuto(axis);
 
@@ -1439,11 +1448,13 @@ export default {
       const dt = clamp((now - last) / 1000, 0, 5);
       const previous = anim.phase;
 
+      anim.targetBpm = clamp(anim.targetBpm, state.bpmLow, state.bpmHigh);
+      anim.bpm = stepBpmSmoother(anim.smoother, anim.targetBpm, now);
       anim.phase += (dt * anim.bpm) / 60;
 
       // A round trip just ended: draw the speed of the next one between the bounds.
       if (Math.floor(anim.phase) > Math.floor(previous)) {
-        anim.bpm = randomAutoBpm(state.bpmLow, state.bpmHigh);
+        anim.targetBpm = randomAutoBpm(state.bpmLow, state.bpmHigh);
       }
 
       this.renderAuto(axis);
@@ -1467,7 +1478,14 @@ export default {
 
       state.bpmLow = low;
       state.bpmHigh = high;
-      autoAnims[axis].bpm = clamp(autoAnims[axis].bpm, low, high);
+
+      const anim = autoAnims[axis];
+      anim.targetBpm = clamp(anim.targetBpm, low, high);
+
+      if (!isBpmSmooth()) {
+        anim.bpm = clamp(anim.bpm, low, high);
+        resetBpmSmoother(anim.smoother, anim.bpm);
+      }
     },
 
     onTwistBpmUpdate (values) {
@@ -2343,7 +2361,12 @@ export default {
         sliderStorage.save(autoKey(axis, 'bpm'), [nextLow, nextHigh]);
       }
 
-      anim.bpm = clamp(anim.bpm, nextLow, nextHigh);
+      anim.targetBpm = clamp(anim.targetBpm, nextLow, nextHigh);
+
+      if (!isBpmSmooth()) {
+        anim.bpm = clamp(anim.bpm, nextLow, nextHigh);
+        resetBpmSmoother(anim.smoother, anim.bpm);
+      }
 
       return [nextLow, nextHigh];
     },

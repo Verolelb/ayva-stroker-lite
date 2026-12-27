@@ -209,6 +209,7 @@ import { APP_VERSION, checkForUpdates, installNativeUpdate } from './lib/updater
 import PatreonIcon from './assets/icons/patreon.svg';
 import { clamp, formatter, eventMixin, triggerMouseEvent } from './lib/util.js';
 import { drawTwistBpm, getTwistBpmRange } from './lib/twist-bpm.js';
+import { createBpmSmoother, isBpmSmooth, resetBpmSmoother, stepBpmSmoother } from './lib/bpm-smooth.js';
 import { getAutoAxisOverride } from './lib/auto-axes.js';
 import CustomBehaviorStorage from './lib/custom-behavior-storage';
 import settingsStorage from './lib/settings-storage';
@@ -470,6 +471,8 @@ export default {
       angle: 0,
       lastTime: 0,
       bpm: 20,
+      targetBpm: 20,
+      smoother: createBpmSmoother(),
       started: false,
     };
     const twistToken = /(^|\s)R0(\d{4})(?=\s|$)/;
@@ -520,19 +523,26 @@ export default {
 
         if (!twistOsc.started) {
           twistOsc.bpm = drawTwistBpm();
+          twistOsc.targetBpm = twistOsc.bpm;
+          resetBpmSmoother(twistOsc.smoother, twistOsc.bpm);
           twistOsc.started = true;
+        } else {
+          // Resume after a gap: restart the ramp from the current speed so the
+          // twist does not jump to a new speed.
+          resetBpmSmoother(twistOsc.smoother, twistOsc.bpm);
         }
       } else {
         const dt = clamp(elapsed, 0, 0.25);
         const { low, high } = getTwistBpmRange();
         const before = Math.floor(twistOsc.angle / (2 * Math.PI));
 
-        twistOsc.bpm = clamp(twistOsc.bpm, low, high);
+        twistOsc.targetBpm = clamp(twistOsc.targetBpm, low, high);
+        twistOsc.bpm = stepBpmSmoother(twistOsc.smoother, twistOsc.targetBpm, now);
         twistOsc.angle += ((2 * Math.PI * twistOsc.bpm) / 60) * dt;
         twistOsc.lastTime = now;
 
         if (Math.floor(twistOsc.angle / (2 * Math.PI)) > before) {
-          twistOsc.bpm = drawTwistBpm();
+          twistOsc.targetBpm = drawTwistBpm();
         }
       }
 
@@ -895,7 +905,9 @@ export default {
       if (!controller) {
         controller = new AyvaController();
         controller.on('transition-start', (duration, targetBpm) => {
-          this.createBpmAnimation(duration, targetBpm);
+          if (!isBpmSmooth()) {
+            this.createBpmAnimation(duration, targetBpm);
+          }
           this.currentStrokeName = 'Transitioning...';
           this.bpmDisabled = true;
         });
@@ -904,7 +916,7 @@ export default {
           this.currentStrokeName = typeof stroke === 'string' ? stroke : 'Custom';
           this.bpmDisabled = false;
           this.clearBpmAnimation();
-          if (bpm) {
+          if (bpm && !isBpmSmooth()) {
             this.setBpm(bpm);
           }
         });

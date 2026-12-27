@@ -30,6 +30,19 @@
             @update="onUpdate('bpm', $event)"
           />
         </div>
+
+        <div class="limit twist">
+          <div class="axis">
+            {{ $t('fp.bpmSmooth') }}
+          </div>
+          <div>
+            <ayva-checkbox
+              v-model="bpmSmooth"
+              storage-key="free-play-bpm-smooth"
+              @change="onBpmSmoothChange"
+            />
+          </div>
+        </div>
         
         <!-- PAUSE INTERVAL (0 - 120s) -->
         <div class="limit">
@@ -291,6 +304,7 @@ import Storage from '../lib/ayva-storage.js';
 import { STROKE_CATEGORIES, strokeCategory } from '../lib/stroke-categories.js';
 import { EXTRA_STROKE_FAMILIES, extraStrokeFamily, isExtraStroke } from '../lib/extra-moves.js';
 import { registerGamepadTarget, unregisterGamepadTarget } from '../lib/gamepad-control.js';
+import { isBpmSmooth, setBpmSmooth } from '../lib/bpm-smooth.js';
 
 let previewAyva = null;
 let previewEmulator = null;
@@ -443,6 +457,7 @@ export default {
       expandedGroups: {},
 
       bpmMode: 'transition',
+      bpmSmooth: isBpmSmooth(),
 
     };
   },
@@ -704,6 +719,11 @@ export default {
 
     onUpdate (name, value) {
       this.fireUpdateParameter(name, value);
+    },
+
+    /** Smooth BPM changes option: shared by the main BPM, the auto blocks and the twist. */
+    onBpmSmoothChange (enabled) {
+      setBpmSmooth(enabled ?? this.bpmSmooth);
     },
 
     /** Enables or disables every stroke of one category, leaving the others as is. */

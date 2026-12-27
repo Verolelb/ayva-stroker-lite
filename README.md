@@ -2,7 +2,7 @@
 
 **English** | [Français](README.fr.md)
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.69.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.70.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Easy use**: portable app in one exe file, nothing to install. On launch, it offers to install what is missing automatically (Microsoft Edge, USB-SERIAL CH340 driver).
 
@@ -12,6 +12,7 @@ A small web based stroker app powered by [Ayva.js](https://github.com/ayvasoftwa
 
 ## What's new
 
+- 🎚️ **Smoother BPM changes**: new checkbox under “BPM Range” in the right panel. When checked, every BPM change follows an S curve (duration proportional to the gap, 0.7 to 2.5 s): main BPM between two strokes, auto stroke/surge/sway BPM and twist BPM. When unchecked, changes stay immediate.
 - 🎤 **Auto block voice commands without the extended option**: “auto stroke on” / “off”, “auto surge on” / “off” and “auto sway on” / “off” work directly, with or without the extended option.
 - 🌀 **Truly independent twist BPM**: the twist is driven at its own speed for the whole playback, transitions and start moves included, without following the stroke BPM or transition moves. The saved bounds are loaded from launch.
 - ↔️ **Auto surge and auto sway now act on their axes**: surge and sway are driven directly by their auto block. The axis sweeps the gliding window between the barriers at the auto BPM, instead of only moving the limits.

@@ -6,6 +6,7 @@ import CustomBehaviorStorage from './custom-behavior-storage';
 import ScriptRunner from './script-runner';
 
 import { clamp, createConstantProperty, eventMixin } from './util.js';
+import { createBpmSmoother, isBpmSmooth, resetBpmSmoother, stepBpmSmoother } from './bpm-smooth.js';
 
 const STATE = {
   TRANSITION_MANUAL: 0,
@@ -41,6 +42,10 @@ class Controller extends GeneratorBehavior {
   #duration = null;
 
   #bpm;
+
+  #bpmSmoother = createBpmSmoother();
+  #bpmShown = null;
+  #bpmShownAt = 0;
 
   #lastStrokeConfig = null;
   
@@ -97,6 +102,8 @@ class Controller extends GeneratorBehavior {
   startFreePlayMode () {
     this.#freePlay = true;
     this.#lastStrokeConfig = null;
+    this.#bpmSmoother = createBpmSmoother();
+    this.#bpmShown = null;
     
     // Initialisation du cycle de pauses
     this.#pauseState = 'NONE';
@@ -224,7 +231,9 @@ class Controller extends GeneratorBehavior {
 
   * #transitionTempestStroke (ayva, strokeConfigName) {
     this.#bpm = this.#generateNextBpm();
-    this.$emit('update-bpm', this.#bpm);
+    if (!isBpmSmooth()) {
+      this.$emit('update-bpm', this.#bpm);
+    }
     
     this.#currentStrokeNameStr = strokeConfigName; // Sauvegarde du nom pour l'UI
 
@@ -403,6 +412,7 @@ class Controller extends GeneratorBehavior {
   }
 
   #createBpmProvider () {
+    let firstCall = true;
     const bpmProvider = () => {
       
       // 1. CALCUL DU BPM NORMAL
@@ -440,6 +450,35 @@ class Controller extends GeneratorBehavior {
       }
 
       let targetBpm = this.#bpm;
+      const smoothOn = isBpmSmooth();
+      const nowMs = performance.now();
+      const continuous = this.parameters['bpm-mode'] === 'continuous';
+
+      // Smooth BPM changes (option on): ease from the current speed to the new
+      // target with an S curve. On a stroke change the first call (transition
+      // build) keeps the previous speed, so the ramp runs when the stroke plays.
+      if (smoothOn && this.#pauseState === 'NONE') {
+        if (!continuous && firstCall && this.#bpmSmoother.current !== null) {
+          targetBpm = this.#bpmSmoother.current;
+        } else {
+          targetBpm = stepBpmSmoother(this.#bpmSmoother, targetBpm, nowMs);
+        }
+
+        if (!this.bpmSliderState.active && Number.isFinite(targetBpm)
+          && (this.#bpmShown === null || Math.abs(targetBpm - this.#bpmShown) >= 0.1)
+          && nowMs - this.#bpmShownAt >= 50) {
+          this.#bpmShown = targetBpm;
+          this.#bpmShownAt = nowMs;
+          this.$emit('update-bpm', targetBpm);
+        }
+      } else if (smoothOn) {
+        resetBpmSmoother(this.#bpmSmoother);
+      } else {
+        resetBpmSmoother(this.#bpmSmoother, this.#bpm);
+        this.#bpmShown = this.#bpm;
+      }
+
+      firstCall = false;
 
       // ----------------------------------------------------------------------
       // 2. HIJACKING DU BPM POUR LA PAUSE (CONTRÔLE TOTAL DU TEMPS)
@@ -452,6 +491,7 @@ class Controller extends GeneratorBehavior {
               this.#pauseState = 'DECELERATING';
               this.#pauseStartTime = now;
               this.#prePauseBpm = targetBpm; // On sauvegarde la vraie vitesse du moment
+              resetBpmSmoother(this.#bpmSmoother);
               this.$emit('update-current-behavior', 'Pausing...');
           }
 
