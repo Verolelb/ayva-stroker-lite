@@ -2,7 +2,7 @@
 
 [English](README.md) | **Français**
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.66.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.67.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Utilisation facile** : application portable en un seul fichier exe, rien à installer. Au lancement, elle propose d'installer automatiquement ce qui manque (Microsoft Edge, pilote USB-SERIAL CH340).
 
@@ -12,6 +12,7 @@ Une petite application de stroker web propulsée par [Ayva.js](https://github.co
 
 ## Quoi de neuf
 
+- ↔️ **Avance auto et latéral auto agissent maintenant sur leurs axes** : l'avance et le latéral sont pilotés directement par leur bloc auto. L'axe parcourt la fenêtre qui glisse entre les barrières, au rythme du BPM auto, au lieu de seulement déplacer les limites.
 - 🌀 **BPM torsion indépendant** : juste sous la ligne `torsion`, un slider **BPM torsion** règle la vitesse de la torsion indépendamment du BPM principal. Deux poignées, borne basse et borne haute (1 à 120 BPM, écart minimum 0,1) : à chaque aller-retour de torsion, la vitesse est tirée entre les deux bornes ; la barre du milieu déplace les deux poignées ensemble. La torsion garde sa plage, sa phase et son excentricité (torsion par défaut ou mouvement).
 - 🎢 **Avance auto et latéral auto** : les axes avance et latéral ont maintenant le même bloc automatique que la course auto (barrières, BPM auto à deux bornes, forme), avec les commandes vocales « avance auto… » et « latéral auto… ». Les blocs course auto, avance auto et latéral auto sont repliables : repliés, ils tiennent sur une seule ligne avec leur case à cocher ; dépliés, ils montrent toutes les options. L'état replié/déplié est mémorisé.
 - 🎚️ Le **BPM de la course auto** a maintenant deux poignées, une borne basse et une borne haute, que l'on peut rapprocher jusqu'à 0,1 BPM : à chaque aller-retour, la vitesse est tirée entre les deux bornes. On peut aussi saisir la barre du milieu pour déplacer les deux poignées ensemble, comme sur les autres sliders. « course auto plus vite / moins vite » décale les deux bornes.
@@ -105,7 +106,9 @@ et sont repliables : replié, un bloc tient sur une seule ligne avec son nom, la
 cocher et un résumé (longueur, barrières, BPM) ; déplié, il montre toutes les options
 (barrières, BPM auto, forme, aide). L'état replié/déplié est mémorisé.
 Le mouvement est une sinusoïde simple dont le **BPM auto** est indépendant de la plage
-BPM des Paramètres.
+BPM des Paramètres. Pour l'avance et le latéral, le bloc pilote aussi l'axe lui-même :
+l'axe parcourt la fenêtre (longueur = amplitude) pendant que la fenêtre glisse entre les
+barrières.
 Le **BPM auto** a deux poignées, **borne basse** et **borne haute** (de 1 à 120 BPM,
 écart minimum 0,1 BPM) : à chaque aller-retour, la vitesse est tirée entre les deux
 bornes (égales ou presque, la vitesse reste fixe). La barre entre les poignées déplace

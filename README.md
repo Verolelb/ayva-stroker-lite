@@ -2,7 +2,7 @@
 
 **English** | [Français](README.fr.md)
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.66.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.67.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Easy use**: portable app in one exe file, nothing to install. On launch, it offers to install what is missing automatically (Microsoft Edge, USB-SERIAL CH340 driver).
 
@@ -12,6 +12,7 @@ A small web based stroker app powered by [Ayva.js](https://github.com/ayvasoftwa
 
 ## What's new
 
+- ↔️ **Auto surge and auto sway now act on their axes**: surge and sway are driven directly by their auto block. The axis sweeps the gliding window between the barriers at the auto BPM, instead of only moving the limits.
 - 🌀 **Independent twist BPM**: just below the `twist` row, a **twist BPM** slider sets the twist speed independently from the main BPM. Two handles, low bound and high bound (1 to 120 BPM, minimum gap 0.1): on each twist round trip, the speed is drawn between the two bounds; the middle bar moves both handles together. The twist keeps its range, phase and eccentricity (default twist or a twisting stroke).
 - 🎢 **Auto surge and auto sway**: the surge and sway axes now have the same automatic block as auto stroke (barriers, two-bound auto BPM, shape), with the voice commands “auto surge…” and “auto sway…”. The auto stroke, auto surge and auto sway blocks fold: collapsed, they take one line with their checkbox; expanded, they show all options. The open/collapsed state is remembered.
 - 🎚️ **Auto stroke BPM** now has two handles, a low bound and a high bound, that can be brought as close as 0.1 BPM: on each round trip, the speed is drawn between the two bounds. You can also drag the middle bar to move both handles together, like on the other sliders. “auto stroke faster / slower” shifts both bounds.
@@ -104,7 +105,9 @@ window glide without changing its length. The three blocks work the same way and
 collapsed, a block takes one line with its name, checkbox and a summary (length,
 barriers, BPM); expanded, it shows all options (barriers, auto BPM, shape, hint). The
 open/collapsed state is remembered. The motion is a simple sine whose
-**auto BPM** is independent from the BPM range in the Parameters panel.
+**auto BPM** is independent from the BPM range in the Parameters panel. For surge and
+sway, the block also drives the axis itself: the axis sweeps the window (length =
+amplitude) while the window glides between the barriers.
 **Auto BPM** has two handles, a **low bound** and a **high bound** (from 1 to 120 BPM,
 minimum gap 0.1 BPM): on each round trip, the speed is drawn between the two bounds
 (equal or nearly equal, the speed stays fixed). The bar between the handles moves both

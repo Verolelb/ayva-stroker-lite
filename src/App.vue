@@ -209,6 +209,7 @@ import { APP_VERSION, checkForUpdates, installNativeUpdate } from './lib/updater
 import PatreonIcon from './assets/icons/patreon.svg';
 import { clamp, formatter, eventMixin, triggerMouseEvent } from './lib/util.js';
 import { drawTwistBpm, getTwistBpmRange } from './lib/twist-bpm.js';
+import { getAutoAxisOverride } from './lib/auto-axes.js';
 import CustomBehaviorStorage from './lib/custom-behavior-storage';
 import settingsStorage from './lib/settings-storage';
 import RubjoyBLEDevice from './lib/rubjoy-ble-device.js';
@@ -437,19 +438,49 @@ export default {
     const ayvaSetValues = ayva.setValues.bind(ayva);
 
     ayva.setValues = (values) => {
+      let next = values;
+      const surge = getAutoAxisOverride('surge');
+      const sway = getAutoAxisOverride('sway');
+
+      // Auto surge and auto sway own their axis inside the gliding window.
+      if (surge !== null || sway !== null) {
+        const copy = { ...next };
+        let changed = false;
+        const writeAxis = (override, name, alias) => {
+          if (override === null) {
+            return;
+          }
+          if (Object.prototype.hasOwnProperty.call(copy, alias)) {
+            copy[alias] = override;
+            changed = true;
+          }
+          if (Object.prototype.hasOwnProperty.call(copy, name)) {
+            copy[name] = override;
+            changed = true;
+          }
+        };
+
+        writeAxis(surge, 'L1', 'surge');
+        writeAxis(sway, 'L2', 'sway');
+
+        if (changed) {
+          next = copy;
+        }
+      }
+
       const state = controller ? controller.getTwistState() : null;
 
       if (!state || !state.moving) {
         twistOsc.lastTime = 0;
 
-        return ayvaSetValues(values);
+        return ayvaSetValues(next);
       }
 
-      const hasR0 = Object.prototype.hasOwnProperty.call(values, 'R0');
-      const hasTwist = Object.prototype.hasOwnProperty.call(values, 'twist');
+      const hasR0 = Object.prototype.hasOwnProperty.call(next, 'R0');
+      const hasTwist = Object.prototype.hasOwnProperty.call(next, 'twist');
 
       if (!hasR0 && !hasTwist) {
-        return ayvaSetValues(values);
+        return ayvaSetValues(next);
       }
 
       const now = performance.now();
@@ -459,7 +490,7 @@ export default {
       if (!twistOsc.lastTime) {
         twistOsc.lastTime = now;
         twistOsc.angle = u > 1e-6
-          ? Math.acos(clamp((p - Number(values.R0 ?? values.twist)) / u, -1, 1))
+          ? Math.acos(clamp((p - Number(next.R0 ?? next.twist)) / u, -1, 1))
             - 0.5 * Math.PI * state.phase - state.shift
           : 0;
 
@@ -483,16 +514,16 @@ export default {
 
       const r = twistOsc.angle + 0.5 * Math.PI * state.phase + state.shift;
       const value = clamp(p - u * Math.cos(r + state.ecc * Math.sin(r)), 0, 1);
-      const next = { ...values };
+      const output = { ...next };
 
       if (hasR0) {
-        next.R0 = value;
+        output.R0 = value;
       }
       if (hasTwist) {
-        next.twist = value;
+        output.twist = value;
       }
 
-      return ayvaSetValues(next);
+      return ayvaSetValues(output);
     };
   },
 

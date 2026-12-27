@@ -303,6 +303,7 @@ import {
 } from '../lib/voice-settings.js';
 import { commandLabel } from '../lib/i18n.js';
 import { setTwistBpmRange } from '../lib/twist-bpm.js';
+import { setAutoAxisOverride } from '../lib/auto-axes.js';
 import { registerGamepadTarget, unregisterGamepadTarget } from '../lib/gamepad-control.js';
 
 const sliderStorage = new Storage('slider-value');
@@ -936,6 +937,7 @@ export default {
 
     AUTO_AXES.forEach((axis) => {
       this.stopAutoLoop(axis);
+      setAutoAxisOverride(axis, null);
       axisSliderRefs[axis] = null;
     });
     masterSliderRef = null;
@@ -1309,6 +1311,7 @@ export default {
 
     disableAuto (axis) {
       this.stopAutoLoop(axis);
+      setAutoAxisOverride(axis, null);
 
       const state = this.autos[axis];
       const anim = autoAnims[axis];
@@ -1360,6 +1363,12 @@ export default {
       const slider = axisSliderRefs[axis];
 
       anim.center = center;
+
+      // Surge and sway are also driven inside the gliding window: the axis
+      // sweeps the window at twice the auto BPM, starting mid-travel.
+      if (axis === 'surge' || axis === 'sway') {
+        setAutoAxisOverride(axis, autoWave(anim.phase * 2 + 0.25, shape));
+      }
 
       if (slider) {
         slider.setVisual([lo, hi]);
