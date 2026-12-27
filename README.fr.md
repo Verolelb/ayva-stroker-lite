@@ -2,7 +2,7 @@
 
 [English](README.md) | **Français**
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.72.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.73.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Utilisation facile** : application portable en un seul fichier exe, rien à installer. Au lancement, elle propose d'installer automatiquement ce qui manque (Microsoft Edge, pilote USB-SERIAL CH340).
 
@@ -12,6 +12,7 @@ Une petite application de stroker web propulsée par [Ayva.js](https://github.co
 
 ## Quoi de neuf
 
+- 🎚️ **Vitesses auto et torsion plus régulières** : quand « Changement de BPM plus doux » est coché, un nouveau BPM tiré pendant une transition (avance auto, latéral auto, course auto ou torsion) repart maintenant de la vitesse en cours au lieu de sauter d'un coup. Fini les à-coups de vitesse dans l'avance auto et la torsion.
 - 🌀 **Filtre de torsion dans Mouvements** : trois cases exclusives en tête de la zone Mouvements (en bas à droite). « Torsion toujours active » ne tire au sort que les mouvements avec torsion, « Torsion toujours inactive » que les mouvements sans torsion (torsion forcée au repos, même si « Torsion par défaut » est cochée), « Torsion aléatoire » tire parmi tous les mouvements. Le choix est mémorisé. Si aucun mouvement du type demandé n'est activé, l'app reprend les mouvements actifs (torsion ajoutée en mode actif, retirée en mode inactif).
 - 🛡️ **Connexion SR6 plus sûre** : à la connexion, l'appareil ne saute plus d'un coup vers la position initiale. Une commande TCode de vitesse lente (0,12 axe/s) le fait glisser doucement vers la position initiale (environ 4 s pour la moitié de course), en partant de sa position actuelle ; les sorties de lecture ne sont activées qu'à la fin du trajet et Lecture / Position initiale sont bloquées pendant ce temps.
 - 🎚️ **Changement de BPM plus doux** : nouvelle case sous « Plage BPM » dans la zone de droite. Cochée, chaque changement de BPM passe par une courbe en S (durée proportionnelle à l'écart, 0,7 à 2,5 s) : BPM principal entre deux mouvements, BPM des trois blocs auto et BPM torsion. Décochée, les changements restent immédiats.

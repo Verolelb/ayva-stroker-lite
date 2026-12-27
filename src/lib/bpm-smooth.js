@@ -125,20 +125,18 @@ export function stepBpmSmoother (smoother, target, now = performance.now()) {
     smoother.start = time;
     smoother.duration = bpmRampSeconds(smoother.from, goal);
   } else if (Math.abs(goal - smoother.to) > 1e-6) {
-    // A new target during a ramp: keep the curve in progress and aim it at
-    // the new speed (useful while dragging a BPM slider). Once the ramp is
-    // over, start a new curve from the current speed.
-    const elapsed = time - smoother.start;
-    const total = smoother.duration * 1000;
+    // A new target arrives (new random auto/twist speed, or slider move).
+    // Freeze the speed of the curve in progress at this instant, then start
+    // a fresh curve from that speed: the returned value never jumps.
+    const progress = clamp((time - smoother.start) / (smoother.duration * 1000), 0, 1);
+    const eased = progress * progress * (3 - 2 * progress);
+    const current = smoother.from + (smoother.to - smoother.from) * eased;
 
-    if (elapsed >= total || elapsed < 0) {
-      smoother.from = smoother.current;
-      smoother.to = goal;
-      smoother.start = time;
-      smoother.duration = bpmRampSeconds(smoother.from, goal);
-    } else {
-      smoother.to = goal;
-    }
+    smoother.current = Number.isFinite(current) ? current : smoother.current;
+    smoother.from = smoother.current;
+    smoother.to = goal;
+    smoother.start = time;
+    smoother.duration = bpmRampSeconds(smoother.from, goal);
   }
 
   const progress = clamp((time - smoother.start) / (smoother.duration * 1000), 0, 1);
