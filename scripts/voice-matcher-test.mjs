@@ -395,6 +395,15 @@ const EXTENDED_OFF_CASES = [
   ['fr-FR', 'course plus large', 'stroke-wider'],
   ['fr-FR', 'course auto plus vite', 'bpm-faster'],
   ['en-US', 'stroke wider', 'stroke-wider'],
+  // Auto block on/off works without the extended option.
+  ['fr-FR', 'course auto active', 'auto-on'],
+  ['fr-FR', 'course auto désactive', 'auto-off'],
+  ['fr-FR', 'avance auto active', 'auto-surge-on'],
+  ['fr-FR', 'avance auto désactiver', 'auto-surge-off'],
+  ['fr-FR', 'latéral auto active', 'auto-sway-on'],
+  ['fr-FR', 'latéral auto désactiver', 'auto-sway-off'],
+  ['en-US', 'auto surge on', 'auto-surge-on'],
+  ['en-US', 'auto sway off', 'auto-sway-off'],
 ];
 
 let failures = 0;

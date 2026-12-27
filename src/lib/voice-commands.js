@@ -1393,13 +1393,14 @@ export function parseCommand (text, language, options = {}) {
   }
 
   const strict = Boolean(options.extended);
+  const extended = extendedCommand(text, language);
 
-  if (strict) {
-    const extended = extendedCommand(text, language);
-
-    if (extended) {
-      return extended;
-    }
+  // Auto block on/off commands always work, with or without the extended
+  // option ("auto stroke on", "auto surge off", "auto sway on").
+  if (extended && (strict
+    || (extended.extended && extended.extended.scope === 'auto'
+      && (extended.extended.action === 'on' || extended.extended.action === 'off')))) {
+    return extended;
   }
 
   if (isCjk(language)) {

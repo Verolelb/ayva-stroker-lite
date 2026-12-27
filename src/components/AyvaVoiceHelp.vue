@@ -49,6 +49,7 @@
         <li v-html="$t('vh.note2')" />
         <li v-html="$t('vh.note3')" />
         <li v-html="$t('vh.note4')" />
+        <li v-html="$t('vh.note5')" />
       </ul>
 
       <div class="extended">
