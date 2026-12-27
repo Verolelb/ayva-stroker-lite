@@ -427,14 +427,6 @@ export default {
       this.onAyvaStop();
     };
 
-    // Independent twist BPM: while the playing stroke twists, drive R0 with
-    // its own oscillator so the twist speed does not follow the stroke BPM.
-    const twistOsc = {
-      angle: 0,
-      lastTime: 0,
-      bpm: 20,
-      started: false,
-    };
     const ayvaSetValues = ayva.setValues.bind(ayva);
 
     ayva.setValues = (values) => {
@@ -468,40 +460,72 @@ export default {
         }
       }
 
+      return ayvaSetValues(next);
+    };
+
+    // Independent twist BPM: rewrite the R0 TCode of every outgoing line
+    // (stroke ticks, transitions, start moves) with our own oscillator, so the
+    // twist speed never follows the stroke BPM or the transition speed.
+    const twistOsc = {
+      angle: 0,
+      lastTime: 0,
+      bpm: 20,
+      started: false,
+    };
+    const twistToken = /(^|\s)R0(\d{4})(?=\s|$)/;
+
+    const syncTwistAngle = (state, raw) => {
+      const p = 0.5 * (state.to + state.from);
+      const u = 0.5 * (state.to - state.from);
+
+      twistOsc.angle = u > 1e-6
+        ? Math.acos(clamp((p - raw) / u, -1, 1)) - 0.5 * Math.PI * state.phase - state.shift
+        : 0;
+    };
+
+    const rewriteTwistCommand = (command) => {
+      if (typeof command !== 'string' || !twistToken.test(command)) {
+        return command;
+      }
+
       const state = controller ? controller.getTwistState() : null;
 
       if (!state || !state.moving) {
         twistOsc.lastTime = 0;
 
-        return ayvaSetValues(next);
+        return command;
       }
 
-      const hasR0 = Object.prototype.hasOwnProperty.call(next, 'R0');
-      const hasTwist = Object.prototype.hasOwnProperty.call(next, 'twist');
+      const axis = ayva.getAxis('R0');
+      const min = Number(axis?.min ?? 0);
+      const max = Number(axis?.max ?? 1);
+      const span = max - min;
 
-      if (!hasR0 && !hasTwist) {
-        return ayvaSetValues(next);
+      if (!Number.isFinite(span) || span <= 1e-6) {
+        return command;
       }
 
+      const match = command.match(twistToken);
+      const currentRaw = clamp((Number(match[2]) / 9999 - min) / span, 0, 1);
       const now = performance.now();
       const p = 0.5 * (state.to + state.from);
       const u = 0.5 * (state.to - state.from);
+      const elapsed = twistOsc.lastTime ? (now - twistOsc.lastTime) / 1000 : Infinity;
 
-      if (!twistOsc.lastTime) {
+      // First tick or long gap (start, resume): match the current position
+      // instead of catching up many turns at once.
+      if (!twistOsc.lastTime || elapsed > 0.5 || elapsed < 0) {
         twistOsc.lastTime = now;
-        twistOsc.angle = u > 1e-6
-          ? Math.acos(clamp((p - Number(next.R0 ?? next.twist)) / u, -1, 1))
-            - 0.5 * Math.PI * state.phase - state.shift
-          : 0;
+        syncTwistAngle(state, currentRaw);
 
         if (!twistOsc.started) {
           twistOsc.bpm = drawTwistBpm();
           twistOsc.started = true;
         }
       } else {
+        const dt = clamp(elapsed, 0, 0.25);
         const { low, high } = getTwistBpmRange();
         const before = Math.floor(twistOsc.angle / (2 * Math.PI));
-        const dt = clamp((now - twistOsc.lastTime) / 1000, 0, 5);
 
         twistOsc.bpm = clamp(twistOsc.bpm, low, high);
         twistOsc.angle += ((2 * Math.PI * twistOsc.bpm) / 60) * dt;
@@ -514,17 +538,35 @@ export default {
 
       const r = twistOsc.angle + 0.5 * Math.PI * state.phase + state.shift;
       const value = clamp(p - u * Math.cos(r + state.ecc * Math.sin(r)), 0, 1);
-      const output = { ...next };
+      const code = String(clamp(Math.round((span * value * 0.9999 + min) * 10000), 0, 9999)).padStart(4, '0');
 
-      if (hasR0) {
-        output.R0 = value;
-      }
-      if (hasTwist) {
-        output.twist = value;
-      }
-
-      return ayvaSetValues(output);
+      return command.replace(twistToken, `$1R0${code}`);
     };
+
+    const wrappedOutputs = new WeakMap();
+    const wrapOutput = (output) => {
+      if (!output || typeof output.write !== 'function') {
+        return output;
+      }
+
+      if (wrappedOutputs.has(output)) {
+        return wrappedOutputs.get(output);
+      }
+
+      const wrapper = {
+        write: (command) => output.write(rewriteTwistCommand(command)),
+      };
+
+      wrappedOutputs.set(output, wrapper);
+      wrappedOutputs.set(wrapper, wrapper);
+
+      return wrapper;
+    };
+    const ayvaAddOutput = ayva.addOutput.bind(ayva);
+    const ayvaRemoveOutput = ayva.removeOutput.bind(ayva);
+
+    ayva.addOutput = (...outputs) => ayvaAddOutput(...outputs.map(wrapOutput));
+    ayva.removeOutput = (output) => ayvaRemoveOutput(wrappedOutputs.get(output) || output);
   },
 
   beforeMount () {

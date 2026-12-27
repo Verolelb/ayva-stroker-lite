@@ -2,7 +2,7 @@
 
 [English](README.md) | **Français**
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.67.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.68.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Utilisation facile** : application portable en un seul fichier exe, rien à installer. Au lancement, elle propose d'installer automatiquement ce qui manque (Microsoft Edge, pilote USB-SERIAL CH340).
 
@@ -12,6 +12,7 @@ Une petite application de stroker web propulsée par [Ayva.js](https://github.co
 
 ## Quoi de neuf
 
+- 🌀 **BPM torsion vraiment indépendant** : la torsion est pilotée à son propre rythme pendant toute la lecture, transitions et démarrages compris, sans suivre le BPM du mouvement ni les à-coups de transition. Les bornes enregistrées sont reprises dès le lancement.
 - ↔️ **Avance auto et latéral auto agissent maintenant sur leurs axes** : l'avance et le latéral sont pilotés directement par leur bloc auto. L'axe parcourt la fenêtre qui glisse entre les barrières, au rythme du BPM auto, au lieu de seulement déplacer les limites.
 - 🌀 **BPM torsion indépendant** : juste sous la ligne `torsion`, un slider **BPM torsion** règle la vitesse de la torsion indépendamment du BPM principal. Deux poignées, borne basse et borne haute (1 à 120 BPM, écart minimum 0,1) : à chaque aller-retour de torsion, la vitesse est tirée entre les deux bornes ; la barre du milieu déplace les deux poignées ensemble. La torsion garde sa plage, sa phase et son excentricité (torsion par défaut ou mouvement).
 - 🎢 **Avance auto et latéral auto** : les axes avance et latéral ont maintenant le même bloc automatique que la course auto (barrières, BPM auto à deux bornes, forme), avec les commandes vocales « avance auto… » et « latéral auto… ». Les blocs course auto, avance auto et latéral auto sont repliables : repliés, ils tiennent sur une seule ligne avec leur case à cocher ; dépliés, ils montrent toutes les options. L'état replié/déplié est mémorisé.
@@ -141,7 +142,8 @@ torsion de manière indépendante du BPM principal. Il a deux poignées, **borne
 est tirée entre les deux bornes (égales ou presque, la vitesse reste fixe), et la barre
 entre les poignées déplace les deux bornes ensemble. La torsion garde sa plage, sa phase
 et son excentricité (torsion par défaut ou mouvement qui tourne) ; un mouvement sans
-torsion reste sans torsion. Le réglage est mémorisé.
+torsion reste sans torsion. Elle garde son propre rythme pendant les transitions et les
+changements de mouvement, sans jamais suivre le BPM principal. Le réglage est mémorisé.
 
 ### Jeu libre
 

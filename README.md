@@ -2,7 +2,7 @@
 
 **English** | [Français](README.fr.md)
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.67.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.68.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Easy use**: portable app in one exe file, nothing to install. On launch, it offers to install what is missing automatically (Microsoft Edge, USB-SERIAL CH340 driver).
 
@@ -12,6 +12,7 @@ A small web based stroker app powered by [Ayva.js](https://github.com/ayvasoftwa
 
 ## What's new
 
+- 🌀 **Truly independent twist BPM**: the twist is driven at its own speed for the whole playback, transitions and start moves included, without following the stroke BPM or transition moves. The saved bounds are loaded from launch.
 - ↔️ **Auto surge and auto sway now act on their axes**: surge and sway are driven directly by their auto block. The axis sweeps the gliding window between the barriers at the auto BPM, instead of only moving the limits.
 - 🌀 **Independent twist BPM**: just below the `twist` row, a **twist BPM** slider sets the twist speed independently from the main BPM. Two handles, low bound and high bound (1 to 120 BPM, minimum gap 0.1): on each twist round trip, the speed is drawn between the two bounds; the middle bar moves both handles together. The twist keeps its range, phase and eccentricity (default twist or a twisting stroke).
 - 🎢 **Auto surge and auto sway**: the surge and sway axes now have the same automatic block as auto stroke (barriers, two-bound auto BPM, shape), with the voice commands “auto surge…” and “auto sway…”. The auto stroke, auto surge and auto sway blocks fold: collapsed, they take one line with their checkbox; expanded, they show all options. The open/collapsed state is remembered.
@@ -135,8 +136,9 @@ independently from the main BPM. It has two handles, a **low bound** and a **hig
 (from 1 to 120 BPM, minimum gap 0.1 BPM): on each round trip, the speed is drawn between
 the two bounds (equal or nearly equal, the speed stays fixed), and the bar between the
 handles moves both bounds together. The twist keeps its range, phase and eccentricity
-(default twist or a twisting stroke); a stroke without twist stays without twist. The
-setting is remembered.
+(default twist or a twisting stroke); a stroke without twist stays without twist. It
+keeps its own speed through transitions and stroke changes, never following the main BPM.
+The setting is remembered.
 
 ### Free play
 
