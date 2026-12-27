@@ -2,7 +2,7 @@
 
 [English](README.md) | **Français**
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.64.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.65.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Utilisation facile** : application portable en un seul fichier exe, rien à installer. Au lancement, elle propose d'installer automatiquement ce qui manque (Microsoft Edge, pilote USB-SERIAL CH340).
 
@@ -12,6 +12,7 @@ Une petite application de stroker web propulsée par [Ayva.js](https://github.co
 
 ## Quoi de neuf
 
+- 🎢 **Avance auto et latéral auto** : les axes avance et latéral ont maintenant le même bloc automatique que la course auto (barrières, BPM auto à deux bornes, forme), avec les commandes vocales « avance auto… » et « latéral auto… ». Les blocs course auto, avance auto et latéral auto sont repliables : repliés, ils tiennent sur une seule ligne avec leur case à cocher ; dépliés, ils montrent toutes les options. L'état replié/déplié est mémorisé.
 - 🎚️ Le **BPM de la course auto** a maintenant deux poignées, une borne basse et une borne haute, que l'on peut rapprocher jusqu'à 0,1 BPM : à chaque aller-retour, la vitesse est tirée entre les deux bornes. On peut aussi saisir la barre du milieu pour déplacer les deux poignées ensemble, comme sur les autres sliders. « course auto plus vite / moins vite » décale les deux bornes.
 - ⚡ **Connexion SR6 plus rapide dans l'exe** : l'exe trouve et ouvre lui-même le port USB-SERIAL CH340. La fenêtre Edge « Recherche en cours d'appareils… » n'apparaît plus pour la SR6 ou l'OSR2 : un clic suffit pour se connecter. Les autres ports série (ou le site en ligne) utilisent toujours la fenêtre Edge habituelle.
 - ↔️ « plus à droite » / « plus à gauche » fonctionnent maintenant aussi en mode normal, comme « plus haut » / « plus bas ». En mode étendu, ils déplacent toujours l’axe latéral quand il est sélectionné.
@@ -95,11 +96,15 @@ Deux sliders master envoient une même valeur à tous les axes à la fois :
 L'axe course garde le nom historique `max-amplitude`, pour que les valeurs enregistrées et
 les scripts lisant `parameters.maxAmplitude` continuent de marcher.
 
-#### Course auto
+#### Course auto, avance auto, latéral auto
 
-Sous la ligne `course`, une case **course auto** fait glisser la fenêtre de course
-sélectionnée de gauche à droite, sans changer sa longueur. Le mouvement est une
-sinusoïde simple dont le **BPM auto** est indépendant de la plage BPM des Paramètres.
+Sous les lignes `course`, `avance` et `latéral`, un bloc automatique fait glisser la
+fenêtre de l'axe sélectionné, sans changer sa longueur. Les trois blocs marchent pareil
+et sont repliables : replié, un bloc tient sur une seule ligne avec son nom, la case à
+cocher et un résumé (longueur, barrières, BPM) ; déplié, il montre toutes les options
+(barrières, BPM auto, forme, aide). L'état replié/déplié est mémorisé.
+Le mouvement est une sinusoïde simple dont le **BPM auto** est indépendant de la plage
+BPM des Paramètres.
 Le **BPM auto** a deux poignées, **borne basse** et **borne haute** (de 1 à 120 BPM,
 écart minimum 0,1 BPM) : à chaque aller-retour, la vitesse est tirée entre les deux
 bornes (égales ou presque, la vitesse reste fixe). La barre entre les poignées déplace
@@ -118,7 +123,9 @@ tandis que `plus haut` / `plus bas` ne s'appliquent pas et répondent par un cou
 Avec les commandes étendues, « course auto… » pilote le bloc lui-même : `active` /
 `désactive`, `plus vite` / `moins vite` (décale les deux bornes du BPM auto), `plus large` / `moins large` et `plus haut` /
 `plus bas` (slider barrières), `plus arrondie` / `plus pointue` (slider forme) ; décochée,
-la course manuelle fonctionne comme avant.
+la course manuelle fonctionne comme avant. Les mêmes commandes existent pour l'avance et
+le latéral : « avance auto active », « latéral auto plus vite », « avance auto plus
+arrondie »…
 Le bouton **Stop** met la sinusoïde en pause à sa position ; **Play** reprend exactement
 au même point.
 
@@ -183,7 +190,9 @@ d'abord l'axe, puis le mouvement : `course plus large`, `avance plus serré`, `r
 haut`, `tangage plus bas`, `torsion plus vite` (BPM)… Cela marche dans chaque langue avec
 les noms d'axes traduits (`stroke wider`, `surge tighter`, `roll higher`…). Course auto :
 `course auto active`, `course auto désactive`, `course auto plus vite`, `course auto plus
-lent`, `course auto plus large`, `course auto plus serré`. L'option est désactivée par
+lent`, `course auto plus large`, `course auto plus serré`. Avance auto et latéral auto :
+`avance auto active`, `avance auto plus vite`, `latéral auto active`, `latéral auto plus
+vite`… L'option est désactivée par
 défaut et mémorisée dans le navigateur ; désactivée, les commandes habituelles marchent
 exactement comme avant. La case **Étendues** est aussi dans la barre vocale, avec une bulle
 « ? » qui l'explique. Deux façons de commander un axe : dites l'axe et le mouvement dans
@@ -196,8 +205,8 @@ sélectionné ne fait rien (la barre indique qu’il faut d’abord dire l’axe
 ajoute deux bips différents : un pour l’axe sélectionné, un plus aigu pour le mouvement
 appliqué. « plus long » / « plus court » remplacent « plus large » / « plus serré », et « plus à droite » / « plus à gauche » remplacent « plus haut » / « plus bas » sur l’axe latéral. Le préfixe `master` (`tous`, `global`) déplace le slider Master lui-même, dans toutes
 les langues prises en charge : les axes cochés devant le slider le suivent et les autres
-gardent leurs valeurs ; quand la course auto est activée, l'axe course reste à l'écart,
-comme lors d'un glissement.
+gardent leurs valeurs ; quand un mode auto (course, avance ou latéral) est activé, son axe
+reste à l'écart, comme lors d'un glissement.
 
 La reconnaissance est volontairement tolérante pour improviser : accents, majuscules et
 ponctuation sont ignorés, chaque langue comprend de nombreuses variantes de la même

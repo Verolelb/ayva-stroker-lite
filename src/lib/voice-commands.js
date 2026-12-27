@@ -250,14 +250,33 @@ const AXIS_WORDS = {
   },
 };
 
-/** Ways to say "auto stroke" before the action word. */
+/** Ways to say "auto <axis>" before the action word, per axis. */
 const AUTO_WORDS = {
-  'fr-FR': ['course auto', 'auto course', 'autostroke', 'auto'],
-  'en-US': ['auto stroke', 'autostroke', 'auto'],
-  'es-ES': ['carrera automática', 'auto carrera', 'autostroke', 'auto'],
-  'ja-JP': ['自動ストローク', 'オートストローク', '自動行程', '自動'],
-  'zh-CN': ['自动行程', 'auto stroke', 'stroke auto', '自动'],
+  stroke: {
+    'fr-FR': ['course auto', 'auto course', 'autostroke', 'auto'],
+    'en-US': ['auto stroke', 'autostroke', 'auto'],
+    'es-ES': ['carrera automática', 'auto carrera', 'autostroke', 'auto'],
+    'ja-JP': ['自動ストローク', 'オートストローク', '自動行程', '自動'],
+    'zh-CN': ['自动行程', 'auto stroke', 'stroke auto', '自动'],
+  },
+  surge: {
+    'fr-FR': ['avance auto', 'auto avance', 'autosurge'],
+    'en-US': ['auto surge', 'autosurge'],
+    'es-ES': ['avance automático', 'avance automatico', 'auto avance', 'autosurge'],
+    'ja-JP': ['自動サージ', 'オートサージ', '自動前後'],
+    'zh-CN': ['自动前后', 'auto surge', '前后自动'],
+  },
+  sway: {
+    'fr-FR': ['latéral auto', 'laterale auto', 'auto latéral', 'auto lateral', 'autosway'],
+    'en-US': ['auto sway', 'autosway'],
+    'es-ES': ['lateral automático', 'lateral automatico', 'auto lateral', 'autosway'],
+    'ja-JP': ['自動スウェイ', 'オートスウェイ', '自動左右'],
+    'zh-CN': ['自动左右', 'auto sway', '左右自动'],
+  },
 };
+
+// Check surge and sway before stroke: the generic "auto" word belongs to stroke.
+const AUTO_AXIS_ORDER = ['surge', 'sway', 'stroke'];
 
 /** Action word lists are built from the existing commands, plus these extras. */
 const ACTION_COMMANDS = {
@@ -965,10 +984,16 @@ function extendedIndex (language) {
       axes[axis] = prepare(AXIS_WORDS[axis][language]);
     });
 
+    const autos = {};
+
+    AUTO_AXIS_ORDER.forEach((axis) => {
+      autos[axis] = prepare(AUTO_WORDS[axis][language]);
+    });
+
     extendedIndexes.set(language, {
       axes,
       actions,
-      auto: prepare(AUTO_WORDS[language]),
+      auto: autos,
       autoActions: {
         on: prepare(AUTO_ON_OFF.on[language]),
         off: prepare(AUTO_ON_OFF.off[language]),
@@ -1217,18 +1242,25 @@ function extendedCommand (text, language) {
   }
 
   const index = extendedIndex(language);
-  const auto = takePrefix(normalized, index.auto, language);
 
-  if (auto) {
+  for (const axis of AUTO_AXIS_ORDER) {
+    const auto = takePrefix(normalized, index.auto[axis], language);
+
+    if (!auto) {
+      continue;
+    }
+
     const action = takeAction(auto.rest, index.autoActions, language, AUTO_ACTION_ORDER)
       || takeFuzzyAction(auto.rest, index.autoActions, language, AUTO_ACTION_ORDER);
 
     if (action) {
       return {
-        id: `auto-${action}`,
+        id: axis === 'stroke' ? `auto-${action}` : `auto-${axis}-${action}`,
         group: 'extended',
-        label: `Auto stroke ${action}`,
-        extended: { scope: 'auto', action, prefix: auto.phrase },
+        label: `Auto ${axis} ${action}`,
+        extended: {
+          scope: 'auto', axis, action, prefix: auto.phrase,
+        },
         count: actionRepeats(normalized, index.autoActions[action], language),
       };
     }
@@ -1264,7 +1296,9 @@ export function extendedExamples (language) {
   const action = (name) => first(COMMANDS.find((command) => command.id === ACTION_COMMANDS[name])?.phrases[language]);
   const axis = first(AXIS_WORDS.stroke[language]);
   const master = first(AXIS_WORDS.master[language]);
-  const auto = first(AUTO_WORDS[language]);
+  const auto = first(AUTO_WORDS.stroke[language]);
+  const surge = first(AUTO_WORDS.surge[language]);
+  const sway = first(AUTO_WORDS.sway[language]);
 
   return {
     axes: EXTENDED_AXES.map((name) => first(AXIS_WORDS[name][language])).join(', '),
@@ -1283,6 +1317,10 @@ export function extendedExamples (language) {
     autoDown: join(auto, action('down')),
     autoRounder: join(auto, first(AUTO_SHAPE_WORDS.rounder[language])),
     autoPointier: join(auto, first(AUTO_SHAPE_WORDS.pointier[language])),
+    autoSurgeOn: join(surge, first(AUTO_ON_OFF.on[language])),
+    autoSurgeFaster: join(surge, action('faster')),
+    autoSwayOn: join(sway, first(AUTO_ON_OFF.on[language])),
+    autoSwayFaster: join(sway, action('faster')),
   };
 }
 
@@ -1451,8 +1489,10 @@ export function parsePrefix (text, language, options = {}) {
 
   const index = extendedIndex(language);
 
-  if (takePrefix(normalized, index.auto, language)) {
-    return { scope: 'auto' };
+  for (const axis of AUTO_AXIS_ORDER) {
+    if (takePrefix(normalized, index.auto[axis], language)) {
+      return { scope: 'auto', axis };
+    }
   }
 
   const axis = EXTENDED_AXES.find((name) => Boolean(takePrefix(normalized, index.axes[name], language)));

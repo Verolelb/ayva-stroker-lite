@@ -99,10 +99,10 @@
           <ayva-slider
             :ref="(el) => registerGamepadSlider(axis, el)"
             class="axis-slider"
-            :class="{ 'auto-driven': axis === 'stroke' && autoStroke.enabled }"
+            :class="{ 'auto-driven': autoActive(axis) }"
             :options="sliderOptions"
             :model-value="limitValues[axis]"
-            :disabled="axis === 'stroke' && autoStroke.enabled ? '' : null"
+            :disabled="autoActive(axis) ? '' : null"
             :storage-key="`${axis}-limit`"
             @update="onUpdate(axis, $event)"
           />
@@ -125,72 +125,88 @@
         </div>
 
         <div
-          v-if="axis === 'stroke'"
-          class="auto-stroke"
-          :class="{ enabled: autoStroke.enabled, 'voice-selected': voicePendingAxis === 'auto' }"
+          v-if="autoAxes.includes(axis)"
+          class="auto-block"
+          :class="{ enabled: autoActive(axis), open: autoOpen(axis), 'voice-selected': voicePendingAxis === 'auto:' + axis }"
         >
           <div class="auto-head">
             <div class="axis auto-label">
-              <span>{{ $t('auto.title') }}</span>
+              <span>{{ autoTitle(axis) }}</span>
               <span class="new-badge">{{ $t('auto.new') }}</span>
             </div>
             <div class="checkbox">
               <ayva-checkbox
-                v-model="autoStroke.enabled"
-                storage-key="free-play-auto-stroke-enabled"
-                @change="onAutoToggle"
+                v-model="autos[axis].enabled"
+                :storage-key="autoStorageKey(axis, 'enabled')"
+                @change="onAutoToggle(axis, $event)"
               />
             </div>
-            <div class="length-chip">
-              <span>{{ $t('auto.length') }} <b>{{ autoLengthPct }} %</b></span>
-              <span class="length-sub">{{ $t('auto.fromStroke') }}</span>
-            </div>
-            <div class="barriers">
-              <div class="barrier-head">
-                <span>{{ $t('auto.barriers') }}</span>
-                <span>{{ $t('auto.low') }} <b>{{ autoLowPct }} %</b> · {{ $t('auto.high') }} <b>{{ autoHighPct }} %</b></span>
+            <button
+              type="button"
+              class="auto-expand"
+              :aria-expanded="autoOpen(axis) ? 'true' : 'false'"
+              @click.stop="toggleAutoOpen(axis)"
+            >
+              <span class="auto-chevron">{{ autoOpen(axis) ? '▾' : '▸' }}</span>
+              <span class="auto-expand-label">{{ autoOpen(axis) ? $t('common.collapse') : $t('common.expand') }}</span>
+              <span v-if="!autoOpen(axis)" class="auto-summary">{{ autoSummary(axis) }}</span>
+            </button>
+          </div>
+          <template v-if="autoOpen(axis)">
+            <div class="auto-head auto-options-head">
+              <div></div>
+              <div></div>
+              <div class="length-chip">
+                <span>{{ $t('auto.length') }} <b>{{ autoLengthPct(axis) }} %</b></span>
+                <span class="length-sub">{{ $t('auto.fromAxis', { axis: axisLabel(axis) }) }}</span>
               </div>
-              <ayva-slider
-                :ref="(el) => setAutoSlider('barrier', el)"
-                :options="barrierOptions"
-                :merge-tooltips="false"
-                storage-key="free-play-auto-stroke-barriers"
-                @update="onBarrierUpdate"
-              />
+              <div class="barriers">
+                <div class="barrier-head">
+                  <span>{{ $t('auto.barriers') }}</span>
+                  <span>{{ $t('auto.low') }} <b>{{ autoLowPct(axis) }} %</b> · {{ $t('auto.high') }} <b>{{ autoHighPct(axis) }} %</b></span>
+                </div>
+                <ayva-slider
+                  :ref="(el) => setAutoSlider(axis, 'barrier', el)"
+                  :options="barrierOptions"
+                  :merge-tooltips="false"
+                  :storage-key="autoStorageKey(axis, 'barriers')"
+                  @update="onBarrierUpdate(axis, $event)"
+                />
+              </div>
             </div>
-          </div>
-          <div class="auto-line">
-            <div class="axis auto-bpm-label">
-              <span>{{ $t('auto.bpm') }}</span>
-              <span class="auto-bpm-bounds">{{ autoBpmBounds }}</span>
+            <div class="auto-line">
+              <div class="axis auto-bpm-label">
+                <span>{{ $t('auto.bpm') }}</span>
+                <span class="auto-bpm-bounds">{{ autoBpmBounds(axis) }}</span>
+              </div>
+              <div class="auto-line-content">
+                <ayva-slider
+                  :ref="(el) => setAutoSlider(axis, 'bpm', el)"
+                  class="auto-slider"
+                  :options="autoBpmOptions"
+                  :storage-key="autoStorageKey(axis, 'bpm')"
+                  @update="onAutoBpmUpdate(axis, $event)"
+                />
+                <span class="auto-note">{{ autoCycleNote(axis) }}</span>
+              </div>
             </div>
-            <div class="auto-line-content">
-              <ayva-slider
-                :ref="(el) => setAutoSlider('bpm', el)"
-                class="auto-slider"
-                :options="autoBpmOptions"
-                storage-key="free-play-auto-stroke-bpm"
-                @update="onAutoBpmUpdate"
-              />
-              <span class="auto-note">{{ autoCycleNote }}</span>
+            <div class="auto-line">
+              <div class="axis">{{ $t('auto.shape') }}</div>
+              <div class="auto-line-content">
+                <span class="shape-end">{{ $t('auto.pointed') }}</span>
+                <ayva-slider
+                  :ref="(el) => setAutoSlider(axis, 'shape', el)"
+                  class="auto-slider"
+                  :options="shapeOptions"
+                  :storage-key="autoStorageKey(axis, 'shape')"
+                  @update="onShapeUpdate(axis, $event)"
+                />
+                <span class="shape-end">{{ $t('auto.rounded') }}</span>
+                <span class="auto-note shape-name">{{ autoShapeName(axis) }}</span>
+              </div>
             </div>
-          </div>
-          <div class="auto-line">
-            <div class="axis">{{ $t('auto.shape') }}</div>
-            <div class="auto-line-content">
-              <span class="shape-end">{{ $t('auto.pointed') }}</span>
-              <ayva-slider
-                :ref="(el) => setAutoSlider('shape', el)"
-                class="auto-slider"
-                :options="shapeOptions"
-                storage-key="free-play-auto-stroke-shape"
-                @update="onShapeUpdate"
-              />
-              <span class="shape-end">{{ $t('auto.rounded') }}</span>
-              <span class="auto-note shape-name">{{ autoShapeName }}</span>
-            </div>
-          </div>
-          <div class="auto-hint">{{ autoHint }}</div>
+            <div class="auto-hint">{{ autoHint(axis) }}</div>
+          </template>
         </div>
       </template>
 
@@ -458,6 +474,8 @@ let voiceReconnectTimer = null;
  * the stroke slider is locked. Its own commands ("auto stroke on", "auto
  * stroke faster", ...) only work when the extended commands option is on.
  */
+// Axes that get an automatic block: stroke (course), surge (avance), sway (latéral).
+const AUTO_AXES = ['stroke', 'surge', 'sway'];
 const AUTO_MIN_STEP = 0.01;
 const AUTO_BPM_MIN = 1;
 const AUTO_BPM_MAX = 120;
@@ -465,6 +483,14 @@ const AUTO_BPM_MAX = 120;
 const AUTO_BPM_GAP = 0.1;
 const AUTO_BPM_DEFAULT_LOW = 20;
 const AUTO_BPM_DEFAULT_HIGH = 40;
+const AUTO_TITLE_KEYS = {
+  stroke: 'auto.title',
+  surge: 'auto.titleSurge',
+  sway: 'auto.titleSway',
+};
+
+/** Storage key of one auto block setting (same stroke keys as before). */
+const autoKey = (axis, name) => `free-play-auto-${axis}-${name}`;
 
 const roundBpm = (value) => Math.round(value * 10) / 10;
 
@@ -510,24 +536,48 @@ function randomAutoBpm (low, high) {
   return min === max ? min : min + Math.random() * (max - min);
 }
 
-// Kept out of Vue's data: updated every frame, nothing renders from it.
-const autoAnim = {
-  running: false,
-  rafId: null,
-  timer: null,
-  lastTime: 0,
-  phase: 0,
-  bpm: AUTO_BPM_DEFAULT_LOW,
-  center: 0.5,
-};
+/** One auto axis block: off and collapsed, with the default settings. */
+function createAutoState () {
+  return {
+    enabled: false,
+    open: false,
+    len: 0.6,
+    low: 0.1,
+    high: 0.9,
+    bpmLow: AUTO_BPM_DEFAULT_LOW,
+    bpmHigh: AUTO_BPM_DEFAULT_HIGH,
+    shape: 50,
+  };
+}
 
-// The stroke slider currently registered, driven directly by the animation.
-let strokeSliderRef = null;
+// Kept out of Vue's data: updated every frame, nothing renders from it.
+function createAutoAnim () {
+  return {
+    running: false,
+    rafId: null,
+    timer: null,
+    lastTime: 0,
+    phase: 0,
+    bpm: AUTO_BPM_DEFAULT_LOW,
+    center: 0.5,
+  };
+}
+
+const autoAnims = {};
+// Auto sliders per axis (barriers, own BPM, shape), set through function refs.
+const autoSliders = {};
+
+AUTO_AXES.forEach((axis) => {
+  autoAnims[axis] = createAutoAnim();
+  autoSliders[axis] = { barrier: null, bpm: null, shape: null };
+});
+
+// Axis limit sliders registered for the auto axes, driven by the animation.
+const axisSliderRefs = { stroke: null, surge: null, sway: null };
 // The Master limit slider: voice master commands move this very slider, so the
-// per-axis checkboxes and the auto stroke guard apply exactly as on screen.
+// per-axis checkboxes and the auto guards apply exactly as on screen.
 let masterSliderRef = null;
-// Auto stroke sliders (barriers, own BPM, shape), set through function refs.
-const autoSliders = { barrier: null, bpm: null, shape: null };
+const autoPanelStorage = new Storage('auto-panel-open');
 
 function storedNumber (key, fallback) {
   const raw = sliderStorage.load(key);
@@ -651,16 +701,13 @@ export default {
       // Last recognition problem, shown in the Voice commands window only.
       voiceError: '',
 
-      // Auto stroke: window length, barriers, own BPM and wave shape.
-      autoStroke: {
-        enabled: false,
-        len: 0.6,
-        low: 0.1,
-        high: 0.9,
-        bpmLow: AUTO_BPM_DEFAULT_LOW,
-        bpmHigh: AUTO_BPM_DEFAULT_HIGH,
-        shape: 50,
-      },
+      // Auto blocks (stroke, surge, sway): length, barriers, BPM and wave shape.
+      autoAxes: AUTO_AXES,
+      autos: AUTO_AXES.reduce((map, axis) => {
+        map[axis] = createAutoState();
+
+        return map;
+      }, {}),
       autoReady: false,
       barrierOptions: {
         start: [0.1, 0.9],
@@ -718,60 +765,6 @@ export default {
       },
     },
 
-    autoLengthPct () {
-      return Math.round(this.autoStroke.len * 100);
-    },
-
-    autoLowPct () {
-      return Math.round(this.autoStroke.low * 100);
-    },
-
-    autoHighPct () {
-      return Math.round(this.autoStroke.high * 100);
-    },
-
-    autoBpmBounds () {
-      const low = formatBpmValue(this.autoStroke.bpmLow);
-      const high = formatBpmValue(this.autoStroke.bpmHigh);
-
-      return `${low} – ${high} BPM`;
-    },
-
-    autoCycleNote () {
-      const { bpmLow, bpmHigh } = this.autoStroke;
-      const slowest = (60 / Math.min(bpmLow, bpmHigh)).toFixed(1).replace('.', ',');
-      const fastest = (60 / Math.max(bpmLow, bpmHigh)).toFixed(1).replace('.', ',');
-      const seconds = fastest === slowest ? slowest : `${fastest}–${slowest}`;
-
-      return this.$t('auto.cycle', { seconds });
-    },
-
-    autoShapeName () {
-      if (this.autoStroke.shape <= 35) {
-        return this.$t('auto.pointed');
-      }
-
-      if (this.autoStroke.shape >= 65) {
-        return this.$t('auto.rounded');
-      }
-
-      return this.$t('auto.sine');
-    },
-
-    autoHint () {
-      if (!this.autoStroke.enabled) {
-        return this.$t('auto.hintOff');
-      }
-
-      const gap = this.autoStroke.high - this.autoStroke.low;
-
-      if (gap - this.autoStroke.len <= 0.001) {
-        return this.$t('auto.hintFlat');
-      }
-
-      return this.$t('auto.hintOn');
-    },
-
     voiceSupported () {
       return VoiceControl.supported;
     },
@@ -813,8 +806,10 @@ export default {
         return '';
       }
 
-      if (this.voicePendingAxis === 'auto') {
-        return this.$t('voice.pendingAuto');
+      if (this.voicePendingAxis.startsWith('auto:')) {
+        const axis = this.voicePendingAxis.slice(5);
+
+        return this.$t('voice.pendingAuto', { axis: this.axisLabel(axis) });
       }
 
       const label = this.voicePendingAxis === 'master' ? this.$t('output.all') : this.axisLabel(this.voicePendingAxis);
@@ -824,42 +819,50 @@ export default {
   },
 
   watch: {
-    // Stop pauses the wave where it is; Play resumes from the same point.
+    // Stop pauses the waves where they are; Play resumes from the same point.
     mode (mode) {
-      if (!this.autoReady || !this.autoStroke.enabled) {
+      if (!this.autoReady) {
         return;
       }
 
-      if (mode === 'Stopped') {
-        this.stopAutoLoop();
-      } else {
-        this.startAutoLoop();
-      }
+      AUTO_AXES.forEach((axis) => {
+        if (!this.autos[axis].enabled) {
+          return;
+        }
+
+        if (mode === 'Stopped') {
+          this.stopAutoLoop(axis);
+        } else {
+          this.startAutoLoop(axis);
+        }
+      });
     },
   },
 
   beforeMount () {
     // Older versions saved a single auto BPM value; turn it into a two-handle
-    // range before the BPM slider restores its stored value.
-    const stored = sliderStorage.load('free-play-auto-stroke-bpm');
+    // range before the BPM sliders restore their stored value.
+    AUTO_AXES.forEach((axis) => {
+      const stored = sliderStorage.load(autoKey(axis, 'bpm'));
 
-    if (stored === null || stored === undefined || stored === '') {
-      return;
-    }
+      if (stored === null || stored === undefined || stored === '') {
+        return;
+      }
 
-    const list = Array.isArray(stored) ? stored : [stored];
+      const list = Array.isArray(stored) ? stored : [stored];
 
-    if (list.length >= 2) {
-      return;
-    }
+      if (list.length >= 2) {
+        return;
+      }
 
-    const first = Number(list[0]);
+      const first = Number(list[0]);
 
-    if (Number.isFinite(first)) {
-      const [low, high] = clampAutoBpmRange(first, first + AUTO_BPM_GAP);
+      if (Number.isFinite(first)) {
+        const [low, high] = clampAutoBpmRange(first, first + AUTO_BPM_GAP);
 
-      sliderStorage.save('free-play-auto-stroke-bpm', [low, high]);
-    }
+        sliderStorage.save(autoKey(axis, 'bpm'), [low, high]);
+      }
+    });
   },
 
   mounted () {
@@ -877,7 +880,7 @@ export default {
     this.restoring = false;
 
     this.initVoice();
-    this.initAutoStroke();
+    this.initAuto();
 
     // Any click outside the explanation bubble closes it.
     this.closeExtendedHelp = () => {
@@ -897,8 +900,10 @@ export default {
       voiceControl = null;
     }
 
-    this.stopAutoLoop();
-    strokeSliderRef = null;
+    AUTO_AXES.forEach((axis) => {
+      this.stopAutoLoop(axis);
+      axisSliderRefs[axis] = null;
+    });
     masterSliderRef = null;
 
     AXES.forEach((axis) => unregisterGamepadTarget(axis));
@@ -909,8 +914,8 @@ export default {
   methods: {
     registerGamepadSlider (target, slider) {
       if (slider) {
-        if (target === 'stroke') {
-          strokeSliderRef = slider;
+        if (AUTO_AXES.includes(target)) {
+          axisSliderRefs[target] = slider;
         }
 
         if (target === 'master') {
@@ -919,8 +924,8 @@ export default {
 
         registerGamepadTarget(target, slider);
       } else {
-        if (target === 'stroke') {
-          strokeSliderRef = null;
+        if (AUTO_AXES.includes(target)) {
+          axisSliderRefs[target] = null;
         }
 
         if (target === 'master') {
@@ -968,8 +973,8 @@ export default {
     },
 
     onUpdate (axis, values) {
-      // The animation drives the stroke window while auto stroke is on.
-      if (axis === 'stroke' && this.autoStroke.enabled) {
+      // The animation drives the window while the axis auto block is on.
+      if (this.autoActive(axis)) {
         return;
       }
 
@@ -995,9 +1000,9 @@ export default {
       const [min, max] = values.map((value) => Number(value));
 
       this.axes.forEach((axis) => {
-        // Unchecked axes keep their own limits. Auto stroke owns the stroke
+        // Unchecked axes keep their own limits. An auto block owns its axis
         // window while it is on: the master slider leaves it alone.
-        if (!this.allLimitsEnabled[axis] || (axis === 'stroke' && this.autoStroke.enabled)) {
+        if (!this.allLimitsEnabled[axis] || this.autoActive(axis)) {
           return;
         }
 
@@ -1036,249 +1041,362 @@ export default {
     },
 
     /* ---------------------------------------------------------------------
-     * Auto stroke
+     * Auto blocks (stroke, surge, sway)
      * ------------------------------------------------------------------- */
 
-    setAutoSlider (name, slider) {
-      autoSliders[name] = slider;
+    autoActive (axis) {
+      return Boolean(this.autos[axis] && this.autos[axis].enabled);
     },
 
-    initAutoStroke () {
-      const current = this.currentLimits('stroke');
-      const span = Math.abs(current[1] - current[0]);
-      const storedLen = storedNumber('free-play-auto-stroke-length', null);
-      const len = clamp(storedLen !== null && storedLen > 0 ? storedLen : span, AUTO_MIN_STEP, 1);
+    autoOpen (axis) {
+      return Boolean(this.autos[axis] && this.autos[axis].open);
+    },
 
-      const storedBarriers = sliderStorage.load('free-play-auto-stroke-barriers');
-      let low = 0.1;
-      let high = 0.9;
+    toggleAutoOpen (axis) {
+      const open = !this.autos[axis].open;
 
-      if (Array.isArray(storedBarriers) && storedBarriers.length === 2) {
-        const a = Number(storedBarriers[0]);
-        const b = Number(storedBarriers[1]);
+      this.autos[axis].open = open;
+      autoPanelStorage.save(axis, open);
+    },
 
-        if (Number.isFinite(a) && Number.isFinite(b)) {
-          low = clamp(Math.min(a, b), 0, 1);
-          high = clamp(Math.max(a, b), 0, 1);
+    autoTitle (axis) {
+      return this.$t(AUTO_TITLE_KEYS[axis] || 'auto.title');
+    },
+
+    autoStorageKey (axis, name) {
+      return autoKey(axis, name);
+    },
+
+    autoLengthPct (axis) {
+      return Math.round(this.autos[axis].len * 100);
+    },
+
+    autoLowPct (axis) {
+      return Math.round(this.autos[axis].low * 100);
+    },
+
+    autoHighPct (axis) {
+      return Math.round(this.autos[axis].high * 100);
+    },
+
+    autoBpmBounds (axis) {
+      const { bpmLow, bpmHigh } = this.autos[axis];
+      const low = formatBpmValue(bpmLow);
+      const high = formatBpmValue(bpmHigh);
+
+      return `${low} – ${high} BPM`;
+    },
+
+    autoCycleNote (axis) {
+      const { bpmLow, bpmHigh } = this.autos[axis];
+      const slowest = (60 / Math.min(bpmLow, bpmHigh)).toFixed(1).replace('.', ',');
+      const fastest = (60 / Math.max(bpmLow, bpmHigh)).toFixed(1).replace('.', ',');
+      const seconds = fastest === slowest ? slowest : `${fastest}–${slowest}`;
+
+      return this.$t('auto.cycle', { seconds });
+    },
+
+    autoShapeName (axis) {
+      const { shape } = this.autos[axis];
+
+      if (shape <= 35) {
+        return this.$t('auto.pointed');
+      }
+
+      if (shape >= 65) {
+        return this.$t('auto.rounded');
+      }
+
+      return this.$t('auto.sine');
+    },
+
+    autoHint (axis) {
+      const state = this.autos[axis];
+      const axisName = this.axisLabel(axis);
+
+      if (!state.enabled) {
+        return this.$t('auto.hintOff', { axis: axisName });
+      }
+
+      const gap = state.high - state.low;
+
+      if (gap - state.len <= 0.001) {
+        return this.$t('auto.hintFlat', { axis: axisName });
+      }
+
+      return this.$t('auto.hintOn', { axis: axisName });
+    },
+
+    autoSummary (axis) {
+      return `${this.autoLengthPct(axis)} % · ${this.autoLowPct(axis)}–${this.autoHighPct(axis)} % · ${this.autoBpmBounds(axis)}`;
+    },
+
+    setAutoSlider (axis, name, slider) {
+      if (autoSliders[axis]) {
+        autoSliders[axis][name] = slider;
+      }
+    },
+
+    initAuto () {
+      AUTO_AXES.forEach((axis) => {
+        const state = this.autos[axis];
+        const current = this.currentLimits(axis);
+        const span = Math.abs(current[1] - current[0]);
+        const storedLen = storedNumber(autoKey(axis, 'length'), null);
+        const len = clamp(storedLen !== null && storedLen > 0 ? storedLen : span, AUTO_MIN_STEP, 1);
+
+        const storedBarriers = sliderStorage.load(autoKey(axis, 'barriers'));
+        let low = 0.1;
+        let high = 0.9;
+
+        if (Array.isArray(storedBarriers) && storedBarriers.length === 2) {
+          const a = Number(storedBarriers[0]);
+          const b = Number(storedBarriers[1]);
+
+          if (Number.isFinite(a) && Number.isFinite(b)) {
+            low = clamp(Math.min(a, b), 0, 1);
+            high = clamp(Math.max(a, b), 0, 1);
+          }
         }
-      }
 
-      const enabled = this.autoStroke.enabled;
+        const storedBpm = sliderStorage.load(autoKey(axis, 'bpm'));
+        let bpmLow = AUTO_BPM_DEFAULT_LOW;
+        let bpmHigh = AUTO_BPM_DEFAULT_HIGH;
 
-      // When auto stroke starts enabled, the window must fit between the barriers.
-      if (enabled && high - low < len) {
-        low = clamp(low, 0, 1 - len);
-        high = low + len;
-      }
+        if (storedBpm !== null && storedBpm !== undefined && storedBpm !== '') {
+          // Older versions stored one fixed value: turn it into a very narrow range.
+          const list = Array.isArray(storedBpm) ? storedBpm : [storedBpm];
+          const first = Number(list[0]);
+          const second = list.length > 1 ? Number(list[1]) : first + AUTO_BPM_GAP;
 
-      const storedBpm = sliderStorage.load('free-play-auto-stroke-bpm');
-      let bpmLow = AUTO_BPM_DEFAULT_LOW;
-      let bpmHigh = AUTO_BPM_DEFAULT_HIGH;
-
-      if (storedBpm !== null && storedBpm !== undefined && storedBpm !== '') {
-        // Older versions stored one fixed value: turn it into a very narrow range.
-        const list = Array.isArray(storedBpm) ? storedBpm : [storedBpm];
-        const first = Number(list[0]);
-        const second = list.length > 1 ? Number(list[1]) : first + AUTO_BPM_GAP;
-
-        if (Number.isFinite(first) && Number.isFinite(second)) {
-          [bpmLow, bpmHigh] = clampAutoBpmRange(first, second);
+          if (Number.isFinite(first) && Number.isFinite(second)) {
+            [bpmLow, bpmHigh] = clampAutoBpmRange(first, second);
+          }
         }
-      }
 
-      const shape = clamp(Math.round(storedNumber('free-play-auto-stroke-shape', 50)), 0, 100);
+        const shape = clamp(Math.round(storedNumber(autoKey(axis, 'shape'), 50)), 0, 100);
+        const open = Boolean(autoPanelStorage.load(axis));
 
-      this.autoStroke.len = len;
-      this.autoStroke.low = low;
-      this.autoStroke.high = high;
-      this.autoStroke.bpmLow = bpmLow;
-      this.autoStroke.bpmHigh = bpmHigh;
-      this.autoStroke.shape = shape;
-      autoAnim.bpm = randomAutoBpm(bpmLow, bpmHigh);
+        state.len = len;
+        state.low = low;
+        state.high = high;
+        state.bpmLow = bpmLow;
+        state.bpmHigh = bpmHigh;
+        state.shape = shape;
+        state.open = open;
+
+        // When the auto block starts enabled, the window must fit between the barriers.
+        if (state.enabled && high - low < len) {
+          state.low = clamp(low, 0, 1 - len);
+          state.high = state.low + len;
+        }
+
+        autoAnims[axis].bpm = randomAutoBpm(bpmLow, bpmHigh);
+      });
 
       this.autoReady = true;
 
-      if (autoSliders.barrier) {
-        autoSliders.barrier.set(low, high);
-      }
-      if (autoSliders.bpm) {
-        autoSliders.bpm.set(bpmLow, bpmHigh);
-      }
-      if (autoSliders.shape) {
-        autoSliders.shape.set(shape);
-      }
+      AUTO_AXES.forEach((axis) => {
+        const state = this.autos[axis];
+        const sliders = autoSliders[axis];
 
-      if (enabled) {
-        this.enableAutoStroke();
-      }
+        if (sliders.barrier) {
+          sliders.barrier.set(state.low, state.high);
+        }
+        if (sliders.bpm) {
+          sliders.bpm.set(state.bpmLow, state.bpmHigh);
+        }
+        if (sliders.shape) {
+          sliders.shape.set(state.shape);
+        }
+
+        if (state.enabled) {
+          this.enableAuto(axis);
+        }
+      });
     },
 
-    onAutoToggle (checked) {
+    onAutoToggle (axis, checked) {
       if (!this.autoReady) {
         return;
       }
 
       if (checked) {
-        this.enableAutoStroke();
+        this.enableAuto(axis);
       } else {
-        this.disableAutoStroke();
+        this.disableAuto(axis);
       }
     },
 
-    enableAutoStroke () {
-      const current = this.currentLimits('stroke');
-      const { low, high } = this.autoStroke;
+    enableAuto (axis) {
+      const state = this.autos[axis];
+      const anim = autoAnims[axis];
+      const current = this.currentLimits(axis);
+      const { low, high } = state;
       const gap = high - low;
       const span = Math.abs(Number(current[1]) - Number(current[0]));
       const len = Math.round(clamp(Math.min(span, gap), AUTO_MIN_STEP, 1) * 1000) / 1000;
 
-      this.autoStroke.len = len;
-      sliderStorage.save('free-play-auto-stroke-length', len);
+      state.len = len;
+      sliderStorage.save(autoKey(axis, 'length'), len);
 
       const cMin = low + len / 2;
       const cMax = Math.max(cMin, high - len / 2);
       const center = clamp((Number(current[0]) + Number(current[1])) / 2, cMin, cMax);
 
-      autoAnim.center = center;
-      autoAnim.lastTime = 0;
-      autoAnim.bpm = randomAutoBpm(this.autoStroke.bpmLow, this.autoStroke.bpmHigh);
-      this.syncAutoPhase(center);
-      this.renderAutoStroke();
+      anim.center = center;
+      anim.lastTime = 0;
+      anim.bpm = randomAutoBpm(state.bpmLow, state.bpmHigh);
+      this.syncAutoPhase(axis, center);
+      this.renderAuto(axis);
 
       // The wave waits while stopped and starts on Play.
       if (this.mode === 'Stopped') {
-        this.stopAutoLoop();
+        this.stopAutoLoop(axis);
       } else {
-        this.startAutoLoop();
+        this.startAutoLoop(axis);
       }
     },
 
-    disableAutoStroke () {
-      this.stopAutoLoop();
+    disableAuto (axis) {
+      this.stopAutoLoop(axis);
 
-      const { len, low, high } = this.autoStroke;
+      const state = this.autos[axis];
+      const anim = autoAnims[axis];
+      const { len, low, high } = state;
       const cMin = low + len / 2;
       const cMax = Math.max(cMin, high - len / 2);
-      const center = clamp(autoAnim.center, cMin, cMax);
+      const center = clamp(anim.center, cMin, cMax);
       const lo = clamp(center - len / 2, 0, 1);
       const hi = clamp(center + len / 2, 0, 1);
+      const slider = axisSliderRefs[axis];
 
-      if (strokeSliderRef) {
-        strokeSliderRef.setWindow([lo, hi]);
+      if (slider) {
+        slider.setWindow([lo, hi]);
       } else {
-        this.limitValues.stroke = [lo, hi];
-        this.updateLimit('stroke', lo, hi);
+        this.limitValues[axis] = [lo, hi];
+        this.updateLimit(axis, lo, hi);
       }
     },
 
     /** Phase that puts the window centre at `center` (so enabling does not jump). */
-    syncAutoPhase (center) {
-      const { len, low, high } = this.autoStroke;
+    syncAutoPhase (axis, center) {
+      const { len, low, high } = this.autos[axis];
+      const anim = autoAnims[axis];
       const cMin = low + len / 2;
       const cMax = Math.max(cMin, high - len / 2);
       const travel = cMax - cMin;
 
       if (travel <= 1e-6) {
-        autoAnim.phase = 0;
+        anim.phase = 0;
         return;
       }
 
       const u = clamp(1 - 2 * (center - cMin) / travel, -1, 1);
 
-      autoAnim.phase = Math.acos(u) / (2 * Math.PI);
+      anim.phase = Math.acos(u) / (2 * Math.PI);
     },
 
-    renderAutoStroke () {
-      const { len, low, high, shape } = this.autoStroke;
+    renderAuto (axis) {
+      const { len, low, high, shape } = this.autos[axis];
+      const anim = autoAnims[axis];
       const cMin = low + len / 2;
       const cMax = Math.max(cMin, high - len / 2);
       const travel = cMax - cMin;
       const center = travel <= 1e-6
         ? (cMin + cMax) / 2
-        : cMin + travel * autoWave(autoAnim.phase, shape);
+        : cMin + travel * autoWave(anim.phase, shape);
       const lo = clamp(center - len / 2, 0, 1);
       const hi = clamp(center + len / 2, 0, 1);
+      const slider = axisSliderRefs[axis];
 
-      autoAnim.center = center;
+      anim.center = center;
 
-      if (strokeSliderRef) {
-        strokeSliderRef.setVisual([lo, hi]);
+      if (slider) {
+        slider.setVisual([lo, hi]);
       }
 
-      this.updateLimit('stroke', lo, hi);
+      this.updateLimit(axis, lo, hi);
     },
 
-    startAutoLoop () {
-      if (autoAnim.running) {
+    startAutoLoop (axis) {
+      const anim = autoAnims[axis];
+
+      if (anim.running) {
         return;
       }
 
-      autoAnim.running = true;
-      autoAnim.lastTime = 0;
+      anim.running = true;
+      anim.lastTime = 0;
 
       const tick = (now) => {
-        if (!autoAnim.running) {
+        if (!anim.running) {
           return;
         }
 
-        autoAnim.rafId = requestAnimationFrame(tick);
-        this.autoStep(now);
+        anim.rafId = requestAnimationFrame(tick);
+        this.autoStep(axis, now);
       };
 
-      autoAnim.rafId = requestAnimationFrame(tick);
+      anim.rafId = requestAnimationFrame(tick);
 
       // Hidden pages stop requestAnimationFrame and throttle timers: keep
-      // stepping so the stroke window still moves while another app is in front.
-      if (autoAnim.timer === null) {
-        autoAnim.timer = setInterval(() => {
+      // stepping so the window still moves while another app is in front.
+      if (anim.timer === null) {
+        anim.timer = setInterval(() => {
           if (document.hidden) {
-            this.autoStep(performance.now());
+            this.autoStep(axis, performance.now());
           }
         }, 50);
       }
     },
 
-    stopAutoLoop () {
-      autoAnim.running = false;
+    stopAutoLoop (axis) {
+      const anim = autoAnims[axis];
 
-      if (autoAnim.rafId !== null) {
-        cancelAnimationFrame(autoAnim.rafId);
-        autoAnim.rafId = null;
+      anim.running = false;
+
+      if (anim.rafId !== null) {
+        cancelAnimationFrame(anim.rafId);
+        anim.rafId = null;
       }
 
-      if (autoAnim.timer !== null) {
-        clearInterval(autoAnim.timer);
-        autoAnim.timer = null;
+      if (anim.timer !== null) {
+        clearInterval(anim.timer);
+        anim.timer = null;
       }
     },
 
-    autoStep (now) {
-      const last = autoAnim.lastTime;
+    autoStep (axis, now) {
+      const state = this.autos[axis];
+      const anim = autoAnims[axis];
+      const last = anim.lastTime;
 
-      autoAnim.lastTime = now;
+      anim.lastTime = now;
 
       if (!last) {
         return;
       }
 
       const dt = clamp((now - last) / 1000, 0, 5);
-      const previous = autoAnim.phase;
+      const previous = anim.phase;
 
-      autoAnim.phase += (dt * autoAnim.bpm) / 60;
+      anim.phase += (dt * anim.bpm) / 60;
 
       // A round trip just ended: draw the speed of the next one between the bounds.
-      if (Math.floor(autoAnim.phase) > Math.floor(previous)) {
-        autoAnim.bpm = randomAutoBpm(this.autoStroke.bpmLow, this.autoStroke.bpmHigh);
+      if (Math.floor(anim.phase) > Math.floor(previous)) {
+        anim.bpm = randomAutoBpm(state.bpmLow, state.bpmHigh);
       }
 
-      this.renderAutoStroke();
+      this.renderAuto(axis);
     },
 
-    onAutoBpmUpdate (values) {
+    onAutoBpmUpdate (axis, values) {
       if (!this.autoReady) {
         return;
       }
 
+      const state = this.autos[axis];
       const list = Array.isArray(values) ? values : [values, Number(values) + AUTO_BPM_GAP];
       const first = Number(list[0]);
       const second = Number(list[1]);
@@ -1289,12 +1407,12 @@ export default {
 
       const [low, high] = clampAutoBpmRange(first, second);
 
-      this.autoStroke.bpmLow = low;
-      this.autoStroke.bpmHigh = high;
-      autoAnim.bpm = clamp(autoAnim.bpm, low, high);
+      state.bpmLow = low;
+      state.bpmHigh = high;
+      autoAnims[axis].bpm = clamp(autoAnims[axis].bpm, low, high);
     },
 
-    onShapeUpdate (value) {
+    onShapeUpdate (axis, value) {
       if (!this.autoReady) {
         return;
       }
@@ -1302,23 +1420,24 @@ export default {
       const shape = Number(Array.isArray(value) ? value[0] : value);
 
       if (Number.isFinite(shape)) {
-        this.autoStroke.shape = clamp(Math.round(shape), 0, 100);
+        this.autos[axis].shape = clamp(Math.round(shape), 0, 100);
 
         // While paused, show the new shape right away.
-        if (this.autoStroke.enabled && !autoAnim.running) {
-          this.renderAutoStroke();
+        if (this.autos[axis].enabled && !autoAnims[axis].running) {
+          this.renderAuto(axis);
         }
       }
     },
 
-    onBarrierUpdate (values) {
+    onBarrierUpdate (axis, values) {
       if (!this.autoReady || !Array.isArray(values) || values.length !== 2) {
         return;
       }
 
-      const len = this.autoStroke.len;
-      const prevLow = this.autoStroke.low;
-      const prevHigh = this.autoStroke.high;
+      const state = this.autos[axis];
+      const len = state.len;
+      const prevLow = state.low;
+      const prevHigh = state.high;
       let low = clamp(Number(values[0]), 0, 1);
       let high = clamp(Number(values[1]), 0, 1);
 
@@ -1330,8 +1449,8 @@ export default {
         [low, high] = [high, low];
       }
 
-      // While auto stroke is on, the barriers must keep room for the window.
-      if (this.autoStroke.enabled && high - low < len - 1e-9) {
+      // While the auto block is on, the barriers must keep room for the window.
+      if (state.enabled && high - low < len - 1e-9) {
         const lowMoved = Math.abs(low - prevLow) > Math.abs(high - prevHigh);
 
         if (lowMoved) {
@@ -1345,15 +1464,15 @@ export default {
           high = low + len;
         }
 
-        if (autoSliders.barrier) {
-          autoSliders.barrier.set(low, high);
+        if (autoSliders[axis].barrier) {
+          autoSliders[axis].barrier.set(low, high);
         }
 
         return;
       }
 
-      this.autoStroke.low = low;
-      this.autoStroke.high = high;
+      state.low = low;
+      state.high = high;
     },
 
     toggleConnection () {
@@ -1516,7 +1635,7 @@ export default {
           } else if (effective.group === 'extended') {
             const { scope, axis, prefix } = effective.extended;
 
-            this.setVoicePendingPrefix(prefix || transcript, scope === 'auto' ? { scope: 'auto' } : { scope: 'axis', axis }, false);
+            this.setVoicePendingPrefix(prefix || transcript, scope === 'auto' ? { scope: 'auto', axis } : { scope: 'axis', axis }, false);
             this.playVoiceConfirm(['function', 'action']);
           } else {
             this.clearVoicePendingPrefix();
@@ -1618,7 +1737,7 @@ export default {
       voicePendingPrefix = { text: prefix, at: Date.now() };
 
       if (target && target.scope === 'auto') {
-        this.voicePendingAxis = 'auto';
+        this.voicePendingAxis = `auto:${target.axis || 'stroke'}`;
       } else {
         this.voicePendingAxis = target && target.axis ? target.axis : '';
       }
@@ -1853,14 +1972,14 @@ export default {
       // Auto stroke glides between its barriers by itself: higher and lower do
       // not apply to it, but its length can still follow wider and narrower,
       // as long as the window fits between the barriers.
-      if (axis === 'stroke' && this.autoStroke.enabled) {
+      if (this.autoActive(axis)) {
         if (command.id === 'stroke-wider' || command.id === 'stroke-narrower') {
           const delta = command.id === 'stroke-wider' ? this.voiceSteps.strokeRange : -this.voiceSteps.strokeRange;
 
-          return `${commandLabel(command)} (${this.axisLabel(axis)}): ${this.adjustAutoLength(delta)} %`;
+          return `${commandLabel(command)} (${this.axisLabel(axis)}): ${this.adjustAutoLength(axis, delta)} %`;
         }
 
-        return this.$t('voice.autoStrokeLocked');
+        return this.$t('voice.autoStrokeLocked', { axis: this.axisLabel(axis) });
       }
 
       const limits = this.currentLimits(axis);
@@ -1909,7 +2028,7 @@ export default {
       const { scope, axis, action } = command.extended;
 
       if (scope === 'auto') {
-        return this.applyAutoVoiceAction(action);
+        return this.applyAutoVoiceAction(axis || 'stroke', action);
       }
 
       // "stroke faster", "roll slower"…: the speed lives in the BPM range.
@@ -1928,15 +2047,15 @@ export default {
 
       const rangeStep = axis === 'twist' ? this.voiceSteps.twistRange : this.voiceSteps.strokeRange;
 
-      // Auto stroke: only its length still makes sense (inside the barriers).
-      if (axis === 'stroke' && this.autoStroke.enabled) {
+      // Auto mode for this axis: only its length still makes sense (inside the barriers).
+      if (this.autoActive(axis)) {
         if (action === 'up' || action === 'down') {
-          return this.$t('voice.autoStrokeLocked');
+          return this.$t('voice.autoStrokeLocked', { axis: this.axisLabel(axis) });
         }
 
         const delta = action === 'wider' ? rangeStep : -rangeStep;
 
-        return `${this.$t(`cmd.stroke-${action}`)} (${this.axisLabel(axis)}): ${this.adjustAutoLength(delta)} %`;
+        return `${this.$t(`cmd.stroke-${action}`)} (${this.axisLabel(axis)}): ${this.adjustAutoLength(axis, delta)} %`;
       }
 
       const limits = this.currentLimits(axis);
@@ -1977,27 +2096,29 @@ export default {
     },
 
     /**
-     * Change the auto stroke window length. While auto stroke is on, the window
-     * must fit between the barriers: the barrier gap is the upper limit.
-     * Returns the new length in percent.
+     * Change the auto window length of one axis. While its auto block is on,
+     * the window must fit between the barriers: the barrier gap is the upper
+     * limit. Returns the new length in percent.
      */
-    adjustAutoLength (delta) {
-      const { low, high } = this.autoStroke;
+    adjustAutoLength (axis, delta) {
+      const state = this.autos[axis];
+      const anim = autoAnims[axis];
+      const { low, high } = state;
       const gap = high - low;
       const maxLen = Math.max(AUTO_MIN_STEP, Math.min(1, gap));
-      const len = Math.round(clamp(this.autoStroke.len + delta, AUTO_MIN_STEP, maxLen) * 1000) / 1000;
+      const len = Math.round(clamp(state.len + delta, AUTO_MIN_STEP, maxLen) * 1000) / 1000;
 
-      if (len !== this.autoStroke.len) {
-        this.autoStroke.len = len;
-        sliderStorage.save('free-play-auto-stroke-length', len);
+      if (len !== state.len) {
+        state.len = len;
+        sliderStorage.save(autoKey(axis, 'length'), len);
 
         // Keep the window where it is, then show the new length right away.
         const cMin = low + len / 2;
         const cMax = Math.max(cMin, high - len / 2);
 
-        autoAnim.center = clamp(autoAnim.center, cMin, cMax);
-        this.syncAutoPhase(autoAnim.center);
-        this.renderAutoStroke();
+        anim.center = clamp(anim.center, cMin, cMax);
+        this.syncAutoPhase(axis, anim.center);
+        this.renderAuto(axis);
       }
 
       return Math.round(len * 100);
@@ -2007,31 +2128,34 @@ export default {
      * Write the two barriers (in hundredths, 0..100) and save them through the
      * slider when it is mounted. Returns the stored barriers in percent.
      */
-    commitAutoBarriers (lowC, highC) {
+    commitAutoBarriers (axis, lowC, highC) {
+      const state = this.autos[axis];
+      const anim = autoAnims[axis];
+      const slider = autoSliders[axis].barrier;
       const low = clamp(Math.round(lowC), 0, 100) / 100;
       const high = clamp(Math.round(highC), 0, 100) / 100;
 
-      if (autoSliders.barrier) {
+      if (slider) {
         // Moving the slider fires its update event: onBarrierUpdate() stores
         // the new barriers and the slider saves them.
-        autoSliders.barrier.set(low, high);
+        slider.set(low, high);
       } else {
-        this.autoStroke.low = low;
-        this.autoStroke.high = high;
-        sliderStorage.save('free-play-auto-stroke-barriers', [low, high]);
+        state.low = low;
+        state.high = high;
+        sliderStorage.save(autoKey(axis, 'barriers'), [low, high]);
       }
 
-      if (this.autoStroke.enabled) {
-        const { len } = this.autoStroke;
-        const cMin = this.autoStroke.low + len / 2;
-        const cMax = Math.max(cMin, this.autoStroke.high - len / 2);
+      if (state.enabled) {
+        const { len } = state;
+        const cMin = state.low + len / 2;
+        const cMax = Math.max(cMin, state.high - len / 2);
 
-        autoAnim.center = clamp(autoAnim.center, cMin, cMax);
-        this.syncAutoPhase(autoAnim.center);
-        this.renderAutoStroke();
+        anim.center = clamp(anim.center, cMin, cMax);
+        this.syncAutoPhase(axis, anim.center);
+        this.renderAuto(axis);
       }
 
-      return [Math.round(this.autoStroke.low * 100), Math.round(this.autoStroke.high * 100)];
+      return [Math.round(state.low * 100), Math.round(state.high * 100)];
     },
 
     /**
@@ -2039,41 +2163,45 @@ export default {
      * under the auto window length (the window must fit) nor under the 0.05
      * margin of the barrier slider.
      */
-    scaleAutoBarriers (delta) {
+    scaleAutoBarriers (axis, delta) {
+      const state = this.autos[axis];
       const {
         low, high, enabled, len,
-      } = this.autoStroke;
+      } = state;
       const minGap = Math.ceil((enabled ? Math.max(0.05, len) : 0.05) * 100 - 1e-9);
       const gap = Math.round(clamp(Math.round((high - low) * 100) + delta * 100, minGap, 100));
       const center = ((low + high) * 100) / 2;
       const lowC = Math.round(clamp(center - gap / 2, 0, 100 - gap));
 
-      return this.commitAutoBarriers(lowC, lowC + gap);
+      return this.commitAutoBarriers(axis, lowC, lowC + gap);
     },
 
     /** Move both barriers up or down, keeping the same gap. */
-    shiftAutoBarriers (delta) {
-      const gap = Math.round((this.autoStroke.high - this.autoStroke.low) * 100);
-      const lowC = Math.round(clamp(Math.round(this.autoStroke.low * 100) + delta * 100, 0, 100 - gap));
+    shiftAutoBarriers (axis, delta) {
+      const state = this.autos[axis];
+      const gap = Math.round((state.high - state.low) * 100);
+      const lowC = Math.round(clamp(Math.round(state.low * 100) + delta * 100, 0, 100 - gap));
 
-      return this.commitAutoBarriers(lowC, lowC + gap);
+      return this.commitAutoBarriers(axis, lowC, lowC + gap);
     },
 
     /** One step on the shape slider: rounder (towards 100) or pointier (towards 0). */
-    stepAutoShape (delta) {
+    stepAutoShape (axis, delta) {
+      const state = this.autos[axis];
+      const slider = autoSliders[axis].shape;
       const step = Math.max(1, Math.round(this.voiceSteps.strokeRange * 100));
-      const shape = clamp(Math.round(this.autoStroke.shape + delta * step), 0, 100);
+      const shape = clamp(Math.round(state.shape + delta * step), 0, 100);
 
-      if (shape !== this.autoStroke.shape) {
-        if (autoSliders.shape) {
-          autoSliders.shape.set(shape);
+      if (shape !== state.shape) {
+        if (slider) {
+          slider.set(shape);
         } else {
-          this.autoStroke.shape = shape;
-          sliderStorage.save('free-play-auto-stroke-shape', shape);
+          state.shape = shape;
+          sliderStorage.save(autoKey(axis, 'shape'), shape);
         }
 
-        if (this.autoStroke.enabled && !autoAnim.running) {
-          this.renderAutoStroke();
+        if (state.enabled && !autoAnims[axis].running) {
+          this.renderAuto(axis);
         }
       }
 
@@ -2083,8 +2211,8 @@ export default {
     /**
      * "master ...": move the Master slider itself. Its own update handler then
      * pushes the new min/max to every axis whose left checkbox is ticked, and
-     * leaves out the stroke axis while auto stroke owns it — exactly like a
-     * drag on the slider.
+     * leaves out the axes driven by an auto block — exactly like a drag on the
+     * slider.
      */
     applyMasterVoiceAction (action) {
       if (!masterSliderRef) {
@@ -2113,88 +2241,93 @@ export default {
       // onAllLimitsUpdate() drives the ticked axes.
       masterSliderRef.set(next[0], next[1]);
 
-      const count = this.axes.filter((axis) => this.allLimitsEnabled[axis]
-        && !(axis === 'stroke' && this.autoStroke.enabled)).length;
+      const count = this.axes.filter((axis) => this.allLimitsEnabled[axis] && !this.autoActive(axis)).length;
 
       return `${this.$t(`cmd.stroke-${action}`)} (${this.$t('output.all')}): ${this.$t('voice.masterCount', { count })}`;
     },
 
-    /** Shift both auto BPM bounds by one voice step, keeping their gap. */
-    stepAutoBpm (direction) {
-      const gap = this.autoStroke.bpmHigh - this.autoStroke.bpmLow;
+    /** Shift both auto BPM bounds of one axis by one voice step, keeping their gap. */
+    stepAutoBpm (axis, direction) {
+      const state = this.autos[axis];
+      const anim = autoAnims[axis];
+      const slider = autoSliders[axis].bpm;
+      const gap = state.bpmHigh - state.bpmLow;
       const low = clamp(
-        roundBpm(this.autoStroke.bpmLow + direction * this.voiceSteps.bpm),
+        roundBpm(state.bpmLow + direction * this.voiceSteps.bpm),
         AUTO_BPM_MIN,
         roundBpm(AUTO_BPM_MAX - gap),
       );
       const [nextLow, nextHigh] = clampAutoBpmRange(low, roundBpm(low + gap));
 
-      if (autoSliders.bpm) {
+      if (slider) {
         // Moving the slider fires its update event: onAutoBpmUpdate() stores
         // the new bounds and the slider saves them.
-        autoSliders.bpm.set(nextLow, nextHigh);
+        slider.set(nextLow, nextHigh);
       } else {
-        this.autoStroke.bpmLow = nextLow;
-        this.autoStroke.bpmHigh = nextHigh;
-        sliderStorage.save('free-play-auto-stroke-bpm', [nextLow, nextHigh]);
+        state.bpmLow = nextLow;
+        state.bpmHigh = nextHigh;
+        sliderStorage.save(autoKey(axis, 'bpm'), [nextLow, nextHigh]);
       }
 
-      autoAnim.bpm = clamp(autoAnim.bpm, nextLow, nextHigh);
+      anim.bpm = clamp(anim.bpm, nextLow, nextHigh);
 
       return [nextLow, nextHigh];
     },
 
     /**
-     * Auto stroke voice actions. Each one drives the slider it makes sense for:
+     * Auto block voice actions. Each one drives the slider it makes sense for:
      * on/off for the block, faster/slower for its BPM, larger/smaller and
      * higher/lower for the barrier slider, rounder/pointier for the shape.
      */
-    applyAutoVoiceAction (action) {
+    applyAutoVoiceAction (axis, action) {
       if (!this.autoReady) {
         return this.voiceStatus;
       }
 
-      const label = () => this.$t(`cmd.auto-${action}`);
+      const state = this.autos[axis];
+      const label = () => (axis === 'stroke'
+        ? this.$t(`cmd.auto-${action}`)
+        : `${this.autoTitle(axis)} : ${this.$t(`auto.act.${action}`)}`);
 
       if (action === 'on' || action === 'off') {
         const enable = action === 'on';
 
-        if (this.autoStroke.enabled !== enable) {
-          this.autoStroke.enabled = enable;
+        if (state.enabled !== enable) {
+          state.enabled = enable;
 
           if (enable) {
-            this.enableAutoStroke();
+            this.enableAuto(axis);
           } else {
-            this.disableAutoStroke();
+            this.disableAuto(axis);
           }
         }
 
         return label();
       }
 
-      // BPM, barriers and shape can be prepared while auto stroke is off.
+      // BPM, barriers and shape can be prepared while the auto block is off.
       if (action === 'faster' || action === 'slower') {
-        const [low, high] = this.stepAutoBpm(action === 'faster' ? 1 : -1);
+        const [low, high] = this.stepAutoBpm(axis, action === 'faster' ? 1 : -1);
 
         return `${label()}: ${formatBpmValue(low)} – ${formatBpmValue(high)} BPM`;
       }
 
       if (action === 'larger' || action === 'smaller') {
         const delta = action === 'larger' ? this.voiceSteps.strokeRange : -this.voiceSteps.strokeRange;
-        const [low, high] = this.scaleAutoBarriers(delta);
+        const [low, high] = this.scaleAutoBarriers(axis, delta);
 
         return `${label()}: ${low} % – ${high} %`;
       }
 
       if (action === 'up' || action === 'down') {
         const delta = action === 'up' ? this.voiceSteps.strokeShift : -this.voiceSteps.strokeShift;
-        const [low, high] = this.shiftAutoBarriers(delta);
+        const [low, high] = this.shiftAutoBarriers(axis, delta);
 
         return `${label()}: ${low} % – ${high} %`;
       }
 
       if (action === 'rounder' || action === 'pointier') {
-        const shape = this.stepAutoShape(action === 'rounder' ? 1 : -1);
+        const shape = this.stepAutoShape(axis, action === 'rounder' ? 1 : -1);
 
         return `${label()}: ${shape}`;
       }
@@ -2230,8 +2363,8 @@ export default {
   border-top: 1px solid var(--widget-color);
 }
 
-/* Auto stroke block, under the stroke row. */
-.auto-stroke {
+/* Auto block, under each auto axis row (stroke, surge, sway). */
+.auto-block {
   --auto-gold: #d9a441;
   margin: 2px 10px 6px 4px;
   padding: 6px 8px 7px 6px;
@@ -2266,6 +2399,52 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* Collapse / expand button on the one-line header. */
+.auto-expand {
+  grid-column: 3 / -1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ayva-text-color-light-gray);
+  font: inherit;
+  font-size: 10px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.auto-expand:hover {
+  color: var(--ayva-text-color-off-white);
+}
+
+.auto-chevron {
+  flex: none;
+  width: 10px;
+  color: var(--ayva-blue);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.auto-expand-label {
+  flex: none;
+}
+
+.auto-summary {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #9a9a9a;
+}
+
+.auto-options-head {
+  padding-top: 8px;
 }
 
 .length-chip {
@@ -2361,12 +2540,12 @@ export default {
   color: #9a9a9a;
 }
 
-/* While auto stroke is on, its handles are driven by the animation. */
-.limit.stroke .axis-slider.auto-driven {
+/* While an auto block is on, its handles are driven by the animation. */
+.limit .axis-slider.auto-driven {
   pointer-events: none;
 }
 
-.limit.stroke .axis-slider.auto-driven[disabled] {
+.limit .axis-slider.auto-driven[disabled] {
   opacity: 1;
 }
 
@@ -2546,7 +2725,7 @@ export default {
 }
 
 .limit.voice-selected,
-.auto-stroke.voice-selected {
+.auto-block.voice-selected {
   outline: 1px solid var(--ayva-blue);
   outline-offset: -1px;
   background-color: rgba(103, 132, 187, 0.14);

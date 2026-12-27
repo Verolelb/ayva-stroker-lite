@@ -202,6 +202,7 @@ const EXTENDED_ROWS = [
   'axes', 'up', 'down', 'wider', 'narrower', 'masterWider',
   'autoOn', 'autoOff', 'autoFaster', 'autoSlower', 'autoLarger', 'autoSmaller',
   'autoUp', 'autoDown', 'autoRounder', 'autoPointier',
+  'autoSurgeOn', 'autoSurgeFaster', 'autoSwayOn', 'autoSwayFaster',
 ];
 
 export default {

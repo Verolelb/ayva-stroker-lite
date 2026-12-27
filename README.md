@@ -2,7 +2,7 @@
 
 **English** | [Français](README.fr.md)
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.64.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.65.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Easy use**: portable app in one exe file, nothing to install. On launch, it offers to install what is missing automatically (Microsoft Edge, USB-SERIAL CH340 driver).
 
@@ -12,6 +12,7 @@ A small web based stroker app powered by [Ayva.js](https://github.com/ayvasoftwa
 
 ## What's new
 
+- 🎢 **Auto surge and auto sway**: the surge and sway axes now have the same automatic block as auto stroke (barriers, two-bound auto BPM, shape), with the voice commands “auto surge…” and “auto sway…”. The auto stroke, auto surge and auto sway blocks fold: collapsed, they take one line with their checkbox; expanded, they show all options. The open/collapsed state is remembered.
 - 🎚️ **Auto stroke BPM** now has two handles, a low bound and a high bound, that can be brought as close as 0.1 BPM: on each round trip, the speed is drawn between the two bounds. You can also drag the middle bar to move both handles together, like on the other sliders. “auto stroke faster / slower” shifts both bounds.
 - ⚡ **Faster SR6 connection in the exe**: the exe finds and opens the USB-SERIAL CH340 port by itself. The Edge “Searching for devices…” window no longer appears for the SR6 or OSR2: one click connects. Other serial ports (or the hosted site) still use the usual Edge window.
 - ↔️ “more right” / “more left” (“plus à droite” / “plus à gauche”) now work in normal mode too, like “higher” / “lower”. In extended mode they still move the sway axis when it is selected.
@@ -95,10 +96,13 @@ Two master sliders push one value to every axis at once:
 The stroke axis keeps the historical `max-amplitude` name, so previously saved values and
 scripts reading `parameters.maxAmplitude` keep working.
 
-#### Auto stroke
+#### Auto stroke, auto surge, auto sway
 
-Under the `stroke` row, an **auto stroke** checkbox makes the selected stroke window
-glide left and right without changing its length. The motion is a simple sine whose
+Under the `stroke`, `surge` and `sway` rows, an automatic block makes the selected axis
+window glide without changing its length. The three blocks work the same way and fold:
+collapsed, a block takes one line with its name, checkbox and a summary (length,
+barriers, BPM); expanded, it shows all options (barriers, auto BPM, shape, hint). The
+open/collapsed state is remembered. The motion is a simple sine whose
 **auto BPM** is independent from the BPM range in the Parameters panel.
 **Auto BPM** has two handles, a **low bound** and a **high bound** (from 1 to 120 BPM,
 minimum gap 0.1 BPM): on each round trip, the speed is drawn between the two bounds
@@ -116,7 +120,8 @@ leaves stroke alone). Stroke voice commands still reshape the auto window: `plus
 while `higher` / `lower` do not apply and answer with a short hint. With extended commands
 on, `auto stroke…` drives the block itself: `on` / `off`, `faster` / `slower` (shifts both auto BPM bounds),
 `larger` / `smaller` and `higher` / `lower` (barrier slider), `rounder` / `pointier`
-(shape slider); unchecked, manual stroke works as before.
+(shape slider); unchecked, manual stroke works as before. The same commands exist for
+surge and sway: “auto surge on”, “auto sway faster”, “auto surge rounder”…
 **Stop** pauses the wave where it is; **Play** resumes from the same point.
 
 ### Free play
@@ -173,7 +178,9 @@ to drive the six output axes and auto stroke by name. Say the axis first, then t
 `stroke wider`, `surge tighter`, `roll higher`, `pitch lower`, `twist faster` (BPM)… It
 works in every language with the localized axis names (`course plus large`, `avance plus
 serré`, `roulis plus haut`…). Auto stroke: `auto stroke on`, `auto stroke off`, `auto
-stroke faster`, `auto stroke slower`, `auto stroke larger`, `auto stroke smaller`. The
+stroke faster`, `auto stroke slower`, `auto stroke larger`, `auto stroke smaller`. Auto
+surge and auto sway: `auto surge on`, `auto surge faster`, `auto sway on`, `auto sway
+faster`, and the same barrier and shape commands. The
 option is off by default and remembered in the browser; when it is off, the usual
 commands work exactly as before. The **Extended** checkbox is also in the voice bar, with a
 “?” bubble that explains it. Two ways to command an axis: say the axis and the move in
@@ -186,7 +193,7 @@ for the axis first). The **Beeps**
 option in the voice bar adds two different beeps: one for the selected axis, a higher one
 for the applied move. “plus long” / “plus court” replace “plus large” / “plus serré”, and “plus à droite” / “plus à gauche” replace “plus haut” / “plus bas” on the sway axis. The prefix `master` (`all`, `tous`) moves the Master slider itself, in all the supported
 languages: the axes ticked in front of the slider follow it and the others keep their
-values; while auto stroke is on, the stroke axis stays out, as with a drag.
+values; while an auto block (stroke, surge or sway) is on, its axis stays out, as with a drag.
 
 Matching is deliberately forgiving so commands can be improvised: accents, capitals and
 punctuation are ignored, each language understands many variants of the same command, and
