@@ -326,7 +326,7 @@ import AyvaScriptEditor from './AyvaScriptEditor.vue';
 import TempestStrokeEditor from './TempestStrokeEditor.vue';
 import AyvaModal from './AyvaModal.vue';
 import {
-  makeCollapsible, formatter, clampHeight, clamp
+  makeCollapsible, formatter, clamp
 } from '../lib/util.js';
 import CustomBehaviorStorage from '../lib/custom-behavior-storage.js';
 import Storage from '../lib/ayva-storage.js';
@@ -425,7 +425,6 @@ export default {
       bpmOptions: {
         range: { min: 0, max: 200 },
         start: [20, 60],
-        padding: [10],
         step: 1,
         format: formatter(),
       },
@@ -728,7 +727,13 @@ export default {
         return map;
       }, {});
 
-      this.customBehaviorLibrary = customBehaviorStorage.load();
+      try {
+        this.customBehaviorLibrary = customBehaviorStorage.load();
+      } catch (error) {
+        // A broken custom stroke must not hide the built-in strokes: without
+        // them the Free Play button would stay disabled.
+        this.customBehaviorLibrary = {};
+      }
 
       const makeLibraryList = (library, custom = false) => Object.keys(library).sort().map((name) => ({
         name,
@@ -756,8 +761,12 @@ export default {
     onResize () {
       nextTick(() => {
         if (!this.$refs.strokesContainer.classList.contains('closed')) {
-          const childHeight = this.$refs.tempestStrokeContainer.getBoundingClientRect().height;
-          clampHeight(this.$refs.strokesContainer, 200, childHeight + 50);
+          const title = this.$refs.strokesContainer.querySelector('.title');
+          const children = this.$refs.strokesContainer.querySelector('.children');
+          const contentHeight = children.scrollHeight + (title ? title.offsetHeight : 0);
+          // Show the whole list: the right column scrolls when the viewport
+          // is short, instead of cutting the panel with its own scrollbar.
+          this.$refs.strokesContainer.style.height = `${contentHeight}px`;
         }
       });
     },

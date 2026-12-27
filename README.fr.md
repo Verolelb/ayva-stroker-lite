@@ -2,7 +2,7 @@
 
 [English](README.md) | **Français**
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.75.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.76.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Utilisation facile** : application portable en un seul fichier exe, rien à installer. Au lancement, elle propose d'installer automatiquement ce qui manque (Microsoft Edge, pilote USB-SERIAL CH340).
 
@@ -12,6 +12,12 @@ Une petite application de stroker web propulsée par [Ayva.js](https://github.co
 
 ## Quoi de neuf
 
+- 🕹️ **Manette toujours entièrement visible** : le dessin de la manette se place sous le panneau Sortie et passe à côté quand la fenêtre est trop courte ; le mode avancé et les blocs auto dépliés ne peuvent plus le cacher.
+- 🖱️ **Panneau Mouvements entièrement visible** : le panneau Mouvements affiche toute sa liste au lieu d'être coupé par son propre ascenseur ; la colonne de droite défile quand la fenêtre est courte.
+- 🎚️ **Plage BPM depuis 0** : le slider de plage BPM de la zone de droite peut maintenant descendre jusqu'à 0 (sa valeur basse s'arrêtait à 10).
+- 🧩 **Pas de mouvement brusque en activant le mode avancé** : afficher les blocs auto ne réinitialise plus la fenêtre de course, d'avance ou de latéral.
+- 🌀 **Choix de torsion aussi en mode manuel** : « Torsion toujours active / inactive / aléatoire » s'applique maintenant aussi à un mouvement lancé directement dans la liste, pas seulement en Jeu libre.
+- 🛡️ **Jeu libre ne reste plus bloqué** : le démarrage est refusé tant qu'aucun mouvement n'est chargé, et des réglages enregistrés illisibles n'empêchent plus la liste des mouvements de se charger.
 - 🎯 **Plus de sauts de position au changement de mouvement** : la torsion ne repart plus d'un autre point quand un mouvement change (ses réglages glissent pendant la transition) ; l'avance auto et le latéral auto restent pilotés par leur vague pendant les transitions et le démarrage, sans changements de position hyper rapides.
 - 🎤 **« torsion plus vite » / « torsion moins vite »** : ces commandes vocales (option Étendues) déplacent les deux poignées du slider BPM torsion vers la droite ou la gauche, sans toucher au BPM principal.
 - 🧩 **Bouton « Mode avancé »** : en haut à droite de la zone Sortie. Désactivé par défaut, il masque les trois blocs auto (course, avance, latéral), les désactive complètement et ignore leurs commandes vocales. Activé, il affiche les trois blocs repliés ; on peut ensuite les déplier, les régler et les piloter à la voix. Le choix est mémorisé.

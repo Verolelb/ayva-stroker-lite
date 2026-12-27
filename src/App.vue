@@ -543,7 +543,6 @@ export default {
         tooltips: true,
         behaviour: 'snap',
         connect: true,
-        padding: [10],
         step: 1,
         range: {
           min: 0,
@@ -1002,7 +1001,7 @@ export default {
     },
 
     freePlay () {
-      if (this.homing) {
+      if (this.homing || !this.strokes.length) {
         return;
       }
 
@@ -1191,14 +1190,11 @@ export default {
 
       connectHomingTimer = setTimeout(() => {
         connectHomingTimer = null;
-
-        if (connectHomingDevice !== this.device) {
-          return;
-        }
-
+        // Always release the Play/Home buttons when the move is over, even if
+        // the device was replaced in the meantime.
         this.homing = false;
 
-        if (this.device && this.device.connected) {
+        if (connectHomingDevice === this.device && this.device && this.device.connected) {
           ayva.addOutput(this.device);
         }
       }, wait);

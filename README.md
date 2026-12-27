@@ -2,7 +2,7 @@
 
 **English** | [Français](README.fr.md)
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.75.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.76.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
 
 💡 **Easy use**: portable app in one exe file, nothing to install. On launch, it offers to install what is missing automatically (Microsoft Edge, USB-SERIAL CH340 driver).
 
@@ -12,6 +12,12 @@ A small web based stroker app powered by [Ayva.js](https://github.com/ayvasoftwa
 
 ## What's new
 
+- 🕹️ **Gamepad always fully visible**: the on-screen pad now sits below the Output panel and moves beside it when the window is too short, so Advanced mode and expanded auto blocks cannot cover it.
+- 🖱️ **Movements panel fully visible**: the Strokes panel shows its whole list instead of being cut by its own scrollbar; the right column scrolls when the window is short.
+- 🎚️ **BPM range from 0**: the BPM range slider in the right panel can now go down to 0 (its low value stopped at 10).
+- 🧩 **No sudden move when turning on Advanced mode**: showing the auto blocks no longer resets the stroke, surge or sway window.
+- 🌀 **Twist choice in manual mode too**: “Twist always on / off / random” now also applies to a stroke launched directly from the list, not only in Free Play.
+- 🛡️ **Free Play never stays blocked**: starting is refused while no movement is loaded, and unreadable saved settings no longer prevent the movement list from loading.
 - 🎯 **No more position jumps when the stroke changes**: the twist no longer restarts from another point when a stroke changes (its settings glide during the transition); auto surge and auto sway stay driven by their wave during transitions and start moves, without very fast position changes.
 - 🎤 **“twist faster” / “twist slower”**: these voice commands (Extended option on) move both handles of the twist BPM slider to the right or left, without touching the main BPM.
 - 🧩 **“Advanced mode” button**: at the top right of the Output panel. Off by default, it hides the three auto blocks (stroke, surge, sway), turns them off completely and ignores their voice commands. When on, it shows the three blocks collapsed; you can then expand, adjust and control them by voice. The choice is saved.

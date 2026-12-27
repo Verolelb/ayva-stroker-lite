@@ -1,5 +1,5 @@
 <template>
-  <div v-if="connected" class="gamepad-view">
+  <div v-if="connected" class="gamepad-view" :style="placement">
     <div class="gamepad-view-head">
       <span class="gamepad-view-dot" />
       <span class="gamepad-view-title">{{ $t('gamepad.title') }}</span>
@@ -108,6 +108,13 @@
 import { gamepadState, gamepadLive, GAMEPAD_TARGETS } from '../lib/gamepad-control.js';
 
 export default {
+  data () {
+    return {
+      // Placed below the Output panel so advanced mode cannot cover it.
+      placement: { top: '524px', left: '10px' },
+    };
+  },
+
   computed: {
     connected () {
       return gamepadState.connected;
@@ -148,7 +155,66 @@ export default {
     },
   },
 
+  watch: {
+    connected (value) {
+      if (value) {
+        this.$nextTick(() => this.updatePlacement());
+      }
+    },
+  },
+
+  mounted () {
+    this.limitsElement = document.querySelector('.limits-container');
+    this.resizeObserver = null;
+
+    if (this.limitsElement && typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => this.updatePlacement());
+      this.resizeObserver.observe(this.limitsElement);
+    }
+
+    this.onWindowResize = () => this.updatePlacement();
+    window.addEventListener('resize', this.onWindowResize);
+    this.$nextTick(() => this.updatePlacement());
+  },
+
+  beforeUnmount () {
+    if (this.resizeObserver) {
+      this.resizeObserver.disconnect();
+      this.resizeObserver = null;
+    }
+
+    window.removeEventListener('resize', this.onWindowResize);
+  },
+
   methods: {
+    /** Keep the whole pad visible: below the panel, or beside it when space is short. */
+    updatePlacement () {
+      const container = this.limitsElement || document.querySelector('.limits-container');
+      const main = document.querySelector('#main');
+
+      if (!container || !main) {
+        return;
+      }
+
+      const cRect = container.getBoundingClientRect();
+      const mRect = main.getBoundingClientRect();
+      const el = this.$el instanceof Element ? this.$el : null;
+      const width = el ? el.offsetWidth : 302;
+      const height = el ? el.offsetHeight : 264;
+      const gap = 10;
+      const top = Math.round(cRect.top - mRect.top);
+      const below = Math.round(cRect.bottom - mRect.top + gap);
+      const side = Math.round(cRect.right - mRect.left + gap);
+      const freePlay = document.querySelector('.free-play');
+      const freePlayLeft = freePlay ? freePlay.getBoundingClientRect().left : window.innerWidth;
+      const fitsBelow = mRect.top + below + height <= window.innerHeight;
+      const fitsSide = mRect.left + side + width <= freePlayLeft - gap;
+
+      this.placement = (!fitsBelow && fitsSide)
+        ? { top: `${top}px`, left: `${side}px` }
+        : { top: `${below}px`, left: '10px' };
+    },
+
     pressed (index) {
       return Boolean(gamepadLive.buttons[index]);
     },

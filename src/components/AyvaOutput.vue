@@ -147,7 +147,6 @@
             <div class="checkbox">
               <ayva-checkbox
                 v-model="autos[axis].enabled"
-                :storage-key="autoStorageKey(axis, 'enabled')"
                 @change="onAutoToggle(axis, $event)"
               />
             </div>
@@ -1301,7 +1300,10 @@ export default {
         state.shape = shape;
         state.open = open;
         // Without advanced mode the auto block is off, whatever was saved.
-        state.enabled = this.advancedMode ? Boolean(state.enabled) : false;
+        // The stored choice is read here, not replayed by the checkbox on
+        // mount: that replay used to call disableAuto() and move the axis.
+        const storedEnabled = checkboxStorage.load(autoKey(axis, 'enabled'));
+        state.enabled = this.advancedMode && storedEnabled === true;
         if (!this.advancedMode) {
           checkboxStorage.save(autoKey(axis, 'enabled'), false);
         }
@@ -1364,6 +1366,8 @@ export default {
         return;
       }
 
+      checkboxStorage.save(autoKey(axis, 'enabled'), true);
+
       const state = this.autos[axis];
       const anim = autoAnims[axis];
       const current = this.currentLimits(axis);
@@ -1398,6 +1402,7 @@ export default {
     disableAuto (axis) {
       this.stopAutoLoop(axis);
       setAutoAxisOverride(axis, null);
+      checkboxStorage.save(autoKey(axis, 'enabled'), false);
 
       const state = this.autos[axis];
       const anim = autoAnims[axis];

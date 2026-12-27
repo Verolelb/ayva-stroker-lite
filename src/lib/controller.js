@@ -116,7 +116,8 @@ class Controller extends GeneratorBehavior {
 
   resetTimer () {
     if (this.#freePlay) {
-      const [min, max] = this.parameters['pattern-duration'];
+      const pattern = this.parameters['pattern-duration'];
+      const [min, max] = Array.isArray(pattern) && pattern.length >= 2 ? pattern : [5, 10];
 
       if (min === max) {
         this.#duration = new VariableDuration(min);
@@ -422,7 +423,12 @@ class Controller extends GeneratorBehavior {
       const customBehaviorLibrary = this.#customBehaviorStorage.load();
       const config = customBehaviorLibrary[stroke]?.data || TempestStroke.library[stroke];
       const clonedConfig = _.cloneDeep(config);
-      const twistMode = this.#freePlay ? (this.parameters['twist-mode'] || 'random') : 'random';
+
+      if (!clonedConfig) {
+        return stroke;
+      }
+
+      const twistMode = this.parameters['twist-mode'] || 'random';
       const existingTwist = clonedConfig.twist || clonedConfig.R0;
       const noTwist = !existingTwist || (existingTwist.from === 0.5 && existingTwist.to === 0.5);
 
@@ -442,9 +448,10 @@ class Controller extends GeneratorBehavior {
       const addDefaultTwist = twistMode === 'active' || Boolean(this.parameters.twist);
 
       if (addDefaultTwist && noTwist) {
-        const [from, to] = this.parameters['twist-range'];
-        const phase = this.parameters['twist-phase'];
-        const ecc = this.parameters['twist-ecc'];
+        const range = this.parameters['twist-range'];
+        const [from, to] = Array.isArray(range) && range.length >= 2 ? range : [0, 1];
+        const phase = Number(this.parameters['twist-phase']) || 0;
+        const ecc = Number(this.parameters['twist-ecc']) || 0;
         const twistConfig = {
           from, to, phase, ecc,
         };
@@ -471,18 +478,22 @@ class Controller extends GeneratorBehavior {
   }
 
   #generateTransitionDuration () {
-    const [from, to] = this.parameters['transition-duration'];
+    const duration = this.parameters['transition-duration'];
+    const [from, to] = Array.isArray(duration) && duration.length >= 2 ? duration : [2, 5];
     return Ayva.map(Math.random(), 0, 1, from, to);
   }
 
   #generateNextBpm () {
-    const [from, to] = this.parameters.bpm;
+    const bpm = this.parameters.bpm;
+    const [from, to] = Array.isArray(bpm) && bpm.length >= 2 ? bpm : [20, 60];
     return Math.floor(Ayva.map(Math.random(), 0, 1, from, to));
   }
 
   #generateNextContinuousBpm (startBpm) {
-    const [minBpm, maxBpm] = this.parameters.bpm;
-    const [minAcc, maxAcc] = this.parameters.acceleration;
+    const bpm = this.parameters.bpm;
+    const acceleration = this.parameters.acceleration;
+    const [minBpm, maxBpm] = Array.isArray(bpm) && bpm.length >= 2 ? bpm : [20, 60];
+    const [minAcc, maxAcc] = Array.isArray(acceleration) && acceleration.length >= 2 ? acceleration : [0, 20];
     const delta = Ayva.map(Math.random(), 0, 1, minAcc, maxAcc);
     return clamp(startBpm + (Math.random() < 0.5 ? delta : -delta), minBpm, maxBpm);
   }
