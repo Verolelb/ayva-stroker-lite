@@ -441,7 +441,7 @@ button[disabled] {
   font-size: 12px;
 }
 
-/* Bottom-right corner: update button, version number, Buy me a coffee. */
+/* Bottom-right corner: update button, version number, Ko-fi support button. */
 .bottom-right {
   position: fixed;
   right: 12px;
@@ -574,36 +574,54 @@ input.error {
   padding-right: 5px;
 }
 
+/* Ko-fi support button, same colours as the Ko-fi widget. */
 .buy-coffee {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 30px;
+  height: 32px;
   padding: 0 12px;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, "Microsoft YaHei", "PingFang SC", sans-serif;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ayva-text-color-off-white);
-  background-color: var(--ayva-button-primary-color);
-  border: 1px solid var(--ayva-blue);
-  border-radius: 6px;
+  font-family: 'Quicksand', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, "Microsoft YaHei", "PingFang SC", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  background-color: #72a4f2;
+  border-radius: 7px;
   text-decoration: none;
   white-space: nowrap;
-  box-shadow: 0 0 8px rgba(103, 132, 187, 0.45);
+  box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.2);
+}
+
+.buy-coffee:visited {
+  color: #ffffff;
 }
 
 .buy-coffee:hover {
-  background-color: var(--ayva-button-primary-color-hover);
-  box-shadow: 0 0 11px rgba(103, 132, 187, 0.8);
+  opacity: 0.85;
+  color: #f5f5f5;
 }
 
 .buy-coffee:active {
-  background-color: var(--ayva-button-primary-color-active);
+  color: #f5f5f5;
 }
 
-.buy-coffee-icon {
-  font-size: 14px;
-  line-height: 1;
+.buy-coffee-cup {
+  width: 20px;
+  height: 13px;
+  vertical-align: middle;
+  animation: kofi-wiggle 3s infinite;
+}
+
+@keyframes kofi-wiggle {
+  0% { transform: rotate(0) scale(1); }
+  60% { transform: rotate(0) scale(1); }
+  75% { transform: rotate(0) scale(1.12); }
+  80% { transform: rotate(0) scale(1.1); }
+  84% { transform: rotate(-10deg) scale(1.1); }
+  88% { transform: rotate(10deg) scale(1.1); }
+  92% { transform: rotate(-10deg) scale(1.1); }
+  96% { transform: rotate(10deg) scale(1.1); }
+  100% { transform: rotate(0) scale(1); }
 }
 
 @media only screen and (max-width: 1180px) {

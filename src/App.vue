@@ -176,7 +176,12 @@
         rel="noopener noreferrer"
         :title="$t('app.buyCoffee')"
       >
-        <span class="buy-coffee-icon">☕</span>
+        <img
+          class="buy-coffee-cup"
+          src="https://storage.ko-fi.com/cdn/cup-border.png"
+          alt=""
+          @error="$event.target.style.display = 'none'"
+        />
         <span>{{ $t('app.buyCoffee') }}</span>
       </a>
     </div>
@@ -565,9 +570,9 @@ export default {
 
       patreonUrl: 'https://patreon.com/soritesparadox',
 
-      eggplantUrl: 'https://www.buymeacoffee.com/soritesparadox',
+      eggplantUrl: 'https://ko-fi.com/Y1S32DARR7',
 
-      coffeeUrl: 'https://paypal.me/NicolasDEROUSSEAUX',
+      coffeeUrl: 'https://ko-fi.com/Y1S32DARR7',
 
       updateInfo: null,
 

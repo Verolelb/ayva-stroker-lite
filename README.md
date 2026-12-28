@@ -2,7 +2,7 @@
 
 **English** | [Français](README.fr.md)
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.76.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.77.0.exe) [![Support me on Ko-fi](https://img.shields.io/badge/Support%20me%20on-Ko--fi-72a4f2?style=plastic&logo=kofi&logoColor=white)](https://ko-fi.com/Y1S32DARR7)
 
 💡 **Easy use**: portable app in one exe file, nothing to install. On launch, it offers to install what is missing automatically (Microsoft Edge, USB-SERIAL CH340 driver).
 
@@ -12,6 +12,7 @@ A small web based stroker app powered by [Ayva.js](https://github.com/ayvasoftwa
 
 ## What's new
 
+- ☕ **Ko-fi support button**: the bottom-right support button now opens Ko-fi (“Support me on Ko-fi”, Ko-fi blue) instead of PayPal. The start message also points to Ko-fi.
 - 🕹️ **Gamepad always fully visible**: the on-screen pad now sits below the Output panel and moves beside it when the window is too short, so Advanced mode and expanded auto blocks cannot cover it.
 - 🖱️ **Movements panel fully visible**: the Strokes panel shows its whole list instead of being cut by its own scrollbar; the right column scrolls when the window is short.
 - 🎚️ **BPM range from 0**: the BPM range slider in the right panel can now go down to 0 (its low value stopped at 10).
@@ -295,7 +296,7 @@ npm run lint
 
 ### Windows app (exe)
 
-`release/AyvaStrokerLite-v1.62.0.exe` is a single-file Windows launcher. It serves the bundled app
+`release/AyvaStrokerLite-v1.77.0.exe` is a single-file Windows launcher. It serves the bundled app
 on `127.0.0.1` and opens it in a Microsoft Edge app window. Double-click it: no terminal and
 no Node.js needed. It needs Microsoft Edge, the USB-SERIAL CH340 driver (to connect the SR6
 or OSR2 over USB) and .NET Framework 4.x. At startup, if Microsoft Edge or the CH340

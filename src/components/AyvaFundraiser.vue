@@ -22,7 +22,7 @@
     <div v-html="$t('fundraiser.p5')" />
 
     <div>
-      <a href="https://www.buymeacoffee.com/soritesparadox" target="_blank">{{ $t('fundraiser.donate') }}</a> 🍆
+      <a href="https://ko-fi.com/Y1S32DARR7" target="_blank">{{ $t('fundraiser.donate') }}</a> 🍆
     </div>
 
     <div v-html="$t('fundraiser.p6')" />

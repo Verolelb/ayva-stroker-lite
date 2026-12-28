@@ -2,7 +2,7 @@
 
 [English](README.md) | **Français**
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.76.0.exe) [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-PayPal-yellow?style=plastic&logo=paypal&logoColor=white)](https://paypal.me/NicolasDEROUSSEAUX)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.77.0.exe) [![Soutenir sur Ko-fi](https://img.shields.io/badge/Soutenir%20sur-Ko--fi-72a4f2?style=plastic&logo=kofi&logoColor=white)](https://ko-fi.com/Y1S32DARR7)
 
 💡 **Utilisation facile** : application portable en un seul fichier exe, rien à installer. Au lancement, elle propose d'installer automatiquement ce qui manque (Microsoft Edge, pilote USB-SERIAL CH340).
 
@@ -12,6 +12,7 @@ Une petite application de stroker web propulsée par [Ayva.js](https://github.co
 
 ## Quoi de neuf
 
+- ☕ **Bouton de soutien Ko-fi** : le bouton de soutien en bas à droite ouvre maintenant Ko-fi (« Soutenez-moi sur Ko-fi », bleu Ko-fi) à la place de PayPal. Le message de démarrage pointe aussi vers Ko-fi.
 - 🕹️ **Manette toujours entièrement visible** : le dessin de la manette se place sous le panneau Sortie et passe à côté quand la fenêtre est trop courte ; le mode avancé et les blocs auto dépliés ne peuvent plus le cacher.
 - 🖱️ **Panneau Mouvements entièrement visible** : le panneau Mouvements affiche toute sa liste au lieu d'être coupé par son propre ascenseur ; la colonne de droite défile quand la fenêtre est courte.
 - 🎚️ **Plage BPM depuis 0** : le slider de plage BPM de la zone de droite peut maintenant descendre jusqu'à 0 (sa valeur basse s'arrêtait à 10).
@@ -310,7 +311,7 @@ npm run lint
 
 ### Application Windows (exe)
 
-`release/AyvaStrokerLite-v1.62.0.exe` est un lanceur Windows en un seul fichier. Il sert l'application
+`release/AyvaStrokerLite-v1.77.0.exe` est un lanceur Windows en un seul fichier. Il sert l'application
 intégrée sur `127.0.0.1` et l'ouvre dans une fenêtre d'application Microsoft Edge.
 Double-clique dessus : pas de terminal ni de Node.js. Il faut Microsoft Edge, le pilote
 USB-SERIAL CH340 (pour brancher la SR6 ou l'OSR2 en USB) et .NET Framework 4.x.
