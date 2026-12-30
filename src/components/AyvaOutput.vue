@@ -314,7 +314,6 @@ import {
 import { commandLabel } from '../lib/i18n.js';
 import { setTwistBpmRange } from '../lib/twist-bpm.js';
 import { createBpmSmoother, isBpmSmooth, resetBpmSmoother, stepBpmSmoother } from '../lib/bpm-smooth.js';
-import { setAutoAxisOverride } from '../lib/auto-axes.js';
 import { registerGamepadTarget, unregisterGamepadTarget } from '../lib/gamepad-control.js';
 
 const sliderStorage = new Storage('slider-value');
@@ -961,7 +960,6 @@ export default {
 
     AUTO_AXES.forEach((axis) => {
       this.stopAutoLoop(axis);
-      setAutoAxisOverride(axis, null);
       axisSliderRefs[axis] = null;
     });
     masterSliderRef = null;
@@ -1134,7 +1132,6 @@ export default {
       // Leaving advanced mode turns every auto block off completely.
       AUTO_AXES.forEach((axis) => {
         this.stopAutoLoop(axis);
-        setAutoAxisOverride(axis, null);
         checkboxStorage.save(autoKey(axis, 'enabled'), false);
 
         if (this.autos[axis].enabled) {
@@ -1401,7 +1398,6 @@ export default {
 
     disableAuto (axis) {
       this.stopAutoLoop(axis);
-      setAutoAxisOverride(axis, null);
       checkboxStorage.save(autoKey(axis, 'enabled'), false);
 
       const state = this.autos[axis];
@@ -1454,12 +1450,6 @@ export default {
       const slider = axisSliderRefs[axis];
 
       anim.center = center;
-
-      // Surge and sway are also driven inside the gliding window: the axis
-      // sweeps the window at twice the auto BPM, starting mid-travel.
-      if (axis === 'surge' || axis === 'sway') {
-        setAutoAxisOverride(axis, autoWave(anim.phase * 2 + 0.25, shape));
-      }
 
       if (slider) {
         slider.setVisual([lo, hi]);

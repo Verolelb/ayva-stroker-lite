@@ -216,7 +216,6 @@ import PatreonIcon from './assets/icons/patreon.svg';
 import { clamp, formatter, eventMixin, triggerMouseEvent } from './lib/util.js';
 import { drawTwistBpm, getTwistBpmRange } from './lib/twist-bpm.js';
 import { createBpmSmoother, isBpmSmooth, resetBpmSmoother, stepBpmSmoother } from './lib/bpm-smooth.js';
-import { getAutoAxisOverride } from './lib/auto-axes.js';
 import CustomBehaviorStorage from './lib/custom-behavior-storage';
 import settingsStorage from './lib/settings-storage';
 import RubjoyBLEDevice from './lib/rubjoy-ble-device.js';
@@ -234,44 +233,6 @@ let connectHomingDevice = null;
 // 0.12 axis length per second, so half a stroke takes a little over 4 s.
 const CONNECT_HOME_SPEED = 120;
 const CONNECT_HOME_MARGIN_MS = 350;
-
-// Auto surge and auto sway own their TCode axis on every outgoing line, so
-// stroke transitions and start moves cannot take the axis away from the auto
-// wave. Only active while a controller is playing (stop and home stay free).
-const AUTO_AXIS_TOKENS = [
-  { key: 'surge', name: 'L1', pattern: /(^|\s)L1(\d{4})(?=\s|$)/ },
-  { key: 'sway', name: 'L2', pattern: /(^|\s)L2(\d{4})(?=\s|$)/ },
-];
-
-const rewriteAutoAxes = (command) => {
-  if (typeof command !== 'string' || !controller) {
-    return command;
-  }
-
-  let next = command;
-
-  AUTO_AXIS_TOKENS.forEach(({ key, name, pattern }) => {
-    const override = getAutoAxisOverride(key);
-
-    if (override === null || !pattern.test(next)) {
-      return;
-    }
-
-    const axis = ayva.getAxis(name);
-    const min = Number(axis?.min ?? 0);
-    const max = Number(axis?.max ?? 1);
-    const span = max - min;
-
-    if (!Number.isFinite(span) || span <= 1e-6) {
-      return;
-    }
-
-    const code = String(clamp(Math.round((span * override * 0.9999 + min) * 10000), 0, 9999)).padStart(4, '0');
-    next = next.replace(pattern, `$1${name}${code}`);
-  });
-
-  return next;
-};
 
 // Independent twist BPM: rewrite the R0 TCode of every outgoing line
 // (stroke ticks, transitions, start moves) with our own oscillator, so the
@@ -698,7 +659,7 @@ export default {
       }
 
       const wrapper = {
-        write: (command) => output.write(rewriteTwistCommand(rewriteAutoAxes(command))),
+        write: (command) => output.write(rewriteTwistCommand(command)),
       };
 
       wrappedOutputs.set(output, wrapper);

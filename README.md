@@ -2,7 +2,7 @@
 
 **English** | [Français](README.fr.md)
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.77.0.exe) [![Support me on Ko-fi](https://img.shields.io/badge/Support%20me%20on-Ko--fi-72a4f2?style=plastic&logo=kofi&logoColor=white)](https://ko-fi.com/Y1S32DARR7)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.78.0.exe) [![Support me on Ko-fi](https://img.shields.io/badge/Support%20me%20on-Ko--fi-72a4f2?style=plastic&logo=kofi&logoColor=white)](https://ko-fi.com/Y1S32DARR7)
 
 💡 **Easy use**: portable app in one exe file, nothing to install. On launch, it offers to install what is missing automatically (Microsoft Edge, USB-SERIAL CH340 driver).
 
@@ -12,6 +12,7 @@ A small web based stroker app powered by [Ayva.js](https://github.com/ayvasoftwa
 
 ## What's new
 
+- ↔️ **Auto surge and auto sway: same system as auto stroke**: the auto BPM now sets only the speed of the window gliding between the barriers. The axis keeps following the played stroke at the main BPM, inside the window, like auto stroke does.
 - ☕ **Ko-fi support button**: the bottom-right support button now opens Ko-fi (“Support me on Ko-fi”, Ko-fi blue) instead of PayPal. The start message also points to Ko-fi.
 - 🕹️ **Gamepad always fully visible**: the on-screen pad now sits below the Output panel and moves beside it when the window is too short, so Advanced mode and expanded auto blocks cannot cover it.
 - 🖱️ **Movements panel fully visible**: the Strokes panel shows its whole list instead of being cut by its own scrollbar; the right column scrolls when the window is short.
@@ -121,9 +122,10 @@ window glide without changing its length. The three blocks work the same way and
 collapsed, a block takes one line with its name, checkbox and a summary (length,
 barriers, BPM); expanded, it shows all options (barriers, auto BPM, shape, hint). The
 open/collapsed state is remembered. The motion is a simple sine whose
-**auto BPM** is independent from the BPM range in the Parameters panel. For surge and
-sway, the block also drives the axis itself: the axis sweeps the window (length =
-amplitude) while the window glides between the barriers.
+**auto BPM** is independent from the BPM range in the Parameters panel. As with auto
+stroke, the block only moves the axis window: the axis keeps following the played
+stroke at the main BPM, inside the window (length = amplitude), while the window
+glides between the barriers.
 **Auto BPM** has two handles, a **low bound** and a **high bound** (from 1 to 120 BPM,
 minimum gap 0.1 BPM): on each round trip, the speed is drawn between the two bounds
 (equal or nearly equal, the speed stays fixed). The bar between the handles moves both
@@ -296,7 +298,7 @@ npm run lint
 
 ### Windows app (exe)
 
-`release/AyvaStrokerLite-v1.77.0.exe` is a single-file Windows launcher. It serves the bundled app
+`release/AyvaStrokerLite-v1.78.0.exe` is a single-file Windows launcher. It serves the bundled app
 on `127.0.0.1` and opens it in a Microsoft Edge app window. Double-click it: no terminal and
 no Node.js needed. It needs Microsoft Edge, the USB-SERIAL CH340 driver (to connect the SR6
 or OSR2 over USB) and .NET Framework 4.x. At startup, if Microsoft Edge or the CH340
