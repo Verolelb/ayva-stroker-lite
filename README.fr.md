@@ -2,7 +2,7 @@
 
 [English](README.md) | **Français**
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.78.0.exe) [![Soutenir sur Ko-fi](https://img.shields.io/badge/Soutenir%20sur-Ko--fi-72a4f2?style=plastic&logo=kofi&logoColor=white)](https://ko-fi.com/Y1S32DARR7)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.79.0.exe) [![Soutenir sur Ko-fi](https://img.shields.io/badge/Soutenir%20sur-Ko--fi-72a4f2?style=plastic&logo=kofi&logoColor=white)](https://ko-fi.com/Y1S32DARR7)
 
 💡 **Utilisation facile** : application portable en un seul fichier exe, rien à installer. Au lancement, elle propose d'installer automatiquement ce qui manque (Microsoft Edge, pilote USB-SERIAL CH340).
 
@@ -12,6 +12,7 @@ Une petite application de stroker web propulsée par [Ayva.js](https://github.co
 
 ## Quoi de neuf
 
+- ⏸️ **Les pauses gèlent aussi les blocs auto** : pendant une pause aléatoire du jeu libre, la fenêtre des blocs course auto, avance auto et latéral auto s'arrête aussi et reprend au même point quand le mouvement repart. L'appareil reste immobile pendant toute la pause.
 - ↔️ **Avance auto et latéral auto : même système que la course auto** : le BPM auto ne règle plus que la vitesse de la fenêtre qui glisse entre les barrières. L'axe continue de suivre le mouvement joué au BPM principal, à l'intérieur de la fenêtre, comme pour la course auto.
 - ☕ **Bouton de soutien Ko-fi** : le bouton de soutien en bas à droite ouvre maintenant Ko-fi (« Soutenez-moi sur Ko-fi », bleu Ko-fi) à la place de PayPal. Le message de démarrage pointe aussi vers Ko-fi.
 - 🕹️ **Manette toujours entièrement visible** : le dessin de la manette se place sous le panneau Sortie et passe à côté quand la fenêtre est trop courte ; le mode avancé et les blocs auto dépliés ne peuvent plus le cacher.
@@ -165,7 +166,8 @@ changements de mouvement, sans jamais suivre le BPM principal. Le réglage est m
 
 - Plage de BPM aléatoire, avec changement instantané ou accélération continue.
 - Intervalles de pause (jusqu'à 160 s) et durées aléatoires, avec une rampe de
-  décélération/accélération fluide de chaque côté de chaque pause.
+  décélération/accélération fluide de chaque côté de chaque pause. Pendant chaque pause,
+  la fenêtre des blocs auto (course, avance, latéral) se gèle aussi et reprend au même point.
 - Durées de motif (minimum 0,5 s) et de transition aléatoires.
 - Torsion par défaut optionnelle, avec sa plage, sa phase et son excentricité.
 - La bibliothèque TempestStroke intégrée, plus les mouvements personnalisés et les
@@ -312,7 +314,7 @@ npm run lint
 
 ### Application Windows (exe)
 
-`release/AyvaStrokerLite-v1.78.0.exe` est un lanceur Windows en un seul fichier. Il sert l'application
+`release/AyvaStrokerLite-v1.79.0.exe` est un lanceur Windows en un seul fichier. Il sert l'application
 intégrée sur `127.0.0.1` et l'ouvre dans une fenêtre d'application Microsoft Edge.
 Double-clique dessus : pas de terminal ni de Node.js. Il faut Microsoft Edge, le pilote
 USB-SERIAL CH340 (pour brancher la SR6 ou l'OSR2 en USB) et .NET Framework 4.x.

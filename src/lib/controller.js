@@ -107,6 +107,7 @@ class Controller extends GeneratorBehavior {
     
     // Initialisation du cycle de pauses
     this.#pauseState = 'NONE';
+    this.$emit('pause-state', false);
     this.#scheduleNextPause(); 
 
     if (this.#isScript()) {
@@ -191,6 +192,7 @@ class Controller extends GeneratorBehavior {
     // Reset pause
     this.#nextPauseTime = null;
     this.#pauseState = 'NONE';
+    this.$emit('pause-state', false);
   }
 
   // --------------------------------------------------------------------------
@@ -579,6 +581,7 @@ class Controller extends GeneratorBehavior {
               this.#pauseStartTime = now;
               this.#prePauseBpm = targetBpm; // On sauvegarde la vraie vitesse du moment
               resetBpmSmoother(this.#bpmSmoother);
+              this.$emit('pause-state', true);
               this.$emit('update-current-behavior', 'Pausing...');
           }
 
@@ -647,6 +650,7 @@ class Controller extends GeneratorBehavior {
               } else {
                   // On a atteint la vitesse max, on remet tout à zéro
                   this.#pauseState = 'NONE';
+                  this.$emit('pause-state', false);
                   this.#scheduleNextPause();
                   
                   // Restaure le nom du mouvement en cours

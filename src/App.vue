@@ -26,6 +26,7 @@
     <ayva-output
       :style="hudStyle"
       :mode="mode"
+      :auto-paused="autoPaused"
       @update-limits="updateLimits"
       @update-parameters="updateParameters"
       @request-connection="requestConnection"
@@ -495,6 +496,7 @@ export default {
       stopped: true,
       disconnectInterval: null,
       mode: 'Stopped',
+      autoPaused: false,
       homing: false,
       strokes: [],
       parameters: {},
@@ -1007,6 +1009,12 @@ export default {
       // TODO: Check if Ayva's current behavior is equal to the controller as well.
       if (!controller) {
         controller = new AyvaController();
+
+        // Random pauses of Free Play also freeze the auto windows.
+        controller.on('pause-state', (paused) => {
+          this.autoPaused = Boolean(paused);
+        });
+
         controller.on('transition-start', (duration, targetBpm) => {
           twistOsc.transition = {
             start: performance.now(),
@@ -1071,6 +1079,7 @@ export default {
 
     onAyvaStop () {
       controller = null;
+      this.autoPaused = false;
       twistOsc.lastTime = 0;
       twistOsc.params = null;
       twistOsc.transition = null;

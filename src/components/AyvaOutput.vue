@@ -681,6 +681,11 @@ export default {
       type: String,
       default: null,
     },
+    // True during a random Free Play pause: the auto windows hold still.
+    autoPaused: {
+      type: Boolean,
+      default: false,
+    },
   },
 
   emits: ['update-limits', 'update-parameters', 'request-connection', 'disconnect', 'voice-bpm', 'voice-action'],
@@ -877,6 +882,26 @@ export default {
   },
 
   watch: {
+    // A random Free Play pause holds the waves where they are, then they go on
+    // from the same point when the stroke resumes.
+    autoPaused (paused) {
+      if (!this.autoReady) {
+        return;
+      }
+
+      AUTO_AXES.forEach((axis) => {
+        if (!this.autos[axis].enabled) {
+          return;
+        }
+
+        if (paused) {
+          this.stopAutoLoop(axis);
+        } else if (this.mode !== 'Stopped') {
+          this.startAutoLoop(axis);
+        }
+      });
+    },
+
     // Stop pauses the waves where they are; Play resumes from the same point.
     mode (mode) {
       if (!this.autoReady) {
@@ -1461,7 +1486,9 @@ export default {
     startAutoLoop (axis) {
       const anim = autoAnims[axis];
 
-      if (anim.running) {
+      // Held while a random Free Play pause is active; the autoPaused watcher
+      // restarts the wave when the pause ends.
+      if (this.autoPaused || anim.running) {
         return;
       }
 
