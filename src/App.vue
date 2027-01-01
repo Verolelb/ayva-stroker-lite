@@ -247,6 +247,10 @@ const twistOsc = {
   started: false,
   params: null,
   transition: null,
+  // Free Play pause: hold the twist at its current position, resume there.
+  paused: false,
+  hold: false,
+  frozen: null,
 };
 const twistToken = /(^|\s)R0(\d{4})(?=\s|$)/;
 
@@ -361,6 +365,25 @@ const rewriteTwistCommand = (command) => {
   if (!state) {
     twistOsc.lastTime = 0;
 
+    // Free Play pause: keep the twist where it was when the pause started.
+    // Without this, the stroke's own twist value would pull it away.
+    if (twistOsc.paused && twistOsc.params) {
+      const axis = ayva.getAxis('R0');
+      const min = Number(axis?.min ?? 0);
+      const max = Number(axis?.max ?? 1);
+      const span = max - min;
+
+      if (Number.isFinite(span) && span > 1e-6) {
+        const value = twistValue(twistOsc.params, twistOsc.angle);
+        const code = String(clamp(Math.round((span * value * 0.9999 + min) * 10000), 0, 9999)).padStart(4, '0');
+
+        twistOsc.frozen = value;
+        twistOsc.hold = true;
+
+        return command.replace(twistToken, `$1R0${code}`);
+      }
+    }
+
     return command;
   }
 
@@ -400,7 +423,15 @@ const rewriteTwistCommand = (command) => {
   // instead of catching up many turns at once.
   if (!twistOsc.lastTime || elapsed > 0.5 || elapsed < 0) {
     twistOsc.lastTime = now;
-    syncTwistAngle(params, currentRaw);
+
+    // After a pause, restart from the held twist position instead of the
+    // stroke's own twist value.
+    if (twistOsc.hold) {
+      syncTwistAngle(params, twistOsc.frozen ?? currentRaw);
+      twistOsc.hold = false;
+    } else {
+      syncTwistAngle(params, currentRaw);
+    }
 
     if (!twistOsc.started) {
       twistOsc.bpm = drawTwistBpm();
@@ -1010,9 +1041,10 @@ export default {
       if (!controller) {
         controller = new AyvaController();
 
-        // Random pauses of Free Play also freeze the auto windows.
+        // Random pauses of Free Play also freeze the auto windows and the twist.
         controller.on('pause-state', (paused) => {
           this.autoPaused = Boolean(paused);
+          twistOsc.paused = Boolean(paused);
         });
 
         controller.on('transition-start', (duration, targetBpm) => {
@@ -1083,6 +1115,9 @@ export default {
       twistOsc.lastTime = 0;
       twistOsc.params = null;
       twistOsc.transition = null;
+      twistOsc.paused = false;
+      twistOsc.hold = false;
+      twistOsc.frozen = null;
       this.mode = 'Stopped';
       this.currentStrokeName = 'None';
       this.bpmDisabled = false;

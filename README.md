@@ -2,7 +2,7 @@
 
 **English** | [Français](README.fr.md)
 
-[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.79.0.exe) [![Support me on Ko-fi](https://img.shields.io/badge/Support%20me%20on-Ko--fi-72a4f2?style=plastic&logo=kofi&logoColor=white)](https://ko-fi.com/Y1S32DARR7)
+[![Download Portable .exe](https://img.shields.io/badge/Download-Portable%20.exe-blue?style=plastic)](https://github.com/Verolelb/ayva-stroker-lite/releases/latest/download/AyvaStrokerLite-v1.80.0.exe) [![Support me on Ko-fi](https://img.shields.io/badge/Support%20me%20on-Ko--fi-72a4f2?style=plastic&logo=kofi&logoColor=white)](https://ko-fi.com/Y1S32DARR7)
 
 💡 **Easy use**: portable app in one exe file, nothing to install. On launch, it offers to install what is missing automatically (Microsoft Edge, USB-SERIAL CH340 driver).
 
@@ -12,6 +12,7 @@ A small web based stroker app powered by [Ayva.js](https://github.com/ayvasoftwa
 
 ## What's new
 
+- 🌀 **The twist holds its position during a pause**: during a random Free Play pause, the twist stays frozen at the position it had when the pause started, then resumes from that same position. It is no longer pulled back to the stroke's own twist position.
 - ⏸️ **Pauses freeze the auto blocks too**: during a random Free Play pause, the window of the auto stroke, auto surge and auto sway blocks stops as well and resumes from the same point when the motion starts again. The device stays still for the whole pause.
 - ↔️ **Auto surge and auto sway: same system as auto stroke**: the auto BPM now sets only the speed of the window gliding between the barriers. The axis keeps following the played stroke at the main BPM, inside the window, like auto stroke does.
 - ☕ **Ko-fi support button**: the bottom-right support button now opens Ko-fi (“Support me on Ko-fi”, Ko-fi blue) instead of PayPal. The start message also points to Ko-fi.
@@ -300,7 +301,7 @@ npm run lint
 
 ### Windows app (exe)
 
-`release/AyvaStrokerLite-v1.79.0.exe` is a single-file Windows launcher. It serves the bundled app
+`release/AyvaStrokerLite-v1.80.0.exe` is a single-file Windows launcher. It serves the bundled app
 on `127.0.0.1` and opens it in a Microsoft Edge app window. Double-click it: no terminal and
 no Node.js needed. It needs Microsoft Edge, the USB-SERIAL CH340 driver (to connect the SR6
 or OSR2 over USB) and .NET Framework 4.x. At startup, if Microsoft Edge or the CH340
